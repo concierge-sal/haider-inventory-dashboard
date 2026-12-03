@@ -1,0 +1,8 @@
+{
+  "name": "haider-inventory-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SALLY SKOUFIS stock forecast dashboard (Haider's Inventory Forecast System). Reads the n8n data feed.",
+  "type": "module",
+  "engines": { "node": ">=18" }
+}
