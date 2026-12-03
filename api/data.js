@@ -43,8 +43,13 @@ export default async function handler(req, res) {
     let data = null;
     try { data = JSON.parse(text); } catch (e) { data = null; }
     if (!r.ok || !data || !Array.isArray(data.rows)) {
+      let why;
+      if (r.status === 404) why = 'n8n says the feed address does not exist (404). Check N8N_DATA_URL and that the feed workflow is published.';
+      else if (!r.ok) why = 'n8n answered with an error (' + r.status + '). Check the feed workflow\'s executions in n8n.';
+      else if (!text.trim()) why = 'n8n answered with nothing. That usually means N8N_DATA_KEY does not match the key in the feed workflow.';
+      else why = 'n8n answered, but not with forecast data.';
       res.statusCode = 502;
-      return res.end(JSON.stringify({ error: 'The n8n data feed did not answer properly. Check that the feed workflow is published and the key matches.' }));
+      return res.end(JSON.stringify({ error: 'The n8n data feed did not answer properly: ' + why }));
     }
     res.statusCode = 200;
     return res.end(JSON.stringify(data));
