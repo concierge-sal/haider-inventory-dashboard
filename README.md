@@ -45,3 +45,16 @@ If the key changes, update it in both the n8n feed workflow and Vercel.
 The page reloads data when opened or when **Reload** is pressed. The numbers themselves refresh
 when the n8n forecast runs (7:00am Perth). Lead times and incoming stock are edited on the sheet;
 the change shows after the next run.
+
+## Product photos, website links and "No restock needed"
+
+- Each row shows the product's main photo from Shopify (hover to see it bigger, tap on a phone) and a
+  View button that opens the product on sallyskoufis.com. The daily n8n run writes these into the
+  Image and Website link columns of the Forecast tab.
+- Tick products (or use a row's No restock button) and choose **No restock needed**. `api/no-restock.js`
+  asks the n8n workflow "Haider's Inventory Forecast - mark no restock" to set No restock = Yes on the
+  Lead times & incoming tab. The Forecast Status formula reads that column, so those products show
+  NO RESTOCK, get no order quantity and are left out of Sally's emails. **Put back on restock list**
+  clears it. Typing Yes in that column on the sheet does the same.
+- It uses the same Vercel variables. The n8n address is the data feed address with
+  `haider-forecast-data` replaced by `haider-forecast-no-restock` (or set `N8N_WRITE_URL`).

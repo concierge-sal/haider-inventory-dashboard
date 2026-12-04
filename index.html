@@ -138,17 +138,74 @@
   .tools select { height: 36px; padding: 0 10px; background: #0d0d0d; border: 1px solid var(--g4); border-radius: 8px; }
 
   /* ---------- table ---------- */
-  .tablewrap { overflow-x: auto; }
+  .tablewrap { overflow-x: auto; position: relative; }
   table { width: 100%; border-collapse: collapse; min-width: 980px; }
-  th { text-align: left; font-weight: 400; font-size: 12px; color: var(--g3); padding: 12px 12px; border-bottom: 1px solid var(--g4); cursor: pointer; user-select: none; white-space: nowrap; }
+  th { text-align: left; font-weight: 400; font-size: 12px; color: var(--g3); padding: 12px 9px; border-bottom: 1px solid var(--g4); cursor: pointer; user-select: none; white-space: nowrap; }
   th:hover { color: var(--g1); }
   th.r, td.r { text-align: right; }
   th .s { color: var(--g1); margin-left: 4px; }
-  td { padding: 12px; border-bottom: 1px solid #1a1a1a; vertical-align: top; white-space: nowrap; }
+  td { padding: 12px 9px; border-bottom: 1px solid #1a1a1a; vertical-align: top; white-space: nowrap; }
   tr.row { cursor: pointer; transition: background-color .12s ease; }
   tr.row:hover { background: rgba(255,255,255,.03); }
-  td.p { white-space: normal; min-width: 240px; }
+  td.p { white-space: normal; min-width: 230px; }
+  th.r { white-space: normal; min-width: 52px; line-height: 1.25; vertical-align: bottom; }
   td.p .v { color: var(--g3); font-size: 13px; }
+  td.pk, th.pk { width: 1%; padding-right: 0; }
+  .pick { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; margin: 2px 0 0; border: 1px solid var(--g3); border-radius: 5px; background: transparent; cursor: pointer; display: inline-grid; place-content: center; transition: background-color .12s ease, border-color .12s ease; }
+  .pick::after { content: ''; width: 9px; height: 5px; border: solid var(--black); border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px, -1px) scale(0); transition: transform .15s cubic-bezier(.2,.7,.2,1); }
+  .pick:checked { background: var(--white); border-color: var(--white); }
+  .pick:checked::after { transform: rotate(-45deg) translate(1px, -1px) scale(1); }
+  .pick:indeterminate { background: var(--g2); border-color: var(--g2); }
+  .pick:indeterminate::after { width: 8px; height: 0; border-width: 0 0 2px 0; transform: none; }
+  .pick:disabled { opacity: .3; cursor: default; }
+  .pick:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+  tr.row.sel { background: rgba(255,255,255,.05); }
+  .acts { display: inline-flex; gap: 6px; }
+  .skip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border: 1px solid var(--g4); border-radius: 8px; background: transparent; color: var(--g2); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; transition: color .15s ease, border-color .15s ease, background-color .15s ease; }
+  .skip:hover { color: var(--white); border-color: var(--g3); background: rgba(255,255,255,.04); }
+  .skip:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+  .skip svg { width: 12px; height: 12px; }
+  .bulk { position: fixed; left: 50%; bottom: 24px; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 18px; border-radius: 12px; background: rgba(22,22,22,.72); -webkit-backdrop-filter: blur(24px) saturate(1.2); backdrop-filter: blur(24px) saturate(1.2); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 24px 60px rgba(0,0,0,.55); transform: translate(-50%, 140%); opacity: 0; transition: transform .35s cubic-bezier(.2,.7,.2,1), opacity .25s ease; pointer-events: none; max-width: calc(100vw - 24px); }
+  .bulk.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+  .bulk .count { white-space: nowrap; margin-right: 6px; }
+  .bulk .btn { height: 36px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; z-index: 51; display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 18px; border-radius: 12px; background: var(--white); color: var(--black); box-shadow: 0 24px 60px rgba(0,0,0,.55); transform: translate(-50%, 140%); opacity: 0; transition: transform .35s cubic-bezier(.2,.7,.2,1), opacity .25s ease; pointer-events: none; max-width: calc(100vw - 24px); }
+  .toast.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+  .toast button { background: none; border: 0; color: var(--black); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 4px 6px; }
+  .toast.err { background: #2a2a2a; color: var(--white); border: 1px solid var(--g3); }
+  .toast.err button { color: var(--white); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pc { display: flex; gap: 14px; align-items: center; }
+  .thumb { flex: none; width: 52px; height: 52px; border-radius: 8px; background: #f4f4f4; overflow: hidden; position: relative; }
+  .thumb img { width: 100%; height: 100%; object-fit: contain; display: block; opacity: 0; transition: opacity .4s ease, transform .5s cubic-bezier(.2,.7,.2,1); transform: scale(.96); }
+  .thumb img.ok { opacity: 1; transform: none; }
+  tr.row:hover .thumb img.ok { transform: scale(1.06); }
+  .thumb { cursor: zoom-in; }
+  .thumb:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+  .peek { position: fixed; z-index: 60; width: 360px; padding: 10px; border-radius: 12px; background: rgba(22,22,22,.72); -webkit-backdrop-filter: blur(24px) saturate(1.2); backdrop-filter: blur(24px) saturate(1.2); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 24px 60px rgba(0,0,0,.55); pointer-events: none; opacity: 0; transform: scale(.96); transform-origin: var(--ox, left) center; transition: opacity .18s ease, transform .22s cubic-bezier(.2,.7,.2,1); }
+  .peek.on { opacity: 1; transform: none; }
+  .peek .ph { aspect-ratio: 1; border-radius: 8px; background: #f4f4f4; overflow: hidden; position: relative; }
+  .peek .ph img { width: 100%; height: 100%; object-fit: contain; display: block; opacity: 0; transition: opacity .25s ease; }
+  .peek .ph img.ok { opacity: 1; }
+  .peek .cap { padding: 10px 4px 2px; }
+  .peek .cap b { display: block; font-weight: 500; }
+  .peek .cap span { color: var(--g2); font-size: 13px; }
+  .peek.pin { pointer-events: auto; transform-origin: center; }
+  .peek-shade { position: fixed; inset: 0; z-index: 59; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+  .peek-shade.on { opacity: 1; pointer-events: auto; }
+  .thumb.none { background: #141414; border: 1px solid var(--g4); }
+  .thumb.none::after { content: ''; position: absolute; inset: 14px; background: url(/assets/logomark-white.png) center/contain no-repeat; opacity: .18; }
+  td.go { width: 1%; padding-right: 0; }
+  .view { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border: 1px solid var(--g4); border-radius: 8px; color: var(--g1); text-decoration: none; font-size: 13px; background: rgba(255,255,255,.02); transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+  .view:hover { background: var(--white); border-color: var(--white); color: var(--black); }
+  .view:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+  .view svg { width: 12px; height: 12px; }
+  .view.off { color: var(--g3); border-style: dashed; pointer-events: none; }
+  .more-hero { display: flex; gap: 20px; align-items: center; margin-bottom: 22px; }
+  .more-hero .big { width: 132px; height: 132px; border-radius: 12px; background: #f4f4f4; overflow: hidden; flex: none; }
+  .more-hero .big img { width: 100%; height: 100%; object-fit: contain; }
+  .more-hero h4 { margin: 0 0 4px; font-size: 18px; font-weight: 500; }
+  .more-hero p { margin: 0 0 14px; color: var(--g3); }
   .st { display: inline-flex; gap: 7px; align-items: baseline; }
   .st i { font-style: normal; width: 12px; text-align: center; }
   .st-now { color: var(--white); font-weight: 600; }
@@ -181,6 +238,16 @@
     .bar .btn { height: 32px; padding: 0 10px; }
     main { padding: 24px 16px 40px; }
     .more-grid { grid-template-columns: 1fr; }
+    .view span { display: none; }
+    .skip span { display: none; }
+    .skip { padding: 0 9px; }
+    .bulk { left: 12px; right: 12px; transform: translateY(140%); flex-wrap: wrap; padding: 10px 12px; }
+    .bulk.on { transform: none; }
+    .bulk .count { width: 100%; }
+    .toast { left: 12px; right: 12px; transform: translateY(140%); }
+    .toast.on { transform: none; }
+    .view { padding: 0 9px; }
+    .more-hero .big { width: 96px; height: 96px; }
     .hero { grid-template-columns: 1fr; gap: 20px; }
     .hero-img { order: -1; min-height: 170px; }
     .bar .brand .word { display: none; }
@@ -307,7 +374,7 @@
 (function () {
   'use strict';
   var KEY = 'ss-forecast-pw';
-  var state = { data: null, rows: [], tab: 'ORDER NOW', factory: '', q: '', sort: null, dir: 1, open: {}, pw: '' };
+  var state = { data: null, rows: [], tab: 'ORDER NOW', factory: '', q: '', sort: null, dir: 1, open: {}, pw: '', sel: {}, override: {} };
 
   var STATUS = {
     'ORDER NOW':        { label: 'Order now',       cls: 'st-now',   icon: '●', rank: 0 },
@@ -315,26 +382,52 @@
     'CHECK STOCK':      { label: 'Check stock',     cls: 'st-check', icon: '?', rank: 2 },
     'CHECK AMAZON SKU': { label: 'Check Amazon SKU', cls: 'st-check', icon: '?', rank: 2 },
     'OK':               { label: 'OK',              cls: 'st-ok',    icon: '○', rank: 3 },
-    'No recent sales':  { label: 'No recent sales', cls: 'st-none',  icon: '–', rank: 4 }
+    'No recent sales':  { label: 'No recent sales', cls: 'st-none',  icon: '–', rank: 4 },
+    'NO RESTOCK':       { label: 'No restock',      cls: 'st-none',  icon: '×', rank: 5 }
   };
   var TABS = [
     { id: 'ORDER NOW', label: 'Order now' },
     { id: 'ORDER SOON', label: 'Order soon' },
     { id: 'FAST', label: 'Selling faster' },
     { id: 'CHECK', label: 'To check' },
+    { id: 'NO RESTOCK', label: 'No restock' },
     { id: 'ALL', label: 'All products' }
   ];
+  function thumbUrl(u, w) { return u ? u + (u.indexOf('?') > -1 ? '&' : '?') + 'width=' + w : ''; }
+  var ARROW = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5h6v6M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function thumb(r) {
+    return r.img
+      ? '<span class="thumb" tabindex="0" role="button" aria-label="Show a bigger photo of ' + esc(r.product) + '" data-img="' + esc(r.img) + '" data-t="' + esc(r.product) + '" data-v="' + esc(r.variant || '') + '"><img src="' + esc(thumbUrl(r.img, 120)) + '" alt="" loading="lazy" decoding="async" onload="this.classList.add(\'ok\')" onerror="this.parentNode.className=\'thumb none\';this.remove()"></span>'
+      : '<span class="thumb none" aria-hidden="true"></span>';
+  }
+  function viewBtn(r, full) {
+    var name = esc(r.product + (r.variant ? ', ' + r.variant : ''));
+    return r.url
+      ? '<a class="view" href="' + esc(r.url) + '" target="_blank" rel="noopener" aria-label="Open ' + name + ' on sallyskoufis.com"><span>' + (full ? 'View on website' : 'View') + '</span>' + ARROW + '</a>'
+      : (full ? '<span class="view off">Not on the website</span>' : '');
+  }
+  var BAN = '<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.8 9.2l6.4-6.4" stroke="currentColor" stroke-width="1.3"/></svg>';
+  var BACK = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5L2 5l2.5 2.5M2.2 5H7a3 3 0 010 6H5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function skipBtn(r, full) {
+    if (!r.sku) return '';
+    var off = r.status === 'NO RESTOCK';
+    return '<button type="button" class="skip" data-skip="' + esc(r.sku) + '" data-on="' + (off ? '0' : '1') + '" title="' + (off ? 'Put back on the restock list' : 'No restock needed: stop suggesting orders for this product') + '">' + (off ? BACK : BAN) + '<span>' + (off ? (full ? 'Put back on restock list' : 'Restock') : (full ? 'No restock needed' : 'No restock')) + '</span></button>';
+  }
   var COLS = [
+    { k: 'pick', label: '', cls: 'pk', nosort: 1, f: function (r) { return '<input type="checkbox" class="pick" data-sku="' + esc(r.sku) + '"' + (r.sku ? '' : ' disabled title="No SKU in Shopify"') + (r.sku && state.sel[r.sku] ? ' checked' : '') + ' aria-label="Select ' + esc(r.product + (r.variant ? ', ' + r.variant : '')) + '">'; } },
     { k: 'status', label: 'Status', f: statusCell, sv: function (r) { return (STATUS[r.status] || { rank: 9 }).rank; } },
-    { k: 'product', label: 'Product', cls: 'p', f: function (r) { return esc(r.product) + (r.variant ? '<div class="v">' + esc(r.variant) + '</div>' : ''); } },
-    { k: 'available', label: 'In stock + incoming', r: 1, f: function (r) { return r.available == null ? '' : (r.available < 0 ? '<span class="neg">' + r.available + '</span>' : r.available); } },
+    { k: 'product', label: 'Product', cls: 'p', f: function (r) { return '<div class="pc">' + thumb(r) + '<div>' + esc(r.product) + (r.variant ? '<div class="v">' + esc(r.variant) + '</div>' : '') + '</div></div>'; } },
+    { k: 'stock', label: 'In stock', r: 1, f: function (r) { return r.stock == null ? '' : (r.stock < 0 ? '<span class="neg" title="Sold before it was in stock">' + r.stock + '</span>' : r.stock); } },
+    { k: 'incoming', label: 'Incoming', r: 1, sv: function (r) { return (r.incomingFactory || 0) + (r.incomingManual || 0); }, f: function (r) { var v = (r.incomingFactory || 0) + (r.incomingManual || 0); return v ? v : '<span class="dim">–</span>'; } },
+    { k: 'available', label: 'Available', r: 1, f: function (r) { return r.available == null ? '' : (r.available < 0 ? '<span class="neg">' + r.available + '</span>' : r.available); } },
     { k: 'sold7', label: 'Sold 7 days', r: 1 },
     { k: 'sold30', label: 'Sold 30 days', r: 1 },
     { k: 'sold60', label: 'Sold 60 days', r: 1 },
     { k: 'daysLeft', label: 'Days left', r: 1, f: function (r) { return r.daysLeft == null ? '<span class="dim">–</span>' : r.daysLeft; } },
     { k: 'leadDays', label: 'Lead time', r: 1, f: function (r) { return r.leadDays == null ? '' : r.leadDays + ' days'; } },
     { k: 'orderBy', label: 'Order by', sv: function (r) { return r.orderBy === 'ASAP' ? -1 : (Date.parse(r.orderBy) || 9e15); }, f: function (r) { return r.orderBy ? esc(r.orderBy) : '<span class="dim">–</span>'; } },
-    { k: 'orderQty', label: 'Order qty', r: 1, f: function (r) { return r.orderQty ? '<span class="qty">' + r.orderQty + '</span>' : '<span class="dim">–</span>'; } }
+    { k: 'orderQty', label: 'Order qty', r: 1, f: function (r) { return r.orderQty ? '<span class="qty">' + r.orderQty + '</span>' : '<span class="dim">–</span>'; } },
+    { k: 'url', label: '', cls: 'go', nosort: 1, f: function (r) { return '<span class="acts">' + skipBtn(r, false) + viewBtn(r, false) + '</span>'; } }
   ];
 
   function $(id) { return document.getElementById(id); }
@@ -361,6 +454,7 @@
   function statusCell(r) { var s = STATUS[r.status] || STATUS['No recent sales']; return '<span class="st ' + s.cls + '"><i aria-hidden="true">' + s.icon + '</i>' + s.label + '</span>'; }
   function inTab(r, t) {
     if (t === 'ALL') return true;
+    if (r.status === 'NO RESTOCK') return t === 'NO RESTOCK';
     if (t === 'FAST') return fast(r);
     if (t === 'CHECK') return /^CHECK/.test(r.status);
     return r.status === t;
@@ -387,10 +481,27 @@
         if (res.s === 401) { clearPw(); showSignin('That password is not right. Try again.'); return; }
         showApp();
         if (!res.ok) { $('state').textContent = (res.b && res.b.error) || 'The forecast could not be loaded. Press Reload to try again.'; return; }
-        state.data = res.b; state.rows = res.b.rows || [];
+        state.data = res.b; state.rows = applyOverrides(res.b.rows || []);
         render();
       })
       .catch(function () { done(); showApp(); $('state').textContent = 'No connection to the dashboard. Check the internet connection, then press Reload.'; });
+  }
+
+  function headline(anim) {
+    var rows = state.rows;
+    var now = rows.filter(function (r) { return r.status === 'ORDER NOW'; });
+    var soon = rows.filter(function (r) { return r.status === 'ORDER SOON'; });
+    var pieces = sum(now, 'orderQty');
+    var pace7 = sum(rows, 'sold7') / 7, pace60 = sum(rows, 'sold60') / 60;
+    var ratio = pace60 ? pace7 / pace60 : 0;
+    $('headline').innerHTML = now.length
+      ? 'Order <b>' + (anim ? cnt(pieces) : n(pieces)) + ' pieces</b> across ' + (anim ? cnt(now.length) : n(now.length)) + ' products now.'
+      : 'Nothing needs ordering today.';
+    if (anim) countUp($('headline'));
+    var bits = [];
+    if (soon.length) bits.push(n(soon.length) + (soon.length === 1 ? ' more product needs' : ' more products need') + ' ordering in the next two weeks (' + n(sum(soon, 'orderQty')) + ' pieces).');
+    bits.push(n(sum(rows, 'sold7')) + ' pieces sold in the last 7 days' + (ratio ? ', ' + ratio.toFixed(1) + ' times the 60-day pace.' : '.'));
+    $('context').textContent = bits.join(' ');
   }
 
   function render() {
@@ -398,21 +509,10 @@
     $('state').classList.add('hidden'); $('content').classList.remove('hidden');
     $('sheetLink').href = d.sheetUrl || '#';
 
-    var now = rows.filter(function (r) { return r.status === 'ORDER NOW'; });
-    var soon = rows.filter(function (r) { return r.status === 'ORDER SOON'; });
-    var pieces = sum(now, 'orderQty');
-    var pace7 = sum(rows, 'sold7') / 7, pace60 = sum(rows, 'sold60') / 60;
-    var ratio = pace60 ? pace7 / pace60 : 0;
-
-    $('headline').innerHTML = now.length
-      ? 'Order <b>' + cnt(pieces) + ' pieces</b> across ' + cnt(now.length) + ' products now.'
-      : 'Nothing needs ordering today.';
-    countUp($('headline'));
-    var bits = [];
-    if (soon.length) bits.push(n(soon.length) + (soon.length === 1 ? ' more product needs' : ' more products need') + ' ordering in the next two weeks (' + n(sum(soon, 'orderQty')) + ' pieces).');
-    bits.push(n(sum(rows, 'sold7')) + ' pieces sold in the last 7 days' + (ratio ? ', ' + ratio.toFixed(1) + ' times the 60-day pace.' : '.'));
-    $('context').textContent = bits.join(' ');
+    var pace60 = sum(rows, 'sold60') / 60;
+    headline(true);
     $('stamp').textContent = 'Forecast from ' + (d.updated || 'unknown time') + ', covering ' + n(rows.length) + ' products.';
+
 
     state.pace = [
       { name: 'Yesterday', v: sum(rows, 'sold1') },
@@ -506,18 +606,22 @@
     $('thead').innerHTML = COLS.map(function (c) {
       var mark = state.sort === c.k ? '<span class="s" aria-hidden="true">' + (state.dir > 0 ? '↑' : '↓') + '</span>' : '';
       var aria = state.sort === c.k ? (state.dir > 0 ? 'ascending' : 'descending') : 'none';
+      if (c.k === 'pick') return '<th scope="col" class="pk"><input type="checkbox" class="pick" id="pickAll" aria-label="Select all products in this list"></th>';
+      if (c.nosort) return '<th scope="col"><span class="sr">Actions</span></th>';
       return '<th scope="col" class="' + (c.r ? 'r' : '') + '" data-k="' + c.k + '" aria-sort="' + aria + '">' + c.label + mark + '</th>';
     }).join('');
     var rows = visible();
     if (!rows.length) {
-      var msg = state.q ? 'No products match “' + esc(state.q) + '”. Clear the search to see them all.' : (state.tab === 'ORDER NOW' ? 'Nothing needs ordering right now.' : 'Nothing in this list right now.');
+      var msg = state.q ? 'No products match “' + esc(state.q) + '”. Clear the search to see them all.' : (state.tab === 'ORDER NOW' ? 'Nothing needs ordering right now.' : state.tab === 'NO RESTOCK' ? 'No products are marked as no restock needed. Tick products in any list, then choose No restock needed.' : 'Nothing in this list right now.');
       $('tbody').innerHTML = '<tr><td class="empty" colspan="' + COLS.length + '">' + msg + '</td></tr>';
+      syncPickAll([]);
       return;
     }
     var h = [];
     rows.forEach(function (r, idx) {
       var id = r.sku + '|' + r.product + '|' + r.variant;
       var anim = state.animRows && idx < 24 ? ' in" style="animation-delay:' + (idx * 0.025).toFixed(3) + 's' : '';
+      if (r.sku && state.sel[r.sku]) anim = ' sel' + anim;
       h.push('<tr class="row' + anim + '" tabindex="0" data-id="' + esc(id) + '" aria-expanded="' + !!state.open[id] + '">' + COLS.map(function (c) {
         return '<td class="' + (c.r ? 'r num ' : '') + (c.cls || '') + '">' + (c.f ? c.f(r) : esc(r[c.k] == null ? '' : r[c.k])) + '</td>';
       }).join('') + '</tr>');
@@ -525,30 +629,178 @@
     });
     $('tbody').innerHTML = h.join('');
     state.animRows = false;
+    syncPickAll(rows);
   }
 
   function more(r) {
     var dl = function (pairs) { return '<dl class="kv">' + pairs.map(function (p) { return '<dt>' + p[0] + '</dt><dd class="num">' + (p[1] == null || p[1] === '' ? '–' : p[1]) + '</dd>'; }).join('') + '</dl>'; };
-    return '<tr class="more"><td colspan="' + COLS.length + '"><div class="more-grid">' +
+    var hero = '<div class="more-hero">' + (r.img ? '<span class="big"><img src="' + esc(thumbUrl(r.img, 400)) + '" alt="' + esc(r.product) + '" loading="lazy"></span>' : '') +
+      '<div><h4>' + esc(r.product) + '</h4><p>' + esc(r.variant || '') + (r.sku ? (r.variant ? ', ' : '') + 'SKU ' + esc(r.sku) : '') + '</p><span class="acts">' + viewBtn(r, true) + skipBtn(r, true) + '</span></div></div>';
+    return '<tr class="more"><td colspan="' + COLS.length + '"><div>' + hero + '<div class="more-grid">' +
       '<div><h3>Sold in 60 days, by channel</h3>' + dl([['Website', r.web60], ['In-store', r.instore60], ['Myer', r.myer60], ['Amazon', r.amazon60], ['Other', r.other60]]) + '</div>' +
       '<div><h3>Sales</h3>' + dl([['Yesterday', r.sold1], ['Last 7 days', r.sold7], ['Last 15 days', r.sold15], ['Last 30 days', r.sold30], ['Last 60 days', r.sold60], ['Forecast per day', r.perDay == null ? '' : r.perDay.toFixed(2)], ['Trend', esc(r.trend)]]) + '</div>' +
       '<div><h3>Stock and lead time</h3>' + dl([['SKU', esc(r.sku)], ['Factory', esc(r.factory)], ['In stock', r.stock], ['Incoming from Gai/Sandy', r.incomingFactory], ['Incoming entered on sheet', r.incomingManual], ['Make days', r.makeDays], ['Delivery days', r.deliveryDays]]) +
       (r.notes ? '<p class="note">' + esc(r.notes) + '</p>' : '') + '</div>' +
-      '</div></td></tr>';
+      '</div></div></td></tr>';
   }
 
   function csv() {
     var rows = visible();
-    var head = ['Status', 'Product', 'Variant', 'SKU', 'Factory', 'In stock', 'Incoming', 'In stock + incoming', 'Sold yesterday', 'Sold 7 days', 'Sold 15 days', 'Sold 30 days', 'Sold 60 days', 'Website 60d', 'In-store 60d', 'Myer 60d', 'Amazon 60d', 'Other 60d', 'Forecast per day', 'Trend', 'Lead time (days)', 'Days left', 'Order by', 'Order qty', 'Notes'];
+    var head = ['Status', 'Product', 'Variant', 'SKU', 'Factory', 'In stock', 'Incoming', 'Available', 'Sold yesterday', 'Sold 7 days', 'Sold 15 days', 'Sold 30 days', 'Sold 60 days', 'Website 60d', 'In-store 60d', 'Myer 60d', 'Amazon 60d', 'Other 60d', 'Forecast per day', 'Trend', 'Lead time (days)', 'Days left', 'Order by', 'Order qty', 'Notes', 'Website link'];
     var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var lines = [head.join(',')].concat(rows.map(function (r) {
-      return [(STATUS[r.status] || {}).label || r.status, r.product, r.variant, r.sku ? '="' + r.sku + '"' : '', r.factory, r.stock, (r.incomingFactory || 0) + (r.incomingManual || 0), r.available, r.sold1, r.sold7, r.sold15, r.sold30, r.sold60, r.web60, r.instore60, r.myer60, r.amazon60, r.other60, r.perDay, r.trend, r.leadDays, r.daysLeft, r.orderBy, r.orderQty, r.notes].map(q).join(',');
+      return [(STATUS[r.status] || {}).label || r.status, r.product, r.variant, r.sku ? '="' + r.sku + '"' : '', r.factory, r.stock, (r.incomingFactory || 0) + (r.incomingManual || 0), r.available, r.sold1, r.sold7, r.sold15, r.sold30, r.sold60, r.web60, r.instore60, r.myer60, r.amazon60, r.other60, r.perDay, r.trend, r.leadDays, r.daysLeft, r.orderBy, r.orderQty, r.notes, r.url].map(q).join(',');
     }));
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
     a.download = 'stock-forecast-' + new Date().toISOString().slice(0, 10) + '.csv';
     document.body.appendChild(a); a.click(); a.remove();
   }
+
+  var peek = document.createElement('div'); peek.className = 'peek'; peek.setAttribute('role', 'dialog'); peek.setAttribute('aria-hidden', 'true');
+  peek.innerHTML = '<div class="ph"><img alt=""></div><div class="cap"><b></b><span></span></div>';
+  var shade = document.createElement('div'); shade.className = 'peek-shade';
+  document.body.appendChild(shade); document.body.appendChild(peek);
+  var peekImg = peek.querySelector('img'), peekFor = null, peekTimer;
+  peekImg.addEventListener('load', function () { peekImg.classList.add('ok'); });
+  function showPeek(th, pinned) {
+    clearTimeout(peekTimer);
+    if (peekFor !== th) {
+      peekImg.classList.remove('ok');
+      peekImg.src = thumbUrl(th.getAttribute('data-img'), 800);
+      peekImg.alt = th.getAttribute('data-t');
+      peek.querySelector('b').textContent = th.getAttribute('data-t');
+      peek.querySelector('.cap span').textContent = th.getAttribute('data-v');
+      peekFor = th;
+    }
+    peek.classList.toggle('pin', !!pinned); shade.classList.toggle('on', !!pinned);
+    if (!pinned) {
+      var b = th.getBoundingClientRect(), w = 360, gap = 16, h = 420;
+      var right = b.right + gap + w < window.innerWidth;
+      var left = right ? b.right + gap : Math.max(8, b.left - gap - w);
+      var top = Math.min(Math.max(8, b.top + b.height / 2 - h / 2), window.innerHeight - h - 8);
+      peek.style.left = left + 'px'; peek.style.top = Math.max(8, top) + 'px';
+      peek.style.setProperty('--ox', right ? 'left' : 'right');
+      peek.style.width = '';
+    } else {
+      var vv = window.visualViewport || { width: window.innerWidth, height: window.innerHeight, offsetLeft: 0, offsetTop: 0 };
+      var pw = Math.min(520, vv.width - 32), ph = pw + 76;
+      peek.style.width = pw + 'px';
+      peek.style.left = (vv.offsetLeft + (vv.width - pw) / 2) + 'px';
+      peek.style.top = (vv.offsetTop + Math.max(16, (vv.height - ph) / 2)) + 'px';
+    }
+    peek.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(function () { peek.classList.add('on'); });
+  }
+  function hidePeek() {
+    clearTimeout(peekTimer);
+    peek.classList.remove('on'); shade.classList.remove('on'); peek.setAttribute('aria-hidden', 'true');
+    setTimeout(function () { if (!peek.classList.contains('on')) peek.classList.remove('pin'); }, 220);
+  }
+  var hoverOK = window.matchMedia ? window.matchMedia('(hover: hover)').matches : true;
+  $('tbody').addEventListener('mouseover', function (e) {
+    if (!hoverOK) return;
+    var th = e.target.closest('.thumb[data-img]'); if (!th || peek.classList.contains('pin')) return;
+    clearTimeout(peekTimer); peekTimer = setTimeout(function () { showPeek(th, false); }, 90);
+  });
+  $('tbody').addEventListener('mouseout', function (e) {
+    var th = e.target.closest('.thumb[data-img]'); if (!th || th.contains(e.relatedTarget) || peek.classList.contains('pin')) return;
+    hidePeek();
+  });
+  $('tbody').addEventListener('focusin', function (e) { var th = e.target.closest('.thumb[data-img]'); if (th) showPeek(th, false); });
+  $('tbody').addEventListener('focusout', function (e) { if (e.target.closest('.thumb[data-img]') && !peek.classList.contains('pin')) hidePeek(); });
+  shade.addEventListener('click', hidePeek); peek.addEventListener('click', hidePeek);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hidePeek(); });
+  window.addEventListener('scroll', function () { if (!peek.classList.contains('pin')) hidePeek(); }, { passive: true });
+
+  var bulk = document.createElement('div'); bulk.className = 'bulk'; bulk.setAttribute('role', 'region'); bulk.setAttribute('aria-label', 'Selected products');
+  bulk.innerHTML = '<span class="count" aria-live="polite"></span><button type="button" class="btn primary" data-bulk="1">' + BAN + 'No restock needed</button><button type="button" class="btn" data-bulk="0">Put back on restock list</button><button type="button" class="btn" data-bulk="clear">Clear</button>';
+  var toast = document.createElement('div'); toast.className = 'toast'; toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite');
+  document.body.appendChild(bulk); document.body.appendChild(toast);
+  var toastTimer;
+  function showToast(msg, undo, err) {
+    clearTimeout(toastTimer);
+    toast.className = 'toast' + (err ? ' err' : '');
+    toast.innerHTML = '<span></span>' + (undo ? '<button type="button">Undo</button>' : '');
+    toast.firstChild.textContent = msg;
+    if (undo) toast.querySelector('button').onclick = function () { hideToast(); undo(); };
+    requestAnimationFrame(function () { toast.classList.add('on'); bulk.classList.remove('on'); });
+    toastTimer = setTimeout(hideToast, undo ? 8000 : 5000);
+  }
+  function hideToast() { toast.classList.remove('on'); setTimeout(syncBulk, 250); }
+  function selected() { return state.rows.filter(function (r) { return r.sku && state.sel[r.sku]; }); }
+  function syncBulk() {
+    var sel = selected(), flagged = sel.filter(function (r) { return r.status === 'NO RESTOCK'; }).length;
+    bulk.querySelector('.count').textContent = sel.length + (sel.length === 1 ? ' product selected' : ' products selected');
+    bulk.querySelector('[data-bulk="1"]').classList.toggle('hidden', flagged === sel.length);
+    bulk.querySelector('[data-bulk="0"]').classList.toggle('hidden', flagged === 0);
+    if (!toast.classList.contains('on')) bulk.classList.toggle('on', sel.length > 0);
+  }
+  function syncPickAll(rows) {
+    var all = $('pickAll'); if (!all) return;
+    var can = rows.filter(function (r) { return r.sku; }), on = can.filter(function (r) { return state.sel[r.sku]; }).length;
+    all.checked = can.length > 0 && on === can.length; all.indeterminate = on > 0 && on < can.length; all.disabled = !can.length;
+    syncBulk();
+  }
+  // A change saved here wins over a feed answer that was read before the sheet recalculated.
+  function applyOverrides(rows) {
+    rows.forEach(function (r) {
+      var o = r.sku && state.override[r.sku]; if (!o) return;
+      if (o === 'on') { if (r.status === 'NO RESTOCK') delete state.override[r.sku]; else { r.status = 'NO RESTOCK'; r.orderQty = 0; } }
+      else { if (r.status !== 'NO RESTOCK') delete state.override[r.sku]; else r.status = 'OK'; }
+    });
+    return rows;
+  }
+  function quietRefresh() {
+    fetch('/api/data', { headers: { 'x-dashboard-password': getPw() }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (b) { if (!b || !Array.isArray(b.rows)) return; state.data = b; state.rows = applyOverrides(b.rows); headline(false); renderTabs(); renderTable(); })
+      .catch(function () {});
+  }
+  function setNoRestock(skus, flag, isUndo) {
+    var set = {}; skus.forEach(function (k) { set[k] = 1; });
+    var hit = state.rows.filter(function (r) { return r.sku && set[r.sku]; });
+    if (!hit.length) return;
+    var before = hit.map(function (r) { return { r: r, status: r.status, orderQty: r.orderQty }; });
+    hit.forEach(function (r) { if (flag) { r.status = 'NO RESTOCK'; r.orderQty = 0; } else if (r.status === 'NO RESTOCK') { r.status = 'OK'; } });
+    if (!isUndo) state.sel = {};
+    headline(false); renderTabs(); renderTable();
+    var label = hit.length === 1 ? (hit[0].product + (hit[0].variant ? ', ' + hit[0].variant : '')) : hit.length + ' products';
+    fetch('/api/no-restock', { method: 'POST', headers: { 'x-dashboard-password': getPw(), 'content-type': 'application/json' }, body: JSON.stringify({ noRestock: flag, skus: Object.keys(set) }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, s: r.status, b: b }; }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error((res.b && res.b.error) || 'The change was not saved.');
+        Object.keys(set).forEach(function (k) { state.override[k] = flag ? 'on' : 'off'; });
+        showToast(isUndo ? 'Undone. ' + label + (flag ? ' marked as no restock needed again.' : ' back on the restock list.')
+          : (flag ? label + ' marked as no restock needed.' : label + ' put back on the restock list.'),
+          isUndo ? null : function () { setNoRestock(Object.keys(set), !flag, true); });
+        quietRefresh();
+      })
+      .catch(function (e) {
+        Object.keys(set).forEach(function (k) { delete state.override[k]; });
+        before.forEach(function (b) { b.r.status = b.status; b.r.orderQty = b.orderQty; });
+        headline(false); renderTabs(); renderTable();
+        showToast(e.message || 'The change was not saved. Try again.', null, true);
+      });
+  }
+  bulk.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bulk]'); if (!b) return;
+    var v = b.getAttribute('data-bulk');
+    if (v === 'clear') { state.sel = {}; renderTable(); return; }
+    setNoRestock(selected().map(function (r) { return r.sku; }), v === '1');
+  });
+  $('thead').addEventListener('change', function (e) {
+    if (e.target.id !== 'pickAll') return;
+    var on = e.target.checked;
+    visible().forEach(function (r) { if (r.sku) { if (on) state.sel[r.sku] = 1; else delete state.sel[r.sku]; } });
+    renderTable();
+  });
+  $('tbody').addEventListener('change', function (e) {
+    var cb = e.target.closest('.pick'); if (!cb) return;
+    var k = cb.getAttribute('data-sku'); if (cb.checked) state.sel[k] = 1; else delete state.sel[k];
+    cb.closest('tr').classList.toggle('sel', cb.checked);
+    syncPickAll(visible());
+  });
 
   function toggle(tr) { var id = tr.getAttribute('data-id'); state.open[id] = !state.open[id]; renderTable(); }
 
@@ -562,11 +814,11 @@
     var b = e.target.closest('.tab'); if (!b) return;
     state.tab = b.getAttribute('data-t');
     Array.prototype.forEach.call($('tabs').querySelectorAll('.tab'), function (t) { t.setAttribute('aria-selected', String(t === b)); });
-    inkTo(b); state.animRows = true; renderTable();
+    inkTo(b); state.sel = {}; state.animRows = true; renderTable();
   });
-  $('thead').addEventListener('click', function (e) { var th = e.target.closest('th'); if (!th) return; var k = th.getAttribute('data-k'); if (state.sort === k) state.dir = -state.dir; else { state.sort = k; state.dir = (k === 'status' || k === 'orderBy' || k === 'daysLeft' || k === 'product') ? 1 : -1; } renderTable(); });
-  $('tbody').addEventListener('click', function (e) { var tr = e.target.closest('tr.row'); if (tr) toggle(tr); });
-  $('tbody').addEventListener('keydown', function (e) { var tr = e.target.closest('tr.row'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } });
+  $('thead').addEventListener('click', function (e) { var th = e.target.closest('th[data-k]'); if (!th) return; var k = th.getAttribute('data-k'); if (state.sort === k) state.dir = -state.dir; else { state.sort = k; state.dir = (k === 'status' || k === 'orderBy' || k === 'daysLeft' || k === 'product') ? 1 : -1; } renderTable(); });
+  $('tbody').addEventListener('click', function (e) { if (e.target.closest('a') || e.target.closest('.pick')) return; var sk = e.target.closest('.skip'); if (sk) { setNoRestock([sk.getAttribute('data-skip')], sk.getAttribute('data-on') === '1'); return; } var th = e.target.closest('.thumb[data-img]'); if (th) { showPeek(th, true); return; } var tr = e.target.closest('tr.row'); if (tr) toggle(tr); });
+  $('tbody').addEventListener('keydown', function (e) { if (e.target.closest('a') || e.target.closest('button') || e.target.closest('input')) return; var th = e.target.closest('.thumb[data-img]'); if (th) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPeek(th, true); } return; } var tr = e.target.closest('tr.row'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } });
 
   var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (state.pace) lollipop(state.pace, state.pace60); inkTo($('tabs').querySelector('[aria-selected=true]')); }, 150); });
   $('signout2').addEventListener('click', function () { $('signout').click(); });
