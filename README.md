@@ -24,6 +24,8 @@ No costs or prices are in the sheet, the feed or this site.
 - `index.html`: the whole page (no build step, no packages)
 - `api/data.js`: Vercel function; checks the password and fetches the n8n feed server-side
 - `vercel.json`: security headers and no search-engine indexing
+- `assets/`: brand logomark and wordmark (white), favicons, and two black-and-white campaign images
+  from the SALLY SKOUFIS Drive (sign-in backdrop and header image)
 
 ## Deploy on Vercel
 

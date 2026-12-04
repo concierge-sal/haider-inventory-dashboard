@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" as="image" href="/assets/signin-necklaces.jpg">
 <title>Stock forecast · SALLY SKOUFIS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,14 +42,21 @@
   .num { font-variant-numeric: tabular-nums; }
 
   /* ---------- sign in ---------- */
-  .signin { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .signin { position: relative; min-height: 100vh; display: grid; place-items: center; padding: 24px; overflow: hidden; isolation: isolate; }
+  .signin::before { content: ""; position: absolute; inset: -4%; z-index: -2; background: url(/assets/signin-necklaces.jpg) center 35% / cover no-repeat; animation: drift 28s ease-in-out infinite alternate, fadein 1.6s ease-out both; }
+  .signin::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.45) 55%, rgba(0,0,0,.7) 100%), linear-gradient(0deg, rgba(0,0,0,.6), rgba(0,0,0,0) 40%); }
+  .signin form { animation: rise .9s cubic-bezier(.2,.7,.2,1) .25s both; }
+  .lockup { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-bottom: 26px; }
+  .lockup .mark { width: 34px; height: auto; display: block; }
+  .lockup .word { width: 200px; height: auto; display: block; opacity: .92; }
+  .mark-draw { animation: markin 1.2s cubic-bezier(.2,.7,.2,1) .45s both; }
   .signin form {
     width: 100%; max-width: 360px; padding: 32px 28px;
     background: var(--glass); border: 1px solid var(--glass-line); border-radius: 12px;
     -webkit-backdrop-filter: blur(24px) saturate(120%); backdrop-filter: blur(24px) saturate(120%);
   }
   .brand { font-weight: 500; font-size: 13px; color: var(--g2); }
-  .signin h1 { font-weight: 500; font-size: 26px; letter-spacing: -0.02em; margin: 6px 0 24px; color: var(--white); }
+  .signin h1 { font-weight: 400; font-size: 26px; letter-spacing: -0.02em; margin: 0 0 22px; color: var(--white); }
   label { display: block; font-size: 13px; color: var(--g2); margin-bottom: 6px; }
   .field { width: 100%; padding: 10px 12px; background: #0d0d0d; border: 1px solid var(--g4); border-radius: 8px; }
   .field:focus { border-color: var(--g2); outline: none; }
@@ -66,7 +76,9 @@
     -webkit-backdrop-filter: blur(24px) saturate(120%); backdrop-filter: blur(24px) saturate(120%);
   }
   .bar-inner { max-width: 1360px; margin: 0 auto; height: 56px; padding: 0 24px; display: flex; align-items: center; gap: 12px; }
-  .bar .brand { color: var(--white); font-size: 14px; margin-right: 4px; }
+  .bar .brand { display: flex; align-items: center; gap: 12px; margin-right: 4px; text-decoration: none; }
+  .bar .brand .mark { height: 22px; width: auto; display: block; }
+  .bar .brand .word { height: 10px; width: auto; display: block; opacity: .9; }
   .bar .sep { width: 1px; height: 18px; background: var(--g4); }
   .bar .where { color: var(--g2); margin-right: auto; }
   .bar .search { width: 280px; height: 36px; padding: 0 12px; background: rgba(0,0,0,.35); border: 1px solid var(--g4); border-radius: 8px; }
@@ -74,11 +86,19 @@
 
   main { max-width: 1360px; margin: 0 auto; padding: 32px 24px 48px; }
 
+  /* ---------- hero: headline beside a campaign image ---------- */
+  .hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: stretch; margin-bottom: 32px; }
+  .hero-text { align-self: center; }
+  .hero-img { position: relative; min-height: 260px; border-radius: 12px; overflow: hidden; background: #0a0a0a; }
+  .hero-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 8% 92%; filter: brightness(.8) contrast(1.08); transform: scale(1.08); animation: settle 2.4s cubic-bezier(.2,.7,.2,1) .1s both; }
+  .hero-img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11,11,11,.55) 0%, rgba(11,11,11,0) 22%), linear-gradient(0deg, rgba(0,0,0,.5), rgba(0,0,0,0) 40%); }
+  .hero-img .tag { position: absolute; right: 16px; bottom: 14px; z-index: 1; display: flex; align-items: center; gap: 8px; color: var(--g2); font-size: 12px; }
+  .hero-img .tag img { position: static; width: 14px; height: auto; filter: none; transform: none; animation: none; opacity: .8; }
   /* ---------- headline: the one bold thing ---------- */
   .headline { margin: 0 0 6px; font-weight: 400; font-size: clamp(28px, 4.2vw, 46px); letter-spacing: -0.03em; line-height: 1.08; color: var(--white); max-width: 22ch; }
   .headline b { font-weight: 600; }
   .context { color: var(--g2); font-size: 15px; margin: 0 0 8px; max-width: 75ch; }
-  .stamp { color: var(--g3); font-size: 13px; margin: 0 0 28px; }
+  .stamp { color: var(--g3); font-size: 13px; margin: 0; }
 
   /* ---------- charts ---------- */
   .charts { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; margin-bottom: 32px; }
@@ -161,8 +181,39 @@
     .bar .btn { height: 32px; padding: 0 10px; }
     main { padding: 24px 16px 40px; }
     .more-grid { grid-template-columns: 1fr; }
+    .hero { grid-template-columns: 1fr; gap: 20px; }
+    .hero-img { order: -1; min-height: 170px; }
+    .bar .brand .word { display: none; }
   }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  /* ---------- motion ---------- */
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes drift { from { transform: scale(1.02) translate3d(0,0,0); } to { transform: scale(1.1) translate3d(-1.5%, -1%, 0); } }
+  @keyframes settle { from { opacity: 0; transform: scale(1.18); } to { opacity: 1; transform: scale(1.04); } }
+  @keyframes markin { from { opacity: 0; transform: rotate(-90deg) scale(.6); } to { opacity: 1; transform: none; } }
+  @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes stem { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes pop { 0% { opacity: 0; transform: scale(0); } 70% { transform: scale(1.25); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes open { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  @keyframes sheen { from { transform: translateX(-120%); } to { transform: translateX(220%); } }
+  .reveal { animation: rise .8s cubic-bezier(.2,.7,.2,1) both; }
+  .d1 { animation-delay: .05s; } .d2 { animation-delay: .18s; } .d3 { animation-delay: .3s; } .d4 { animation-delay: .42s; } .d5 { animation-delay: .54s; } .d6 { animation-delay: .66s; }
+  .ch .f { transform-origin: left center; animation: grow 1.1s cubic-bezier(.2,.7,.2,1) both; }
+  .lolli line.stem { transform-box: fill-box; transform-origin: bottom; animation: stem .9s cubic-bezier(.2,.7,.2,1) both; }
+  .lolli circle { transform-box: fill-box; transform-origin: center; animation: pop .6s cubic-bezier(.2,.7,.2,1) both; }
+  .lolli .val { animation: fadein .6s ease-out both; }
+  .tabs { position: relative; }
+  .tab { border-bottom-color: transparent !important; }
+  .tab-ink { position: absolute; bottom: 0; left: 0; height: 2px; background: var(--white); border-radius: 2px; transition: transform .35s cubic-bezier(.2,.7,.2,1), width .35s cubic-bezier(.2,.7,.2,1); }
+  tr.row.in { animation: rise .45s cubic-bezier(.2,.7,.2,1) both; }
+  tr.more td > div { animation: open .3s ease-out both; }
+  .state.loading { position: relative; overflow: hidden; }
+  .state.loading::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.06), transparent); animation: sheen 1.4s ease-in-out infinite; }
+  .btn.spin::before { content: ""; width: 12px; height: 12px; border: 1.5px solid var(--g3); border-top-color: var(--white); border-radius: 50%; animation: turn .8s linear infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
   @media print { .bar, .tools, .tabs { display: none; } body { background: #fff; color: #000; } }
 </style>
 </head>
@@ -170,7 +221,10 @@
 
 <section class="signin hidden" id="signin">
   <form id="signinForm" autocomplete="on">
-    <div class="brand">SALLY SKOUFIS™</div>
+    <div class="lockup">
+      <img class="mark mark-draw" src="/assets/logomark-white.png" alt="">
+      <img class="word" src="/assets/wordmark-white.png" alt="SALLY SKOUFIS">
+    </div>
     <h1>Stock forecast</h1>
     <label for="pw">Password</label>
     <input class="field" id="pw" type="password" autocomplete="current-password" required>
@@ -183,7 +237,7 @@
 <div id="app" class="hidden">
   <div class="bar">
     <div class="bar-inner">
-      <span class="brand">SALLY SKOUFIS™</span>
+      <span class="brand"><img class="mark" src="/assets/logomark-white.png" alt=""><img class="word" src="/assets/wordmark-white.png" alt="SALLY SKOUFIS"></span>
       <span class="sep" aria-hidden="true"></span>
       <span class="where">Stock forecast</span>
       <input class="search" id="search" type="search" placeholder="Search product, colour or SKU" aria-label="Search products">
@@ -197,11 +251,19 @@
     <div class="state" id="state">Loading the latest forecast…</div>
 
     <div id="content" class="hidden">
-      <h1 class="headline" id="headline"></h1>
-      <p class="context" id="context"></p>
-      <p class="stamp" id="stamp"></p>
+      <div class="hero">
+        <div class="hero-text">
+          <h1 class="headline reveal d1" id="headline"></h1>
+          <p class="context reveal d2" id="context"></p>
+          <p class="stamp reveal d3" id="stamp"></p>
+        </div>
+        <div class="hero-img reveal d2" aria-hidden="true">
+          <img src="/assets/hero-rings.jpg" alt="" decoding="async">
+          <span class="tag"><img src="/assets/logomark-white.png" alt="">SALLY SKOUFIS campaign</span>
+        </div>
+      </div>
 
-      <div class="charts">
+      <div class="charts reveal d4">
         <section class="panel" aria-labelledby="paceTitle">
           <h2 id="paceTitle">Pieces sold per day</h2>
           <p>All products and channels. The dashed line is the 60-day average.</p>
@@ -214,7 +276,7 @@
         </section>
       </div>
 
-      <div class="controls">
+      <div class="controls reveal d5">
         <div class="tabs" role="tablist" id="tabs" aria-label="Show"></div>
         <div class="tools">
           <select id="factory" aria-label="Factory">
@@ -278,6 +340,22 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function n(v) { return v == null ? '' : Number(v).toLocaleString('en-AU'); }
+  var REDUCED = false; try { REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  function countUp(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('[data-count]'), function (el) {
+      var end = Number(el.getAttribute('data-count')) || 0, dec = Number(el.getAttribute('data-dec')) || 0;
+      var fmt = function (v) { return dec ? v.toFixed(dec) : Math.round(v).toLocaleString('en-AU'); };
+      if (REDUCED || !end) { el.textContent = fmt(end); return; }
+      var t0 = null, dur = 1100;
+      (function step(t) { if (t0 === null) t0 = t; var k = Math.min(1, (t - t0) / dur); var e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(end * e); if (k < 1) requestAnimationFrame(step); })(performance.now());
+    });
+  }
+  function cnt(v, dec) { return '<span class="num" data-count="' + v + '"' + (dec ? ' data-dec="' + dec + '"' : '') + '>0</span>'; }
+  function inkTo(btn) {
+    var ink = $('tabs').querySelector('.tab-ink'); if (!ink || !btn) return;
+    ink.style.width = btn.offsetWidth + 'px';
+    ink.style.transform = 'translateX(' + btn.offsetLeft + 'px)';
+  }
   function sum(rows, k) { return rows.reduce(function (t, r) { return t + (Number(r[k]) || 0); }, 0); }
   function fast(r) { return r.trend === 'Rising' && (r.sold7 || 0) >= 3; }
   function statusCell(r) { var s = STATUS[r.status] || STATUS['No recent sales']; return '<span class="st ' + s.cls + '"><i aria-hidden="true">' + s.icon + '</i>' + s.label + '</span>'; }
@@ -300,16 +378,19 @@
     $('content').classList.add('hidden');
     $('state').classList.remove('hidden');
     $('state').textContent = 'Loading the latest forecast…';
+    $('state').classList.add('loading'); $('reload').classList.add('spin');
+    var done = function () { $('state').classList.remove('loading'); $('reload').classList.remove('spin'); };
     fetch('/api/data', { headers: { 'x-dashboard-password': getPw() }, cache: 'no-store' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { s: r.status, ok: r.ok, b: b }; }); })
       .then(function (res) {
+        done();
         if (res.s === 401) { clearPw(); showSignin('That password is not right. Try again.'); return; }
         showApp();
         if (!res.ok) { $('state').textContent = (res.b && res.b.error) || 'The forecast could not be loaded. Press Reload to try again.'; return; }
         state.data = res.b; state.rows = res.b.rows || [];
         render();
       })
-      .catch(function () { showApp(); $('state').textContent = 'No connection to the dashboard. Check the internet connection, then press Reload.'; });
+      .catch(function () { done(); showApp(); $('state').textContent = 'No connection to the dashboard. Check the internet connection, then press Reload.'; });
   }
 
   function render() {
@@ -324,8 +405,9 @@
     var ratio = pace60 ? pace7 / pace60 : 0;
 
     $('headline').innerHTML = now.length
-      ? 'Order <b>' + n(pieces) + ' pieces</b> across ' + n(now.length) + ' products now.'
+      ? 'Order <b>' + cnt(pieces) + ' pieces</b> across ' + cnt(now.length) + ' products now.'
       : 'Nothing needs ordering today.';
+    countUp($('headline'));
     var bits = [];
     if (soon.length) bits.push(n(soon.length) + (soon.length === 1 ? ' more product needs' : ' more products need') + ' ordering in the next two weeks (' + n(sum(soon, 'orderQty')) + ' pieces).');
     bits.push(n(sum(rows, 'sold7')) + ' pieces sold in the last 7 days' + (ratio ? ', ' + ratio.toFixed(1) + ' times the 60-day pace.' : '.'));
@@ -340,7 +422,9 @@
       { name: '60 days', v: pace60 }
     ];
     state.pace60 = pace60;
+    state.animCharts = true;
     lollipop(state.pace, pace60);
+    state.animCharts = false;
 
     var ch = [
       { name: 'Website', v: sum(rows, 'web60') },
@@ -352,15 +436,16 @@
     var tot = ch.reduce(function (t, c) { return t + c.v; }, 0), max = Math.max.apply(null, ch.map(function (c) { return c.v; }).concat([1]));
     $('channels').innerHTML = ch.map(function (c, i) {
       var pct = tot ? Math.round(c.v / tot * 100) : 0;
-      return '<div class="ch" data-i="' + i + '"><span class="n">' + c.name + '</span><span class="t"><span class="f" style="width:' + (c.v / max * 100).toFixed(2) + '%"></span></span><span class="v num">' + n(c.v) + '<small>' + pct + '%</small></span></div>';
+      return '<div class="ch" data-i="' + i + '"><span class="n">' + c.name + '</span><span class="t"><span class="f" style="width:' + (c.v / max * 100).toFixed(2) + '%;animation-delay:' + (0.55 + i * 0.09).toFixed(2) + 's"></span></span><span class="v num"><span data-count="' + c.v + '">0</span><small>' + pct + '%</small></span></div>';
     }).join('');
+    countUp($('channels'));
     Array.prototype.forEach.call($('channels').querySelectorAll('.ch'), function (el) {
       var c = ch[Number(el.getAttribute('data-i'))];
       el.addEventListener('mousemove', function (e) { tip(c.name + ': ' + n(c.v) + ' pieces in 60 days', e); });
       el.addEventListener('mouseleave', hideTip);
     });
 
-    renderTabs(); renderTable();
+    renderTabs(); state.animRows = true; renderTable();
   }
 
   function lollipop(pts, avg) {
@@ -374,9 +459,10 @@
     pts.forEach(function (p, i) {
       var cx = L + step * i + step / 2, hot = i <= 1;
       s += '<g class="hit" data-i="' + i + '"><rect x="' + (cx - step / 2) + '" y="' + T + '" width="' + step + '" height="' + (H - T - B) + '" fill="transparent"/>';
-      s += '<line class="stem' + (hot ? ' hot' : '') + '" x1="' + cx + '" x2="' + cx + '" y1="' + y(0) + '" y2="' + (y(p.v) + 6) + '"/>';
-      s += '<circle class="' + (hot ? 'hot' : '') + '" cx="' + cx + '" cy="' + y(p.v) + '" r="6"/>';
-      s += '<text class="val" x="' + cx + '" y="' + (y(p.v) - 13) + '" text-anchor="middle">' + p.v.toFixed(1) + '</text>';
+      var dl = state.animCharts ? (0.5 + i * 0.12) : 0;
+      s += '<line class="stem' + (hot ? ' hot' : '') + '" style="animation-delay:' + dl + 's" x1="' + cx + '" x2="' + cx + '" y1="' + y(0) + '" y2="' + (y(p.v) + 6) + '"/>';
+      s += '<circle class="' + (hot ? 'hot' : '') + '" style="animation-delay:' + (dl + 0.55) + 's" cx="' + cx + '" cy="' + y(p.v) + '" r="6"/>';
+      s += '<text class="val" style="animation-delay:' + (dl + 0.7) + 's" x="' + cx + '" y="' + (y(p.v) - 13) + '" text-anchor="middle">' + p.v.toFixed(1) + '</text>';
       s += '<text class="lab" x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle">' + p.name + '</text></g>';
     });
     s += '</svg>';
@@ -394,7 +480,8 @@
     $('tabs').innerHTML = TABS.map(function (t) {
       var c = state.rows.filter(function (r) { return inTab(r, t.id); }).length;
       return '<button class="tab" role="tab" type="button" data-t="' + t.id + '" aria-selected="' + (state.tab === t.id) + '">' + t.label + '<span class="c num">' + n(c) + '</span></button>';
-    }).join('');
+    }).join('') + '<span class="tab-ink" aria-hidden="true"></span>';
+    requestAnimationFrame(function () { inkTo($('tabs').querySelector('[aria-selected=true]')); });
   }
 
   function visible() {
@@ -428,14 +515,16 @@
       return;
     }
     var h = [];
-    rows.forEach(function (r) {
+    rows.forEach(function (r, idx) {
       var id = r.sku + '|' + r.product + '|' + r.variant;
-      h.push('<tr class="row" tabindex="0" data-id="' + esc(id) + '" aria-expanded="' + !!state.open[id] + '">' + COLS.map(function (c) {
+      var anim = state.animRows && idx < 24 ? ' in" style="animation-delay:' + (idx * 0.025).toFixed(3) + 's' : '';
+      h.push('<tr class="row' + anim + '" tabindex="0" data-id="' + esc(id) + '" aria-expanded="' + !!state.open[id] + '">' + COLS.map(function (c) {
         return '<td class="' + (c.r ? 'r num ' : '') + (c.cls || '') + '">' + (c.f ? c.f(r) : esc(r[c.k] == null ? '' : r[c.k])) + '</td>';
       }).join('') + '</tr>');
       if (state.open[id]) h.push(more(r));
     });
     $('tbody').innerHTML = h.join('');
+    state.animRows = false;
   }
 
   function more(r) {
@@ -469,12 +558,17 @@
   $('search').addEventListener('input', function (e) { state.q = e.target.value; renderTable(); });
   $('factory').addEventListener('change', function (e) { state.factory = e.target.value; renderTable(); });
   $('csv').addEventListener('click', csv);
-  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('.tab'); if (!b) return; state.tab = b.getAttribute('data-t'); renderTabs(); renderTable(); });
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.tab'); if (!b) return;
+    state.tab = b.getAttribute('data-t');
+    Array.prototype.forEach.call($('tabs').querySelectorAll('.tab'), function (t) { t.setAttribute('aria-selected', String(t === b)); });
+    inkTo(b); state.animRows = true; renderTable();
+  });
   $('thead').addEventListener('click', function (e) { var th = e.target.closest('th'); if (!th) return; var k = th.getAttribute('data-k'); if (state.sort === k) state.dir = -state.dir; else { state.sort = k; state.dir = (k === 'status' || k === 'orderBy' || k === 'daysLeft' || k === 'product') ? 1 : -1; } renderTable(); });
   $('tbody').addEventListener('click', function (e) { var tr = e.target.closest('tr.row'); if (tr) toggle(tr); });
   $('tbody').addEventListener('keydown', function (e) { var tr = e.target.closest('tr.row'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } });
 
-  var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (state.pace) lollipop(state.pace, state.pace60); }, 150); });
+  var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (state.pace) lollipop(state.pace, state.pace60); inkTo($('tabs').querySelector('[aria-selected=true]')); }, 150); });
   $('signout2').addEventListener('click', function () { $('signout').click(); });
   if (getPw()) { showApp(); load(); } else showSignin('');
 })();
