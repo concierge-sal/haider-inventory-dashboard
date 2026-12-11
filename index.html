@@ -332,6 +332,45 @@
     .setgrid .val { justify-content: flex-start; border-bottom: 1px solid var(--g4); }
     .ltform { grid-template-columns: 1fr 1fr; }
   }
+
+  /* ---------- helper (chat bubble) ---------- */
+  .bot { position: fixed; right: 24px; bottom: 24px; z-index: 65; }
+  #app.hidden ~ .bot { display: none; }
+  body:has(.bulk.on) .bot, body:has(.toast.on) .bot { bottom: 92px; }
+  .bot-launch { width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); background: rgba(22,22,22,.78); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 14px 40px rgba(0,0,0,.55); cursor: pointer; display: grid; place-items: center; transition: transform .25s cubic-bezier(.2,.7,.2,1), background-color .2s ease; }
+  .bot-launch img { width: 20px; height: auto; transition: transform .4s cubic-bezier(.2,.7,.2,1); }
+  .bot-launch:hover { background: rgba(40,40,40,.9); transform: translateY(-2px); }
+  .bot.on .bot-launch img { transform: rotate(90deg); }
+  .bot-panel { position: absolute; right: 0; bottom: 64px; width: 370px; height: min(560px, calc(100vh - 140px)); display: flex; flex-direction: column; border-radius: 14px; background: rgba(18,18,18,.9); -webkit-backdrop-filter: blur(24px) saturate(1.2); backdrop-filter: blur(24px) saturate(1.2); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 30px 70px rgba(0,0,0,.6); opacity: 0; transform: translateY(12px) scale(.98); transform-origin: bottom right; pointer-events: none; transition: opacity .2s ease, transform .3s cubic-bezier(.2,.7,.2,1); }
+  .bot.on .bot-panel { opacity: 1; transform: none; pointer-events: auto; }
+  .bot-panel header { display: flex; align-items: flex-start; gap: 10px; padding: 14px 14px 12px 16px; border-bottom: 1px solid var(--g4); }
+  .bot-panel header div { flex: 1; }
+  .bot-panel header b { display: block; font-weight: 500; color: var(--white); }
+  .bot-panel header span { display: block; color: var(--g3); font-size: 12px; margin-top: 2px; }
+  .bot-x { width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--g2); font-size: 20px; line-height: 1; cursor: pointer; }
+  .bot-x:hover { background: rgba(255,255,255,.06); color: var(--white); }
+  .bot-log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
+  .msg { max-width: 88%; padding: 9px 12px; border-radius: 12px 12px 12px 4px; background: #232323; color: var(--g1); font-size: 13.5px; line-height: 1.5; animation: rise .3s cubic-bezier(.2,.7,.2,1) both; }
+  .msg.me { align-self: flex-end; background: var(--white); color: var(--black); border-radius: 12px 12px 4px 12px; }
+  .msg .acts2 { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .msg .acts2 .mini { height: 28px; font-size: 12.5px; }
+  .msg.typing { display: inline-flex; gap: 4px; padding: 12px 14px; width: auto; }
+  .msg.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--g3); animation: blink 1.2s infinite ease-in-out; }
+  .msg.typing i:nth-child(2) { animation-delay: .15s; } .msg.typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+  .bot-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; }
+  .chip { height: 28px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--g4); background: transparent; color: var(--g2); font-size: 12.5px; cursor: pointer; }
+  .chip:hover { color: var(--white); border-color: var(--g3); }
+  .bot-form { display: flex; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--g4); }
+  .bot-form input { flex: 1; height: 38px; padding: 0 12px; background: #0d0d0d; border: 1px solid var(--g4); border-radius: 9px; }
+  .bot-form input:focus { outline: none; border-color: var(--g2); }
+  .bot-form .btn { width: 38px; height: 38px; padding: 0; font-size: 16px; }
+  .pulse { position: relative; animation: pulse 1s ease-out 3 !important; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.75); } 100% { box-shadow: 0 0 0 14px rgba(255,255,255,0); } }
+  @media (max-width: 700px) {
+    .bot { right: 14px; bottom: 14px; }
+    .bot-panel { position: fixed; left: 10px; right: 10px; bottom: 76px; width: auto; height: calc(100vh - 110px); }
+  }
   /* ---------- motion ---------- */
   @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -1560,6 +1599,161 @@
     else if (e.key === 'Escape' && a === $('search') && $('search').value) { $('search').value = ''; state.q = ''; renderPage(); }
   });
   window.addEventListener('hashchange', function () { showPage((location.hash || '').slice(1) || 'forecast', true); });
+
+  // ================= helper (chat bubble, lower right) =================
+  // Answers questions about the dashboard, walks through steps and takes you to the right place.
+  // With ANTHROPIC_API_KEY in Vercel it uses Claude; otherwise the built-in guide below. It never changes anything.
+  var bot = { open: false, msgs: [], mode: null, busy: false };
+  var botEl = document.createElement('div'); botEl.className = 'bot';
+  botEl.innerHTML =
+    '<button type="button" class="bot-launch" id="botLaunch" aria-expanded="false" aria-controls="botPanel" title="Ask the helper"><img src="/assets/logomark-white.png" alt=""><span class="sr">Ask the helper</span></button>' +
+    '<section class="bot-panel" id="botPanel" role="dialog" aria-label="Dashboard helper" aria-hidden="true">' +
+      '<header><div><b>Helper</b><span id="botSub">Ask about the dashboard, your stock or how to do something.</span></div><button type="button" class="bot-x" id="botClose" aria-label="Close the helper">×</button></header>' +
+      '<div class="bot-log" id="botLog" aria-live="polite"></div>' +
+      '<div class="bot-chips" id="botChips"></div>' +
+      '<form class="bot-form" id="botForm"><input id="botIn" type="text" autocomplete="off" placeholder="Ask a question…" aria-label="Your question"><button type="submit" class="btn primary" aria-label="Send">↑</button></form>' +
+    '</section>';
+  document.body.appendChild(botEl);
+  var CHIPS = ['What needs ordering?', 'How do I make a PO?', 'What does Order now mean?', 'Check Amazon stock', 'Change a lead time', 'Orders to check'];
+
+  function botContext() {
+    var d = D(), rows = state.rows || [], set = {};
+    (d.settings || []).forEach(function (s) { set[s.key] = s.value; });
+    var now = rows.filter(function (r) { return r.status === 'ORDER NOW'; }), soon = rows.filter(function (r) { return r.status === 'ORDER SOON'; });
+    var top = now.slice().sort(function (a, b) { return (b.orderQty || 0) - (a.orderQty || 0); }).slice(0, 15).map(function (r) { return [r.product, r.variant, r.factory, 'stock ' + r.stock, 'order ' + r.orderQty, 'days left ' + r.daysLeft]; });
+    var po = {}; ['Gai', 'Sandy'].forEach(function (f) { var w = waiting(f); po[f] = { lines: w.length, pieces: pieces(w), customer: pieces(w.filter(function (l) { return !l.restock; })), restock: pieces(w.filter(function (l) { return l.restock; })) }; });
+    var c = xsSettings(), am = amzList();
+    var q = String((bot.msgs.filter(function (m) { return m.role === 'user'; }).slice(-1)[0] || {}).content || '').toLowerCase();
+    var qw = q.split(/[^a-z0-9]+/).filter(function (w) { return w.length > 3; });
+    var match = qw.length ? rows.filter(function (r) { var t = low(r.product + ' ' + r.variant); return qw.filter(function (w) { return t.indexOf(w) > -1; }).length >= Math.min(2, qw.length); }).slice(0, 10).map(function (r) { return { product: r.product, variant: r.variant, sku: r.sku, factory: r.factory, status: r.status, stock: r.stock, incoming: (r.incomingFactory || 0) + (r.incomingManual || 0), sold30: r.sold30, daysLeft: r.daysLeft, leadDays: r.leadDays, orderBy: r.orderBy, orderQty: r.orderQty }; }) : [];
+    return {
+      today: today(), page: (PAGES.filter(function (p) { return p.id === state.page; })[0] || {}).label, forecastUpdated: d.updated, products: rows.length,
+      orderNow: { products: now.length, pieces: sum(now, 'orderQty'), biggest: top }, orderSoon: { products: soon.length, pieces: sum(soon, 'orderQty') },
+      soldLast7Days: sum(rows, 'sold7'), nextPO: po,
+      customerOrders: { open: allLines().filter(isOpen).length, needsChecking: allLines().filter(needsCheck).length },
+      posNotMarkedSent: (d.pos || []).filter(function (p) { return !p.sent && p.file; }).map(function (p) { return p.po + ' (' + p.factory + ', made ' + p.made + ')'; }),
+      amazon: am.length ? { listings: am.length, showsMoreThanInStock: am.filter(function (a) { return amzCheck(a, c.low)[1] === 0; }).map(function (a) { return amzName(a) + ': ' + amzCheck(a, c.low)[0]; }).slice(0, 25), low: am.filter(function (a) { return /^Low/.test(amzCheck(a, c.low)[0]); }).length, quantitiesChecked: am[0].checked, restockSuggestions: amzSuggestions().length } : 'not loaded',
+      xsOrderList: { products: (d.xs || []).filter(function (x) { return x.qty > 0; }).length, pieces: pieces((d.xs || []).filter(function (x) { return x.qty > 0; })) },
+      settings: set, orderNowPasswordSetUp: !!d.canOrder, productsMentioned: match
+    };
+  }
+
+  // ---- built-in guide (used when Claude is not set up) ----
+  function guideAnswer(q) {
+    var t = low(q), d = D(), rows = state.rows || [];
+    var has = function () { for (var i = 0; i < arguments.length; i++) if (t.indexOf(arguments[i]) > -1) return true; return false; };
+    if (has('need', 'what to order', 'needs ordering', 'order now', 'urgent', 'run out', 'running out') && !has('mean', 'what is', "what's", 'calculat', 'work out')) {
+      var now = rows.filter(function (r) { return r.status === 'ORDER NOW'; }), soon = rows.filter(function (r) { return r.status === 'ORDER SOON'; });
+      var big = now.slice().sort(function (a, b) { return (b.orderQty || 0) - (a.orderQty || 0); }).slice(0, 5).map(function (r) { return '• ' + r.product + (r.variant ? ' (' + r.variant + ')' : '') + ': ' + r.orderQty + ' pcs, ' + (r.factory || 'no factory'); });
+      return (now.length ? now.length + ' products need ordering now (' + n(sum(now, 'orderQty')) + ' pieces) and ' + soon.length + ' soon.\nThe biggest:\n' + big.join('\n') : 'Nothing needs ordering right now.') + '\nTo order them, add them on the Next PO page.\n[[go:forecast]]\n[[go:po]]';
+    }
+    if (has('mark', 'sent', 'whatsapp')) return 'After you send a PO to the factory:\n1. Open POs.\n2. Press "Mark as sent" next to it and type the ORDER NOW password.\nIts lines change from To order to Ordered and count as on the way.\n[[go:pos]]';
+    if (has('make', 'create', 'new po', 'purchase order', 'how do i order', 'place an order') && !has('x.s', 'xs ', 'amazon')) return 'To make a PO:\n1. Open Next PO and choose Gai or Sandy.\n2. Optional: tick the suggested restock you want and press "Add … to the next PO".\n3. Press Make PO and type the ORDER NOW password. Tick "Test run" first if you only want to check it.\n4. The Excel with photos arrives by email and is saved in Drive > Purchase Orders. Send it to the factory on WhatsApp.\n5. Then press "Mark as sent" on the POs page.\n[[show:makePo]]\n[[go:pos]]';
+    if (has('test')) return 'Tick "Test run" next to Make PO (or Make X.S PO). The Excel is emailed to concierge@ only, named TEST RUN, and nothing is saved on the lists.\n[[show:poTest]]';
+    if (has('amazon', 'seller central', 'listing')) {
+      var am = amzList(), c = xsSettings();
+      var bad = am.filter(function (a) { return amzCheck(a, c.low)[1] === 0; }).length;
+      return (am.length ? am.length + ' Amazon listings. ' + bad + ' show more on Amazon than you have in stock: lower those in Seller Central or restock. ' : '') + 'The Amazon page shows the stock check, restock suggestions (X.S to the X.S order list, core pieces to the next Gai/Sandy PO) and the X.S order list. To refresh Amazon quantities, download the All Listings Report in Seller Central (Inventory > Inventory reports) and choose it at the bottom of the page.\n[[go:amazon|attention]]\n[[show:amzFile]]';
+    }
+    if (has('x.s', 'xs ', 'xs?', 'xsolid', 'xsculpt', 'xstyle', 'xsavage')) return 'X.S quantities live on the X.S order list on the Amazon page. Type a quantity, or add the suggested ones, then press Make X.S PO (ORDER NOW password). The quantities empty and "Last ordered" shows the PO number.\n[[show:makeXs]]\n[[go:amazon]]';
+    if (has('lead time', 'leadtime', 'make days', 'delivery days', 'incoming', 'factory for', 'wrong factory', 'change factory')) return 'On the Forecast page, click the product row. Under "Change lead time or incoming" set the factory, make days, delivery days, incoming pieces and date, then Save. The forecast for that product updates straight away. The lead time for all Gai or all Sandy products is in Settings (Gai 35 days, Sandy 84 days).\n[[go:forecast]]\n[[go:settings]]';
+    if (has('no restock', 'stop', 'discontinu', "don't order", 'dont order')) return 'On the Forecast page, tick the products (or press "No restock" on a row) and choose "No restock needed". They move to the No restock tab and stop being suggested. "Put back on restock list" undoes it.\n[[go:forecast]]';
+    if (has('check', 'orange', 'bespoke', 'factory unknown')) return 'Customer orders > Needs checking lists orders where the factory is unknown or something did not add up. Press "To Gai" or "To Sandy" to put a line on that factory\'s next PO. Orange-tagged orders in ShipStation are already with the factory, so they are marked Ordered and never go on a PO twice.\n[[go:orders|check]]';
+    if (has('status', 'customer', 'arrived', 'cancel', 'on hold')) return 'On Customer orders, change a line\'s Status or Notes and it saves straight away. To change several, tick them and use "Set status" at the bottom. New orders and shipped orders are picked up every morning.\n[[go:orders]]';
+    if (has('mean', 'calculat', 'work out', 'how is', 'formula', 'order qty', 'days left', 'safety', 'cover')) return 'Order now: the piece runs out before a new order could arrive (days left ≤ lead time + safety days). Order soon: it will be Order now within the "warn early" days. Order qty: enough for the lead time + safety + cover days, minus what you have and what is already on order. Sales per day mix the last 7, 15, 30 and 60 days. All of these numbers can be changed in Settings.\n[[go:settings]]';
+    if (has('setting', 'weight', 'email address', 'who gets')) return 'Settings has the lead times, safety and cover days, warn early days, forecast weights, Amazon low and top-up, and the email addresses. Changes save when you leave the box.\n[[go:settings]]';
+    if (has('password')) return 'The dashboard password opens the dashboard. The ORDER NOW password is asked when you make a PO or mark one as sent, once per browser session.' + (d.canOrder ? '' : ' The ORDER NOW password is not set up in Vercel yet (ORDER_PASSWORD).');
+    if (has('email', 'daily', 'update', 'refresh', 'when')) return 'Everything updates every morning at 7:00am Perth time. Sally gets a restock email with a CSV when something new needs ordering, and every Monday; each PO also comes as its own email. Press Reload to see the latest.';
+    if (has('csv', 'download', 'export', 'excel')) return 'Every page has a Download CSV button that saves the list as you see it, sorted and filtered. PO Excels are on the POs page.\n[[show:csv]]';
+    if (has('sort', 'search', 'find', 'shortcut', 'photo', 'zoom')) return 'Click a column heading to sort, again to reverse. Press / to jump to search and Esc to clear it. Hover a product photo to see it bigger; click it to open it.\n[[show:search]]';
+    if (has('next po', 'waiting', 'how many', 'gai po', 'sandy po')) {
+      var g = waiting('Gai'), s = waiting('Sandy');
+      return 'Next Gai PO: ' + pieces(g) + ' pieces (' + g.length + ' lines). Next Sandy PO: ' + pieces(s) + ' pieces (' + s.length + ' lines).\n[[go:po]]\n[[go:po|Sandy]]';
+    }
+    return 'I can help with: what needs ordering, making and sending a PO, customer orders and checks, the Amazon stock check, X.S orders, lead times, settings and how the numbers work. Try one of the questions below.';
+  }
+
+  // ---- rendering ----
+  function botText(s) {
+    return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  }
+  var GO_LABEL = { forecast: 'Open Forecast', po: 'Open Next PO', orders: 'Open Customer orders', pos: 'Open POs', amazon: 'Open Amazon', xs: 'Open Amazon', settings: 'Open Settings' };
+  var SHOW = { makePo: ['po', 'Show the Make PO button'], makeXs: ['xs', 'Show Make X.S PO'], addSug: ['po', 'Show suggested restock'], addXs: ['xs', 'Show Amazon restock'], amzFile: ['xs', 'Show the report upload'], poTest: [null, 'Show the Test run box'], search: [null, 'Show the search box'], csv: [null, 'Show Download CSV'] };
+  function splitActions(text) {
+    var acts = [];
+    var clean = String(text || '').replace(/\[\[(go|show|search):([^\]]+)\]\]/g, function (m, k, v) { acts.push([k, v.trim()]); return ''; }).replace(/\n{3,}/g, '\n\n').trim();
+    return { text: clean, acts: acts.slice(0, 4) };
+  }
+  function renderBot() {
+    $('botLog').innerHTML = bot.msgs.map(function (m, i) {
+      if (m.role === 'user') return '<div class="msg me">' + botText(m.content) + '</div>';
+      var p = splitActions(m.content);
+      return '<div class="msg">' + botText(p.text) + (p.acts.length ? '<div class="acts2">' + p.acts.map(function (a, j) {
+        var label = a[0] === 'go' ? (a[1].indexOf('|') > -1 ? GO_LABEL[a[1].split('|')[0]] + ': ' + a[1].split('|')[1].replace('attention', 'needs attention').replace('check', 'needs checking') : (GO_LABEL[a[1]] || 'Open')) : a[0] === 'show' ? ((SHOW[a[1]] || [])[1] || 'Show me') : 'Search “' + a[1] + '”';
+        return '<button type="button" class="mini" data-bact="' + i + ':' + j + '">' + esc(label) + '</button>';
+      }).join('') + '</div>' : '') + '</div>';
+    }).join('') + (bot.busy ? '<div class="msg typing" aria-label="The helper is typing"><i></i><i></i><i></i></div>' : '');
+    $('botLog').scrollTop = $('botLog').scrollHeight;
+    $('botChips').innerHTML = bot.msgs.length > 2 ? '' : CHIPS.map(function (c) { return '<button type="button" class="chip">' + esc(c) + '</button>'; }).join('');
+  }
+  function pulse(el) {
+    if (!el) return false;
+    el.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' });
+    el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
+    setTimeout(function () { el.classList.remove('pulse'); }, 3200);
+    return true;
+  }
+  function runAction(a) {
+    var k = a[0], v = a[1];
+    if (k === 'go') {
+      var parts = v.split('|'), pg = parts[0] === 'amazon' ? 'xs' : parts[0], opt = parts[1];
+      if (pg === 'po' && opt) state.poF = opt === 'Sandy' ? 'Sandy' : 'Gai';
+      if (pg === 'orders' && opt) { state.ordF = opt === 'check' ? 'check' : opt; state.ordFac = ''; }
+      if (pg === 'xs' && opt) state.amzF = opt === 'all' ? 'all' : 'attention';
+      showPage(pg); window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
+      if (innerWidth < 700) closeBot();
+    } else if (k === 'show') {
+      var s = SHOW[v] || [];
+      if (s[0] && state.page !== s[0]) showPage(s[0]);
+      setTimeout(function () {
+        var root = $('page-' + state.page) || document;
+        var el = v === 'search' ? $('search') : (root.querySelector('#' + v) || (v === 'csv' ? (state.page === 'forecast' ? $('csv') : root.querySelector('[data-csv]')) : document.getElementById(v)));
+        if (!pulse(el)) showToast('That button shows up when there is something to do on that page.', null, true);
+        if (innerWidth < 700) closeBot();
+      }, 60);
+    } else if (k === 'search') {
+      $('search').value = v; state.q = v; renderPage(); pulse($('search'));
+    }
+  }
+  function ask(q) {
+    q = String(q || '').trim(); if (!q || bot.busy) return;
+    bot.msgs.push({ role: 'user', content: q }); bot.busy = true; renderBot();
+    var finish = function (text, note) { bot.busy = false; bot.msgs.push({ role: 'assistant', content: text }); renderBot(); if (note) $('botSub').textContent = note; };
+    if (bot.mode === 'guide') { setTimeout(function () { finish(guideAnswer(q)); }, 250); return; }
+    post('/api/chat', { messages: bot.msgs.filter(function (m) { return !m.local; }), context: botContext() }).then(function (res) {
+      if (res.s === 401) { finish('Please sign in again.'); return; }
+      var b = res.b || {};
+      if (b.mode === 'ai' && b.text) { bot.mode = 'ai'; finish(b.text); return; }
+      bot.mode = b.note ? null : 'guide';
+      finish(guideAnswer(q), b.note || '');
+    }).catch(function () { finish(guideAnswer(q)); });
+  }
+  function openBot() {
+    bot.open = true; botEl.classList.add('on'); $('botLaunch').setAttribute('aria-expanded', 'true'); $('botPanel').setAttribute('aria-hidden', 'false');
+    if (!bot.msgs.length) { bot.msgs.push({ role: 'assistant', local: true, content: 'Hi! I can explain anything on this dashboard, tell you what needs ordering, and walk you through making a PO or checking Amazon. What would you like to do?' }); }
+    renderBot(); setTimeout(function () { $('botIn').focus(); }, 60);
+  }
+  function closeBot() { bot.open = false; botEl.classList.remove('on'); $('botLaunch').setAttribute('aria-expanded', 'false'); $('botPanel').setAttribute('aria-hidden', 'true'); }
+  $('botLaunch').addEventListener('click', function () { if (bot.open) closeBot(); else openBot(); });
+  $('botClose').addEventListener('click', function () { closeBot(); $('botLaunch').focus(); });
+  $('botForm').addEventListener('submit', function (e) { e.preventDefault(); var v = $('botIn').value; $('botIn').value = ''; ask(v); });
+  $('botChips').addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (c) ask(c.textContent); });
+  $('botLog').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bact]'); if (!b) return;
+    var ij = b.getAttribute('data-bact').split(':'), m = bot.msgs[Number(ij[0])];
+    var a = m && splitActions(m.content).acts[Number(ij[1])]; if (a) runAction(a);
+  });
+  botEl.addEventListener('keydown', function (e) { if (e.key === 'Escape' && bot.open) { e.stopPropagation(); closeBot(); $('botLaunch').focus(); } });
 
   function toggle(tr) { var id = tr.getAttribute('data-id'); state.open[id] = !state.open[id]; renderTable(); }
 
