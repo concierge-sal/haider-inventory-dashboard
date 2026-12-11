@@ -1718,8 +1718,9 @@
       setTimeout(function () {
         var root = $('page-' + state.page) || document;
         var el = v === 'search' ? $('search') : (root.querySelector('#' + v) || (v === 'csv' ? (state.page === 'forecast' ? $('csv') : root.querySelector('[data-csv]')) : document.getElementById(v)));
+        // Step aside so the highlighted button is not under the panel; the conversation stays.
+        closeBot();
         if (!pulse(el)) showToast('That button shows up when there is something to do on that page.', null, true);
-        if (innerWidth < 700) closeBot();
       }, 60);
     } else if (k === 'search') {
       $('search').value = v; state.q = v; renderPage(); pulse($('search'));
