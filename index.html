@@ -313,18 +313,19 @@
   .tablewrap::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; border: 2px solid #080808; }
   .tablewrap::-webkit-scrollbar-corner { background: transparent; }
   .tablewrap table { min-width: 1000px; }
-  .tablewrap thead th { position: sticky; top: 0; z-index: 5; background: #121212; border-bottom: 1px solid var(--g4); padding: 12px 14px; vertical-align: bottom; }
-  .tablewrap td { padding: 12px 14px; vertical-align: middle; border-bottom: 1px solid #1c1c1c; }
+  .tablewrap thead th { position: sticky; top: 0; z-index: 5; background: #121212; border-bottom: 1px solid var(--g4); padding: 12px 12px; vertical-align: bottom; }
+  .tablewrap td { padding: 12px 12px; vertical-align: middle; border-bottom: 1px solid #1c1c1c; }
   .tablewrap th + th, .tablewrap td + td { border-left: 1px solid #161616; }
   .tablewrap th.pk, .tablewrap td.pk { width: 44px; padding-right: 6px; text-align: center; }
   .tablewrap th.pk + th, .tablewrap td.pk + td { border-left: 0; }
   .tablewrap tbody tr:last-child td { border-bottom: 0; }
   .tablewrap tr.more td { border-left: 0; }
-  .tablewrap td.p { min-width: 260px; }
+  .tablewrap td.p { min-width: 220px; }
+  .tablewrap td.wrap { min-width: 110px; }
   .tablewrap td .pc { align-items: center; }
-  .tablewrap .cellsel { min-width: 140px; }
-  td.notes { min-width: 240px; white-space: normal; }
-  .note-in { color: var(--g1); font-family: var(--font); display: block; width: 100%; min-width: 220px; min-height: 34px; padding: 7px 10px; background: #0d0d0d; border: 1px solid var(--g4); border-radius: 7px; resize: none; overflow: hidden; line-height: 1.45; font-size: 13px; }
+  .tablewrap .cellsel { min-width: 128px; }
+  td.notes { min-width: 200px; white-space: normal; }
+  .note-in { color: var(--g1); font-family: var(--font); display: block; width: 100%; min-width: 180px; min-height: 34px; padding: 7px 10px; background: #0d0d0d; border: 1px solid var(--g4); border-radius: 7px; resize: none; overflow: hidden; line-height: 1.45; font-size: 13px; }
   .note-in:focus { outline: none; border-color: var(--g2); }
   .note-in::placeholder { color: var(--g3); }
   .pager { padding-top: 12px; }
@@ -1506,7 +1507,7 @@
     if (!lines.length) { h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : F === 'check' ? 'Nothing needs checking.' : 'No lines here.') + '</p>'); el.innerHTML = h.join(''); return; }
     var canPick = shown.filter(function (l) { return l.tab !== 'Check orders'; });
     var allOn = canPick.length && canPick.every(function (l) { return state.lsel[l.lineId]; });
-    h.push('<div class="tablewrap"><table class="plain sortable" data-sid="orders"><thead><tr><th class="pk nosort"><input type="checkbox" class="pick" id="ordAll" aria-label="Select all lines on this page"' + (allOn ? ' checked' : '') + '></th><th>Order</th><th>Ordered</th><th>Customer</th><th>Product</th><th>Factory</th><th class="r">Qty</th><th>Due</th><th>Status</th><th>PO</th><th>Notes</th></tr></thead><tbody>');
+    h.push('<div class="tablewrap"><table class="plain sortable" data-sid="orders"><thead><tr><th class="pk nosort"><input type="checkbox" class="pick" id="ordAll" aria-label="Select all lines on this page"' + (allOn ? ' checked' : '') + '></th><th>Order</th><th>Customer</th><th>Product</th><th>Factory</th><th class="r">Qty</th><th>Due</th><th>Status</th><th>PO</th><th>Notes</th></tr></thead><tbody>');
     shown.forEach(function (l) {
       var fname = l.tab.replace(' orders', '');
       var opts = LINE_STATUSES.indexOf(l.status) < 0 ? [l.status].concat(LINE_STATUSES) : LINE_STATUSES;
@@ -1514,7 +1515,7 @@
         ? (/^moved/i.test(l.status) ? '<span class="tag2 done">' + esc(l.status) + '</span>' : '<span class="tag2 hot">' + esc(l.status || 'Check') + '</span><div style="margin-top:6px;display:flex;gap:6px"><button type="button" class="mini lmove" data-to="Gai" data-id="' + esc(l.lineId) + '">To Gai</button><button type="button" class="mini lmove" data-to="Sandy" data-id="' + esc(l.lineId) + '">To Sandy</button></div>')
         : '<select class="cellsel lstatus" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '" aria-label="Status">' + opts.map(function (o) { return '<option' + (o === l.status ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
       var pick = l.tab === 'Check orders' ? '' : '<input type="checkbox" class="pick lpick" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '"' + (state.lsel[l.lineId] ? ' checked' : '') + ' aria-label="Select ' + esc(l.orderNo + ' ' + l.product) + '">';
-      h.push('<tr' + (state.lsel[l.lineId] ? ' class="sel"' : '') + '><td class="pk">' + pick + '</td><td data-sv="' + esc(l.restock ? 'Restock' : l.orderNo) + '">' + (l.restock ? '<span class="tag2">Restock</span>' : esc(l.orderNo)) + '</td><td>' + esc(l.orderDate) + '</td><td class="wrap">' + (l.restock ? '<span class="dim">–</span>' : esc(l.customer)) + '</td>' +
+      h.push('<tr' + (state.lsel[l.lineId] ? ' class="sel"' : '') + '><td class="pk">' + pick + '</td><td data-sv="' + esc(l.orderDate + ' ' + l.orderNo) + '">' + (l.restock ? '<span class="tag2">Restock</span>' : esc(l.orderNo)) + '<div class="sub">' + esc(l.orderDate) + '</div></td><td class="wrap">' + (l.restock ? '<span class="dim">–</span>' : esc(l.customer)) + '</td>' +
         '<td class="p"><div class="pc">' + lineThumb(l) + '<div>' + esc(l.product) + (l.size && low(l.product).indexOf(low(l.size)) < 0 ? '<div class="v">' + esc(l.size) + '</div>' : '') + (l.factoryCode ? '<div class="v">' + esc(l.factoryCode) + '</div>' : '') + '</div></div></td>' +
         '<td>' + esc(fname) + '</td><td class="r num">' + n(l.qty) + '</td><td>' + esc(l.due) + '</td><td data-sv="' + esc(l.status) + '">' + status + '</td><td>' + (l.po ? esc(l.po) : '<span class="dim">–</span>') + '</td>' +
         '<td class="notes"><textarea class="note-in lnote" rows="1" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '" placeholder="Add a note" aria-label="Notes">' + esc(l.notes) + '</textarea></td></tr>');
