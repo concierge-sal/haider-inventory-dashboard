@@ -96,14 +96,25 @@ async function fromSheet() {
   let amazon = [];
   try {
     const a = await readTabs(['Amazon listings'], 'FORMATTED_VALUE');
+    // Some SKUs are used by two Shopify products: pick the one whose name is in the Amazon title.
+    const allBySku = {};
+    rows.forEach(r => { if (r.sku) (allBySku[r.sku] = allBySku[r.sku] || []).push(r); });
+    const words = v => String(v || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2);
+    const pick = (sku, title) => {
+      const c = allBySku[sku] || [];
+      if (c.length < 2) return c[0];
+      const t = ' ' + words(title).join(' ') + ' ';
+      const score = r => words(r.product).filter(w => t.indexOf(' ' + w + ' ') > -1).length * 2 + words(r.variant).filter(w => t.indexOf(' ' + w + ' ') > -1).length;
+      return c.slice().sort((x, y) => score(y) - score(x))[0];
+    };
     amazon = toObjects(a['Amazon listings']).filter(r => str(r['SKU'])).map(r => {
-      const sku = str(r['SKU']), f = bySku[sku];
+      const sku = str(r['SKU']), f = pick(sku, r['Title']), dupes = (allBySku[sku] || []).length;
       return {
         sku, asin: str(r['ASIN']), title: str(r['Title']), amazonQty: num(r['Amazon qty']), price: num(r['Price']),
         listing: str(r['Listing status']), checked: str(r['Checked']),
         product: f ? f.product : '', variant: f ? f.variant : '', factory: f ? f.factory : '', img: f ? f.img : '', url: f ? f.url : '',
         stock: f ? f.stock : null, incoming: f ? (f.incomingFactory || 0) + (f.incomingManual || 0) : 0, sold30: f ? f.sold30 : null, amazon60: f ? f.amazon60 : null,
-        inShopify: !!f
+        inShopify: !!f, sameSku: dupes > 1 ? (allBySku[sku] || []).filter(x => x !== f).map(x => x.product + (x.variant ? ' - ' + x.variant : '')) : []
       };
     });
   } catch (e) { amazon = []; }

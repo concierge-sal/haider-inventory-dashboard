@@ -1244,7 +1244,7 @@
   // How Amazon's quantity compares with the stock you really have.
   function amzCheck(a, low) {
     var st = a.stock == null ? null : a.stock, aq = a.amazonQty == null ? null : a.amazonQty;
-    if (st == null) return ['Not found in Shopify', 1, 'hot'];
+    if (st == null) return ['SKU not found in Shopify', 1, 'hot'];
     if (aq == null) return ['No Amazon quantity', 3, ''];
     if (st <= 0 && aq > 0) return ['Amazon shows ' + aq + ', none in stock', 0, 'hot'];
     if (aq > st) return ['Amazon shows ' + aq + ', only ' + st + ' in stock', 0, 'hot'];
@@ -1306,7 +1306,7 @@
         shown.forEach(function (r) {
           var a = r.a;
           h.push('<tr><td class="p"><div class="pc">' + thumb({ img: a.img, product: a.product || a.title, variant: a.variant }) + '<div>' + esc(a.product || a.title) + (a.variant ? '<div class="v">' + esc(a.variant) + '</div>' : '') + '</div></div></td>' +
-            '<td>' + (isXS(a) ? 'X.S' : 'Core' + (a.factory ? '<div class="sub">' + esc(a.factory) + '</div>' : '')) + '</td><td class="num">' + esc(a.sku) + '</td><td>' + esc(a.asin) + '</td>' +
+            '<td>' + (isXS(a) ? 'X.S' : 'Core' + (a.factory ? '<div class="sub">' + esc(a.factory) + '</div>' : '')) + '</td><td class="num">' + esc(a.sku) + (a.sameSku && a.sameSku.length ? '<div class="sub" title="' + esc('Also used by: ' + a.sameSku.join(', ')) + '">Same SKU on another Shopify product</div>' : '') + '</td><td>' + esc(a.asin) + '</td>' +
             '<td class="r num">' + (a.stock == null ? '–' : n(a.stock)) + '</td><td class="r num">' + (a.incoming ? n(a.incoming) : '–') + '</td><td class="r num">' + (a.amazonQty == null ? '–' : n(a.amazonQty)) + '</td>' +
             '<td data-sv="' + r.ck[1] + '"><span class="tag2' + (r.ck[2] ? ' ' + r.ck[2] : '') + '">' + esc(r.ck[0]) + '</span></td><td class="r num">' + (a.sold30 == null ? '–' : n(a.sold30)) + '</td></tr>');
         });
