@@ -1,6 +1,6 @@
 // Public connection check: says whether the dashboard can open the sheet with its service account.
 // It shows no stock, order or customer data, only tab names and counts.
-import { sheetsReady, tabNames } from './_lib/google.js';
+import { sheetsReady, tabNames, keyShape } from './_lib/google.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -11,6 +11,7 @@ export default async function handler(req, res) {
     res.end(JSON.stringify({ sheet: 'connected', tabs }));
   } catch (e) {
     res.statusCode = 502;
-    res.end(JSON.stringify({ sheet: 'error', message: String(e.message || e).slice(0, 300) }));
+    // keyShape only says what kind of text was pasted (length, start/end markers), never the key itself.
+    res.end(JSON.stringify({ sheet: 'error', message: String(e.message || e).slice(0, 300), keyPasted: keyShape() }));
   }
 }

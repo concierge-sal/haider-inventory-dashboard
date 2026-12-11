@@ -8,13 +8,30 @@ export const SHEET_ID = process.env.SHEET_ID || '1dX6gm1U99G8q4Y-aQ4H1ORhuybRZGC
 const API = 'https://sheets.googleapis.com/v4/spreadsheets/' + SHEET_ID;
 
 export function sheetsReady() {
-  return !!(process.env.GOOGLE_SA_EMAIL && process.env.GOOGLE_SA_KEY);
+  return !!process.env.GOOGLE_SA_KEY && !!(process.env.GOOGLE_SA_EMAIL || /client_email/.test(process.env.GOOGLE_SA_KEY));
 }
 
+// Accepts the key however it was pasted into Vercel: the whole downloaded .json file, the
+// "private_key" value with or without quotes, with \n written out or as real line breaks.
+function readKeyFile() {
+  const raw = String(process.env.GOOGLE_SA_KEY || '').trim();
+  try { const j = JSON.parse(raw); if (j && j.private_key) return { key: j.private_key, email: j.client_email }; } catch (e) {}
+  return { key: raw, email: '' };
+}
 function privateKey() {
-  let k = String(process.env.GOOGLE_SA_KEY || '').trim();
-  if (k.startsWith('"') && k.endsWith('"')) k = k.slice(1, -1);
-  return k.replace(/\\n/g, '\n');
+  let k = readKeyFile().key.replace(/\\n/g, '\n').replace(/\\r/g, '');
+  const m = k.match(/-----BEGIN (RSA )?PRIVATE KEY-----([\s\S]*?)-----END (RSA )?PRIVATE KEY-----/);
+  if (!m) return k;
+  const body = m[2].replace(/[^A-Za-z0-9+/=]/g, '');
+  const kind = m[1] ? 'RSA PRIVATE KEY' : 'PRIVATE KEY';
+  return '-----BEGIN ' + kind + '-----\n' + body.match(/.{1,64}/g).join('\n') + '\n-----END ' + kind + '-----\n';
+}
+function serviceEmail() {
+  return (readKeyFile().email || String(process.env.GOOGLE_SA_EMAIL || '')).trim();
+}
+export function keyShape() {
+  const raw = String(process.env.GOOGLE_SA_KEY || '');
+  return { length: raw.trim().length, hasBegin: /BEGIN (RSA )?PRIVATE KEY/.test(raw), hasEnd: /END (RSA )?PRIVATE KEY/.test(raw), wholeFile: /"private_key"/.test(raw) };
 }
 
 let cached = null;
@@ -24,7 +41,7 @@ async function token() {
   const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
   const head = b64({ alg: 'RS256', typ: 'JWT' });
   const claim = b64({
-    iss: String(process.env.GOOGLE_SA_EMAIL).trim(),
+    iss: serviceEmail(),
     scope: 'https://www.googleapis.com/auth/spreadsheets',
     aud: 'https://oauth2.googleapis.com/token',
     iat: now,
