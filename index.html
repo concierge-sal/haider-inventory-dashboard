@@ -372,6 +372,22 @@
     .side.open { transform: none; }
     .bar { z-index: 85; }
   }
+
+  /* ---------- paging + download menu ---------- */
+  tr.pg-hide { display: none; }
+  .pager { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 2px 4px; color: var(--g2); font-size: 13px; }
+  .pager .pinfo b { color: var(--white); font-weight: 500; }
+  .pager .psz { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--g2); }
+  .pager .psz .cellsel { height: 30px; }
+  .pager .pnav { display: inline-flex; gap: 4px; margin-left: auto; align-items: center; }
+  .pager .pnav .mini { min-width: 32px; height: 30px; padding: 0 8px; }
+  .dl { position: relative; display: inline-block; }
+  .dl-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 200px; padding: 6px; border-radius: 10px; background: rgba(22,22,22,.95); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 18px 40px rgba(0,0,0,.55); display: none; }
+  .dl.open .dl-menu { display: block; animation: open .18s ease-out both; }
+  .dl-menu button { display: block; width: 100%; text-align: left; height: 34px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--g1); cursor: pointer; white-space: nowrap; }
+  .dl-menu button:hover:not(:disabled) { background: rgba(255,255,255,.07); color: var(--white); }
+  .dl-menu button:disabled { color: var(--g3); cursor: default; }
+  .plain tr.sel { background: rgba(255,255,255,.05); }
   /* ---------- helper (chat bubble) ---------- */
   .bot { position: fixed; right: 24px; bottom: 24px; z-index: 65; }
   #app.hidden ~ .bot { display: none; }
@@ -526,7 +542,7 @@
                 <option value="Sandy">Sandy only</option>
                 <option value="-">No factory set</option>
               </select>
-              <button class="btn" id="csv" type="button">Download CSV</button>
+              <span id="csvSlot"></span>
             </div>
           </div>
           <div class="tablewrap">
@@ -792,8 +808,14 @@
       var msg = state.q ? 'No products match “' + esc(state.q) + '”. Clear the search to see them all.' : (state.tab === 'ORDER NOW' ? 'Nothing needs ordering right now.' : state.tab === 'NO RESTOCK' ? 'No products are marked as no restock needed. Tick products in any list, then choose No restock needed.' : 'Nothing in this list right now.');
       $('tbody').innerHTML = '<tr><td class="empty" colspan="' + COLS.length + '">' + msg + '</td></tr>';
       syncPickAll([]);
+      pagerFor($('tbody').closest('.tablewrap'), 'products', 0, 0);
       return;
     }
+    // One page at a time (rows per page are chosen under the list).
+    var size = state.psize, pages = Math.max(1, Math.ceil(rows.length / size));
+    if (state.pgSig.products !== rows.length) { state.pgSig.products = rows.length; state.pg.products = 0; }
+    var pi = Math.min(state.pg.products || 0, pages - 1); state.pg.products = pi;
+    var all = rows; rows = rows.slice(pi * size, (pi + 1) * size);
     var h = [];
     rows.forEach(function (r, idx) {
       var id = r.sku + '|' + r.product + '|' + r.variant;
@@ -806,7 +828,8 @@
     });
     $('tbody').innerHTML = h.join('');
     state.animRows = false;
-    syncPickAll(rows);
+    syncPickAll(all);
+    pagerFor($('tbody').closest('.tablewrap'), 'products', all.length, pi);
   }
 
   function more(r) {
@@ -821,8 +844,11 @@
       '</div>' + (ltForm(r) ? '<div class="ltwrap">' + ltForm(r) + '</div>' : '') + '</div></td></tr>';
   }
 
-  function csv() {
+  function csv(mode) {
     var rows = visible();
+    if (mode === 'page') rows = rows.slice((state.pg.products || 0) * state.psize, ((state.pg.products || 0) + 1) * state.psize);
+    if (mode === 'sel') rows = rows.filter(function (r) { return r.sku && state.sel[r.sku]; });
+    if (!rows.length) { showToast(mode === 'sel' ? 'Tick the products you want first.' : 'Nothing to download.', null, true); return; }
     var head = ['Status', 'Product', 'Variant', 'SKU', 'Factory', 'In stock', 'Incoming', 'Available', 'Sold yesterday', 'Sold 7 days', 'Sold 15 days', 'Sold 30 days', 'Sold 60 days', 'Website 60d', 'In-store 60d', 'Myer 60d', 'Amazon 60d', 'Other 60d', 'Forecast per day', 'Trend', 'Lead time (days)', 'Days left', 'Order by', 'Order qty', 'Notes', 'Website link'];
     var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var lines = [head.join(',')].concat(rows.map(function (r) {
@@ -830,7 +856,7 @@
     }));
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'stock-forecast-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.download = 'all-products' + (mode === 'sel' ? '-selected' : mode === 'page' ? '-page-' + ((state.pg.products || 0) + 1) : '') + '-' + new Date().toISOString().slice(0, 10) + '.csv';
     document.body.appendChild(a); a.click(); a.remove();
   }
 
@@ -1051,6 +1077,7 @@
   }
   function sortTables(root) {
     Array.prototype.forEach.call(root.querySelectorAll('table.sortable'), function (t) {
+      addPickColumn(t);
       var sid = t.getAttribute('data-sid'), st = state.tsort[sid];
       Array.prototype.forEach.call(t.querySelectorAll('thead th'), function (th, i) {
         if (th.classList.contains('nosort') || !th.textContent.trim()) { th.classList.add('nosort'); return; }
@@ -1059,10 +1086,12 @@
         th.setAttribute('aria-sort', on ? (st.dir > 0 ? 'ascending' : 'descending') : 'none');
         th.insertAdjacentHTML('beforeend', '<span class="s' + (on ? '' : ' off') + '" aria-hidden="true">' + (on ? (st.dir > 0 ? '↑' : '↓') : '↕') + '</span>');
       });
-      if (!st) return;
-      var tb = t.tBodies[0], rows = Array.prototype.slice.call(tb.rows);
-      rows.sort(function (a, b) { return cmpVals(cellVal(a.cells[st.i]), cellVal(b.cells[st.i]), st.dir); });
-      rows.forEach(function (r) { tb.appendChild(r); });
+      if (st) {
+        var tb = t.tBodies[0], rows = Array.prototype.slice.call(tb.rows);
+        rows.sort(function (a, b) { return cmpVals(cellVal(a.cells[st.i]), cellVal(b.cells[st.i]), st.dir); });
+        rows.forEach(function (r) { tb.appendChild(r); });
+      }
+      paginate(t);
     });
   }
   function clickSort(th) {
@@ -1076,14 +1105,55 @@
     }
     renderPage();
   }
-  function tableCsv(t, name) {
+  // Rows per page (25 by default, remembered) and the page each list is on.
+  state.psize = 25; state.pg = {}; state.pgSig = {}; state.dsel = {};
+  var PSIZES = [25, 50, 100, 200];
+  function dataRows(t) { return Array.prototype.filter.call(t.tBodies[0].rows, function (r) { return r.cells.length > 1; }); }
+  function rowKey(r) { return Array.prototype.slice.call(r.cells, 0, 5).map(function (td) { return cellVal(td); }).join('|'); }
+  function pagerFor(wrap, sid, total, pi) {
+    if (!wrap) return;
+    var size = state.psize, pages = Math.max(1, Math.ceil(total / size));
+    var el = wrap.nextElementSibling && wrap.nextElementSibling.classList.contains('pager') ? wrap.nextElementSibling : null;
+    if (!el) { el = document.createElement('div'); el.className = 'pager'; wrap.parentNode.insertBefore(el, wrap.nextSibling); }
+    el.setAttribute('data-for', sid);
+    if (!total) { el.innerHTML = ''; return; }
+    var from = pi * size + 1, to = Math.min(total, (pi + 1) * size);
+    var nums = [];
+    for (var i = 0; i < pages; i++) if (i === 0 || i === pages - 1 || Math.abs(i - pi) <= 1) nums.push(i); else if (nums[nums.length - 1] !== '…') nums.push('…');
+    el.innerHTML = '<span class="pinfo">Showing <b>' + n(from) + '–' + n(to) + '</b> of ' + n(total) + '</span>' +
+      '<label class="psz">Rows per page <select class="cellsel psize" aria-label="Rows per page">' + PSIZES.map(function (v) { return '<option' + (v === size ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select></label>' +
+      (pages > 1 ? '<span class="pnav"><button type="button" class="mini" data-pgto="' + (pi - 1) + '"' + (pi === 0 ? ' disabled' : '') + ' aria-label="Previous page">‹</button>' +
+        nums.map(function (x) { return x === '…' ? '<span class="dim">…</span>' : '<button type="button" class="mini' + (x === pi ? ' solid' : '') + '" data-pgto="' + x + '"' + (x === pi ? ' aria-current="page"' : '') + '>' + (x + 1) + '</button>'; }).join('') +
+        '<button type="button" class="mini" data-pgto="' + (pi + 1) + '"' + (pi >= pages - 1 ? ' disabled' : '') + ' aria-label="Next page">›</button></span>' : '');
+  }
+  function paginate(t) {
+    var sid = t.getAttribute('data-sid'), rows = dataRows(t), total = rows.length, size = state.psize, pages = Math.max(1, Math.ceil(total / size));
+    if (state.pgSig[sid] !== total) { state.pgSig[sid] = total; state.pg[sid] = 0; }
+    var pi = Math.min(state.pg[sid] || 0, pages - 1); state.pg[sid] = pi;
+    rows.forEach(function (r, i) { r.classList.toggle('pg-hide', i < pi * size || i >= (pi + 1) * size); });
+    pagerFor(t.closest('.tablewrap'), sid, total, pi);
+    var all = t.querySelector('thead .dlall');
+    if (all) { var vis = rows.filter(function (r) { return !r.classList.contains('pg-hide'); }), on = vis.filter(function (r) { var c = r.querySelector('.dlpick'); return c && c.checked; }).length; all.checked = vis.length > 0 && on === vis.length; all.indeterminate = on > 0 && on < vis.length; }
+  }
+  // Lists without their own tick boxes get one, so rows can be chosen for "Download selected".
+  function addPickColumn(t) {
+    if (t.querySelector('thead th.pk')) return;
+    var sid = t.getAttribute('data-sid'), sel = state.dsel[sid] || (state.dsel[sid] = {});
+    t.tHead.rows[0].insertAdjacentHTML('afterbegin', '<th class="pk nosort"><input type="checkbox" class="pick dlall" aria-label="Select all rows on this page"></th>');
+    dataRows(t).forEach(function (r) { var k = rowKey(r); r.insertAdjacentHTML('afterbegin', '<td class="pk"><input type="checkbox" class="pick dlpick" data-key="' + esc(k) + '"' + (sel[k] ? ' checked' : '') + ' aria-label="Select this row"></td>'); if (sel[k]) r.classList.add('sel'); });
+    Array.prototype.forEach.call(t.tBodies[0].rows, function (r) { if (r.cells.length === 1) r.cells[0].colSpan = (r.cells[0].colSpan || 1) + 1; });
+  }
+  function tableCsv(t, name, mode) {
     if (!t) return;
+    var only = mode === 'page' ? function (r) { return !r.classList.contains('pg-hide'); } : mode === 'sel' ? function (r) { var c = r.querySelector('input.pick:checked'); return !!c; } : function () { return true; };
+    var pick = dataRows(t).filter(only);
+    if (!pick.length) { showToast(mode === 'sel' ? 'Tick the rows you want first.' : 'Nothing to download.', null, true); return; }
+    name = name + (mode === 'sel' ? '-selected' : mode === 'page' ? '-page-' + ((state.pg[t.getAttribute('data-sid')] || 0) + 1) : '');
     var cols = [];
     Array.prototype.forEach.call(t.tHead.rows[0].cells, function (th, i) { var h = th.textContent.replace(/[↑↓↕]/g, '').trim(); if (h) cols.push([i, h]); });
     var q = function (v) { v = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); if (/^\d{9,}$/.test(v)) v = '="' + v + '"'; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var lines = [cols.map(function (c) { return q(c[1]); }).join(',')];
-    Array.prototype.forEach.call(t.tBodies[0].rows, function (r) {
-      if (r.cells.length < 2) return;
+    pick.forEach(function (r) {
       lines.push(cols.map(function (c) {
         var td = r.cells[c[0]]; if (!td) return '';
         var f = td.querySelector('select, input:not([type=checkbox])');
@@ -1098,11 +1168,47 @@
     a.download = name + '-' + today() + '.csv';
     document.body.appendChild(a); a.click(); a.remove();
   }
-  function csvBtn(sid, label) { return '<button type="button" class="btn" data-csv="' + sid + '">' + (label || 'Download CSV') + '</button>'; }
+  // Download menu: all rows, this page, or the ticked rows.
+  function csvBtn(sid, label) {
+    return '<div class="dl" data-dl="' + sid + '"><button type="button" class="btn dl-btn" aria-haspopup="menu" aria-expanded="false">' + (label || 'Download CSV') + ' <span aria-hidden="true">▾</span></button>' +
+      '<div class="dl-menu" role="menu"><button type="button" role="menuitem" data-dlm="all">All rows</button><button type="button" role="menuitem" data-dlm="page">This page</button><button type="button" role="menuitem" data-dlm="sel">Selected rows</button></div></div>';
+  }
+  var CSVNAME = { order: 'what-to-order', 'po-wait': 'next-po', orders: 'customer-orders', pos: 'purchase-orders', xs: 'xs-order-list', 'amz-check': 'amazon-stock-check', 'xs-sug': 'restock-for-amazon' };
+  function dlCounts(sid) {
+    if (sid === 'products') { var v = visible(); return { all: v.length, page: Math.min(state.psize, Math.max(0, v.length - (state.pg.products || 0) * state.psize)), sel: v.filter(function (r) { return r.sku && state.sel[r.sku]; }).length }; }
+    var t = document.querySelector('table[data-sid="' + sid + '"]'); if (!t) return { all: 0, page: 0, sel: 0 };
+    var rows = dataRows(t);
+    return { all: rows.length, page: rows.filter(function (r) { return !r.classList.contains('pg-hide'); }).length, sel: rows.filter(function (r) { return !!r.querySelector('input.pick:checked'); }).length };
+  }
+  document.addEventListener('click', function (e) {
+    var open = document.querySelector('.dl.open');
+    var btn = e.target.closest('.dl-btn');
+    if (btn) {
+      var dl = btn.closest('.dl'), was = dl.classList.contains('open');
+      if (open) { open.classList.remove('open'); open.querySelector('.dl-btn').setAttribute('aria-expanded', 'false'); }
+      if (!was) {
+        var c = dlCounts(dl.getAttribute('data-dl'));
+        dl.querySelector('[data-dlm="all"]').textContent = 'All rows (' + n(c.all) + ')';
+        dl.querySelector('[data-dlm="page"]').textContent = 'This page (' + n(c.page) + ')';
+        var sb = dl.querySelector('[data-dlm="sel"]'); sb.textContent = 'Selected rows (' + n(c.sel) + ')'; sb.disabled = !c.sel;
+        dl.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+      }
+      return;
+    }
+    var m = e.target.closest('[data-dlm]');
+    if (m) {
+      var d2 = m.closest('.dl'), sid = d2.getAttribute('data-dl'), mode = m.getAttribute('data-dlm');
+      d2.classList.remove('open');
+      if (sid === 'products') csv(mode);
+      else tableCsv(document.querySelector('table[data-sid="' + sid + '"]'), (sid === 'po-wait' ? 'next-' + state.poF.toLowerCase() + '-po' : CSVNAME[sid] || sid), mode);
+      return;
+    }
+    if (open && !e.target.closest('.dl')) { open.classList.remove('open'); open.querySelector('.dl-btn').setAttribute('aria-expanded', 'false'); }
+  });
   // Remember the page and the filters on this device (if the browser allows it).
   var PREF = 'ss-dash-prefs';
-  function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify({ poF: state.poF, ordF: state.ordF, ordFac: state.ordFac, xsF: state.xsF, amzF: state.amzF, oFac: state.oFac, oSt: state.oSt, tsort: state.tsort })); } catch (e) {} }
-  (function () { try { var p = JSON.parse(localStorage.getItem(PREF) || '{}'); ['poF', 'ordF', 'ordFac', 'xsF', 'amzF', 'oFac', 'oSt'].forEach(function (k) { if (p[k] != null) state[k] = p[k]; }); if (p.tsort) state.tsort = p.tsort; } catch (e) {} })();
+  function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify({ v: 2, psize: state.psize, poF: state.poF, ordF: state.ordF, ordFac: state.ordFac, xsF: state.xsF, amzF: state.amzF, oFac: state.oFac, oSt: state.oSt, tsort: state.tsort })); } catch (e) {} }
+  (function () { try { var p = JSON.parse(localStorage.getItem(PREF) || '{}'); ['poF', 'ordF', 'ordFac', 'xsF', 'amzF', 'oFac', 'oSt'].forEach(function (k) { if (p[k] != null) state[k] = p[k]; }); if (p.v === 2 && p.tsort) state.tsort = p.tsort; if (PSIZES.indexOf(p.psize) > -1) state.psize = p.psize; } catch (e) {} })();
 
   function navCurrent(it) {
     if (it.id !== state.page) return false;
@@ -1373,7 +1479,7 @@
     if (!lines.length) { h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : F === 'check' ? 'Nothing needs checking.' : 'No lines here.') + '</p>'); el.innerHTML = h.join(''); return; }
     var canPick = shown.filter(function (l) { return l.tab !== 'Check orders'; });
     var allOn = canPick.length && canPick.every(function (l) { return state.lsel[l.lineId]; });
-    h.push('<div class="tablewrap"><table class="plain sortable" data-sid="orders"><thead><tr><th class="pk nosort"><input type="checkbox" class="pick" id="ordAll" aria-label="Select all lines shown"' + (allOn ? ' checked' : '') + '></th><th>Order</th><th>Ordered</th><th>Customer</th><th>Product</th><th>Factory</th><th class="r">Qty</th><th>Due</th><th>Status</th><th>PO</th><th>Notes</th></tr></thead><tbody>');
+    h.push('<div class="tablewrap"><table class="plain sortable" data-sid="orders"><thead><tr><th class="pk nosort"><input type="checkbox" class="pick" id="ordAll" aria-label="Select all lines on this page"' + (allOn ? ' checked' : '') + '></th><th>Order</th><th>Ordered</th><th>Customer</th><th>Product</th><th>Factory</th><th class="r">Qty</th><th>Due</th><th>Status</th><th>PO</th><th>Notes</th></tr></thead><tbody>');
     shown.forEach(function (l) {
       var fname = l.tab.replace(' orders', '');
       var opts = LINE_STATUSES.indexOf(l.status) < 0 ? [l.status].concat(LINE_STATUSES) : LINE_STATUSES;
@@ -1485,7 +1591,7 @@
     return out;
   }
   state.amzF = state.amzF || 'attention';
-  if (!state.tsort['amz-check']) state.tsort['amz-check'] = { i: 7, dir: 1 }; // most urgent first
+  if (!state.tsort['amz-check']) state.tsort['amz-check'] = { i: 8, dir: 1 }; // most urgent first (column 8: Check)
   function amzStamp() { var l = amzList(); return l.length ? 'Amazon quantities from Seller Central, checked ' + esc(l[0].checked) + '.' : 'Amazon quantities are not loaded yet.'; }
   function xsTotalCard() {
     var tot = (D().xs || []).filter(function (x) { return x.qty > 0; });
@@ -1756,11 +1862,34 @@
   });
   $('content').addEventListener('click', function (e) {
     var th = e.target.closest('table.sortable th[data-ci]'); if (th && !e.target.closest('input')) { clickSort(th); return; }
-    var c = e.target.closest('[data-csv]'); if (c) { var sid = c.getAttribute('data-csv'); tableCsv(document.querySelector('table[data-sid="' + sid + '"]'), { order: 'what-to-order', 'po-wait': 'next-' + state.poF.toLowerCase() + '-po', orders: 'customer-orders', pos: 'purchase-orders', xs: 'xs-order-list', 'amz-check': 'amazon-stock-check' }[sid] || sid); }
+    var pg = e.target.closest('[data-pgto]');
+    if (pg && !pg.disabled) {
+      var pw = pg.closest('.pager'), sid2 = pw.getAttribute('data-for'), to = Number(pg.getAttribute('data-pgto'));
+      state.pg[sid2] = Math.max(0, to);
+      if (sid2 === 'products') renderTable(); else paginate(document.querySelector('table[data-sid="' + sid2 + '"]'));
+      var top = (sid2 === 'products' ? $('tbody') : document.querySelector('table[data-sid="' + sid2 + '"]')).closest('.tablewrap').getBoundingClientRect().top + window.scrollY - 70;
+      if (window.scrollY > top) window.scrollTo({ top: top, behavior: REDUCED ? 'auto' : 'smooth' });
+    }
   });
   $('content').addEventListener('keydown', function (e) { var th = e.target.closest('table.sortable th[data-ci]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); clickSort(th); } });
   $('content').addEventListener('change', function (e) {
     var t = e.target;
+    if (t.classList.contains('psize')) {
+      state.psize = Number(t.value) || 25; state.pg = {}; savePrefs();
+      if (state.page === 'products') renderTable(); else renderPage();
+      return;
+    }
+    if (t.classList.contains('dlall')) {
+      var tb2 = t.closest('table'), sel2 = state.dsel[tb2.getAttribute('data-sid')] || {};
+      dataRows(tb2).filter(function (r) { return !r.classList.contains('pg-hide'); }).forEach(function (r) { var c3 = r.querySelector('.dlpick'); if (!c3) return; c3.checked = t.checked; r.classList.toggle('sel', t.checked); if (t.checked) sel2[c3.getAttribute('data-key')] = 1; else delete sel2[c3.getAttribute('data-key')]; });
+      return;
+    }
+    if (t.classList.contains('dlpick')) {
+      var tb3 = t.closest('table'), sel3 = state.dsel[tb3.getAttribute('data-sid')] || (state.dsel[tb3.getAttribute('data-sid')] = {});
+      if (t.checked) sel3[t.getAttribute('data-key')] = 1; else delete sel3[t.getAttribute('data-key')];
+      t.closest('tr').classList.toggle('sel', t.checked); paginate(tb3);
+      return;
+    }
     if (t.id === 'xsAll') { amzSuggestions().forEach(function (sg) { if (t.checked) delete state.xsOff[sg.key]; else state.xsOff[sg.key] = 1; }); renderXS(); return; }
     if (t.id === 'amzFile' && t.files && t.files[0]) {
       var file = t.files[0];
@@ -1775,7 +1904,7 @@
     if (t.classList.contains('xspick')) { var xk = t.getAttribute('data-sku'); if (t.checked) delete state.xsOff[xk]; else state.xsOff[xk] = 1; renderXS(); return; }
     if (t.classList.contains('xssugqty')) { state.xsQty[t.getAttribute('data-sku')] = Math.max(0, Math.round(Number(t.value) || 0)); renderXS(); return; }
     if (t.id === 'sugAll') { ($('page-order')._sug || []).forEach(function (x) { sugSet(x, t.checked); }); renderOrder(); return; }
-    if (t.id === 'ordAll') { Array.prototype.forEach.call(document.querySelectorAll('#page-orders .lpick'), function (cb) { var id = cb.getAttribute('data-id'); if (t.checked) state.lsel[id] = cb.getAttribute('data-tab'); else delete state.lsel[id]; }); renderOrders(); return; }
+    if (t.id === 'ordAll') { Array.prototype.forEach.call(document.querySelectorAll('#page-orders tr:not(.pg-hide) .lpick'), function (cb) { var id = cb.getAttribute('data-id'); if (t.checked) state.lsel[id] = cb.getAttribute('data-tab'); else delete state.lsel[id]; }); renderOrders(); return; }
     if (t.classList.contains('lpick')) { var id = t.getAttribute('data-id'); if (t.checked) state.lsel[id] = t.getAttribute('data-tab'); else delete state.lsel[id]; t.closest('tr').classList.toggle('sel', t.checked); syncLbulk(); }
   });
   // Keyboard: "/" jumps to search, Esc clears it.
@@ -1903,7 +2032,7 @@
       if (s[0] && state.page !== s[0]) showPage(s[0]);
       setTimeout(function () {
         var root = $('page-' + state.page) || document;
-        var el = v === 'search' ? $('search') : (root.querySelector('#' + v) || (v === 'csv' ? (state.page === 'products' ? $('csv') : root.querySelector('[data-csv]')) : document.getElementById(v)));
+        var el = v === 'search' ? $('search') : (root.querySelector('#' + v) || (v === 'csv' ? root.querySelector('.dl-btn') : document.getElementById(v)));
         // Step aside so the highlighted button is not under the panel; the conversation stays.
         closeBot();
         if (!pulse(el)) showToast('That button shows up when there is something to do on that page.', null, true);
@@ -1949,7 +2078,7 @@
   $('reload').addEventListener('click', load);
   $('search').addEventListener('input', function (e) { state.q = e.target.value; renderPage(); });
   $('factory').addEventListener('change', function (e) { state.factory = e.target.value; renderTable(); });
-  $('csv').addEventListener('click', csv);
+  $('csvSlot').innerHTML = csvBtn('products');
   $('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('.tab'); if (!b) return;
     state.tab = b.getAttribute('data-t');
