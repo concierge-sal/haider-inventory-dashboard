@@ -2,7 +2,7 @@
   "name": "haider-inventory-dashboard",
   "version": "1.0.0",
   "private": true,
-  "description": "SALLY SKOUFIS stock forecast dashboard (Haider's Inventory Forecast System). Reads the n8n data feed.",
+  "description": "SALLY SKOUFIS stock forecast dashboard (Haider's Inventory Forecast System). Reads and edits the Google Sheet directly (service account); makes POs through n8n.",
   "type": "module",
   "engines": { "node": ">=18" }
 }

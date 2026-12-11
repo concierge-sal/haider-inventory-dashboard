@@ -1,60 +1,118 @@
-// Vercel serverless function: checks the dashboard password, then fetches the
-// forecast from the n8n data feed. The n8n address and key never reach the browser.
+// Everything the dashboard shows, read straight from the "Haider's Inventory Forecast" sheet with the
+// Google service account (no n8n runs used). Password: DASHBOARD_PASSWORD.
 //
-// Environment variables (set in Vercel > Project > Settings > Environment Variables):
-//   DASHBOARD_PASSWORD  password the team types to open the dashboard
-//   N8N_DATA_URL        https://sallyskoufis.app.n8n.cloud/webhook/haider-forecast-data
-//   N8N_DATA_KEY        the key the n8n feed expects in the x-dashboard-key header
+// Answer: { updated, sheetUrl, count, rows (forecast), lines: { Gai, Sandy, Check }, pos, xs, settings }
+// If the service account is not set up, it falls back to the old n8n feed (forecast rows only).
 
-import { timingSafeEqual } from 'node:crypto';
+import { sender, signedIn } from './_lib/http.js';
+import { SHEET_ID, sheetsReady, readTabs, toObjects } from './_lib/google.js';
 
-function same(a, b) {
-  const x = Buffer.from(String(a || ''));
-  const y = Buffer.from(String(b || ''));
-  return x.length === y.length && timingSafeEqual(x, y);
+const num = v => (v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
+const link = v => { const s = String(v || ''); return /^https:\/\/(cdn\.shopify\.com|sallyskoufis\.com)\//.test(s) ? s : ''; };
+const str = v => String(v ?? '').trim();
+const yes = v => /^(y|yes|true)$/i.test(str(v));
+
+function forecastRow(r, lt) {
+  const sku = str(r['SKU']);
+  const l = lt[sku] || {};
+  return {
+    status: str(r['Status']),
+    product: str(r['Product']),
+    variant: str(r['Variant']),
+    sku,
+    factory: str(r['Factory']),
+    stock: num(r['Stock on hand']),
+    incomingFactory: num(r['Incoming (factory tabs)']),
+    incomingManual: num(r['Incoming (you entered)']),
+    available: num(r['Available']),
+    sold1: num(r['Sold yesterday']), sold7: num(r['Sold 7 days']), sold15: num(r['Sold 15 days']), sold30: num(r['Sold 30 days']), sold60: num(r['Sold 60 days']),
+    web60: num(r['Website 60d']), instore60: num(r['In-store 60d']), myer60: num(r['Myer 60d']), amazon60: num(r['Amazon 60d']), other60: num(r['Other 60d']),
+    perDay: num(r['Forecast per day']),
+    trend: str(r['Trend']),
+    makeDays: num(r['Make days']), deliveryDays: num(r['Delivery days']), leadDays: num(r['Lead time (days)']),
+    daysLeft: num(r['Days of stock left']),
+    orderBy: str(r['Order by']),
+    orderQty: num(r['Order qty (if ordering now)']),
+    notes: str(r['Notes']),
+    img: link(r['Image']),
+    url: link(r['Website link']),
+    // What was typed on the Lead times & incoming tab for this SKU (editable on the dashboard)
+    lt: {
+      factory: str(l['Factory']),
+      makeDays: num(l['Make days']), deliveryDays: num(l['Delivery days']),
+      incomingQty: num(l['Incoming qty']), incomingEta: str(l['Incoming ETA']),
+      notes: str(l['Notes']), noRestock: yes(l['No restock'])
+    }
+  };
+}
+
+function lineRow(r, tab) {
+  return {
+    tab,
+    orderNo: str(r['Order no.']), orderDate: str(r['Order date']), customer: str(r['Customer']),
+    product: str(r['Product']), photo: link(String(r['Photo link'] || '').replace(/"/g, '')),
+    factoryCode: str(r['Factory code']), colour: str(r['Colour letter']), size: str(r['Size']),
+    qty: num(r['Qty']), due: str(r['Due date']), status: str(r['Status']), notes: str(r['Notes']),
+    lineId: str(r['Line ID']), po: str(r['PO no.']),
+    restock: !str(r['Customer']) || /^restock/i.test(str(r['Order no.']))
+  };
+}
+
+async function fromSheet() {
+  const [f, t] = await Promise.all([
+    readTabs(['Forecast'], 'UNFORMATTED_VALUE'),
+    readTabs(['Lead times & incoming', 'Gai orders', 'Sandy orders', 'Check orders', 'PO log', 'XS Amazon', 'Settings'], 'FORMATTED_VALUE')
+  ]);
+  const lt = {};
+  toObjects(t['Lead times & incoming']).forEach(r => { const s = str(r['SKU']); if (s) lt[s] = r; });
+  const fc = toObjects(f['Forecast']).filter(r => r['Product']);
+  const rows = fc.map(r => forecastRow(r, lt));
+  const lines = {
+    Gai: toObjects(t['Gai orders']).filter(r => r['Line ID']).map(r => lineRow(r, 'Gai orders')),
+    Sandy: toObjects(t['Sandy orders']).filter(r => r['Line ID']).map(r => lineRow(r, 'Sandy orders')),
+    Check: toObjects(t['Check orders']).filter(r => r['Line ID']).map(r => lineRow(r, 'Check orders'))
+  };
+  const pos = toObjects(t['PO log']).filter(r => r['PO no.']).map(r => ({
+    po: str(r['PO no.']), factory: str(r['Factory']), lines: num(r['Lines']), made: str(r['Made on']),
+    file: /^https:\/\/(drive|docs)\.google\.com\//.test(str(r['Excel file'])) ? str(r['Excel file']) : '',
+    note: /^https?:/.test(str(r['Excel file'])) ? '' : str(r['Excel file']),
+    sent: str(r['Sent'])
+  }));
+  const xs = toObjects(t['XS Amazon']).filter(r => str(r['SKU / barcode'])).map(r => ({
+    product: str(r['Product']), colour: str(r['Colour']), size: str(r['Size']), factoryCode: str(r['Factory code']),
+    sku: str(r['SKU / barcode']), stock: num(r['Shopify stock (13 Nov)']), status: str(r['Status']),
+    qty: num(r['Qty to order (Sally)']), last: str(r['Last ordered'])
+  }));
+  const settings = toObjects(t['Settings']).filter(r => str(r['Key'])).map(r => ({
+    key: str(r['Key']), label: str(r['Setting']), value: str(r['Value']), help: str(r['What it does'])
+  }));
+  return {
+    source: 'sheet',
+    updated: fc.length ? str(fc[0]['Updated']) : '',
+    sheetUrl: 'https://docs.google.com/spreadsheets/d/' + SHEET_ID,
+    count: rows.length, rows, lines, pos, xs, settings
+  };
+}
+
+async function fromN8n() {
+  const { N8N_DATA_URL, N8N_DATA_KEY } = process.env;
+  if (!N8N_DATA_URL || !N8N_DATA_KEY) throw new Error('The sheet connection is not set up in Vercel.');
+  const r = await fetch(N8N_DATA_URL, { headers: { 'x-dashboard-key': N8N_DATA_KEY }, signal: AbortSignal.timeout(25000) });
+  const data = await r.json().catch(() => null);
+  if (!r.ok || !data || !Array.isArray(data.rows)) throw new Error('The n8n data feed did not answer properly (' + r.status + ').');
+  return Object.assign({ source: 'n8n', lines: { Gai: [], Sandy: [], Check: [] }, pos: [], xs: [], settings: [] }, data);
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-
-  if (req.method !== 'GET') {
-    res.statusCode = 405;
-    return res.end(JSON.stringify({ error: 'Method not allowed' }));
-  }
-
-  const { DASHBOARD_PASSWORD, N8N_DATA_URL, N8N_DATA_KEY } = process.env;
-  if (!DASHBOARD_PASSWORD || !N8N_DATA_URL || !N8N_DATA_KEY) {
-    res.statusCode = 500;
-    return res.end(JSON.stringify({ error: 'The dashboard is not set up yet: environment variables are missing in Vercel.' }));
-  }
-
-  if (!same(req.headers['x-dashboard-password'], DASHBOARD_PASSWORD)) {
-    res.statusCode = 401;
-    return res.end(JSON.stringify({ error: 'Wrong password' }));
-  }
-
+  const send = sender(res);
+  if (req.method !== 'GET') return send(405, { error: 'Method not allowed' });
+  if (!process.env.DASHBOARD_PASSWORD) return send(500, { error: 'The dashboard is not set up yet: DASHBOARD_PASSWORD is missing in Vercel.' });
+  if (!signedIn(req)) return send(401, { error: 'Wrong password' });
   try {
-    const r = await fetch(N8N_DATA_URL, {
-      headers: { 'x-dashboard-key': N8N_DATA_KEY },
-      signal: AbortSignal.timeout(25000)
-    });
-    const text = await r.text();
-    let data = null;
-    try { data = JSON.parse(text); } catch (e) { data = null; }
-    if (!r.ok || !data || !Array.isArray(data.rows)) {
-      let why;
-      if (r.status === 404) why = 'n8n says the feed address does not exist (404). Check N8N_DATA_URL and that the feed workflow is published.';
-      else if (!r.ok) why = 'n8n answered with an error (' + r.status + '). Check the feed workflow\'s executions in n8n.';
-      else if (!text.trim()) why = 'n8n answered with nothing. That usually means N8N_DATA_KEY does not match the key in the feed workflow.';
-      else why = 'n8n answered, but not with forecast data.';
-      res.statusCode = 502;
-      return res.end(JSON.stringify({ error: 'The n8n data feed did not answer properly: ' + why }));
-    }
-    res.statusCode = 200;
-    return res.end(JSON.stringify(data));
+    const data = sheetsReady() ? await fromSheet() : await fromN8n();
+    data.canOrder = !!process.env.ORDER_PASSWORD;
+    return send(200, data);
   } catch (e) {
-    res.statusCode = 504;
-    return res.end(JSON.stringify({ error: 'The n8n data feed took too long or could not be reached.' }));
+    return send(502, { error: 'The sheet could not be read: ' + e.message });
   }
 }

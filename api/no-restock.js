@@ -1,12 +1,13 @@
 // Vercel serverless function: marks products as "No restock needed" (or puts them back).
-// Checks the dashboard password, then asks the n8n "mark no restock" workflow to set or clear
-// the No restock column on the Lead times & incoming tab. The sheet's Status formula reads that
+// Checks the dashboard password, then writes the No restock column straight into the sheet (service
+// account), or, if that is not set up, asks the n8n "mark no restock" workflow to set or clear it on the Lead times & incoming tab. The sheet's Status formula reads that
 // column, so flagged products show NO RESTOCK and drop out of Order now / Order soon and emails.
 //
 // Uses the same environment variables as api/data.js. The n8n address is the data feed address
 // with "haider-forecast-data" swapped for "haider-forecast-no-restock", unless N8N_WRITE_URL is set.
 
 import { timingSafeEqual } from 'node:crypto';
+import { sheetsReady, readTabs, toObjects, colLetter, writeCells } from './_lib/google.js';
 
 function same(a, b) {
   const x = Buffer.from(String(a || ''));
@@ -32,7 +33,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return send(405, { error: 'Method not allowed' });
 
   const { DASHBOARD_PASSWORD, N8N_DATA_URL, N8N_DATA_KEY, N8N_WRITE_URL } = process.env;
-  if (!DASHBOARD_PASSWORD || !N8N_DATA_URL || !N8N_DATA_KEY) {
+  if (!DASHBOARD_PASSWORD || (!sheetsReady() && (!N8N_DATA_URL || !N8N_DATA_KEY))) {
     return send(500, { error: 'The dashboard is not set up yet: environment variables are missing in Vercel.' });
   }
   if (!same(req.headers['x-dashboard-password'], DASHBOARD_PASSWORD)) return send(401, { error: 'Wrong password' });
@@ -43,6 +44,23 @@ export default async function handler(req, res) {
   const clean = [...new Set(skus.filter(s => SKU.test(s)))];
   if (!clean.length || clean.length > 1000 || typeof body.noRestock !== 'boolean') {
     return send(400, { error: 'Choose between 1 and 1000 products that have a SKU.' });
+  }
+
+  if (sheetsReady()) {
+    try {
+      const name = 'Lead times & incoming';
+      const t = await readTabs([name], 'FORMATTED_VALUE');
+      const values = t[name] || [];
+      const col = (values[0] || []).map(h => String(h || '').trim()).indexOf('No restock') + 1;
+      if (!col) return send(500, { error: 'The "No restock" column is missing on the Lead times tab.' });
+      const want = new Set(clean);
+      const data = toObjects(values).filter(r => want.has(String(r['SKU'] || '').trim()))
+        .map(r => ({ range: "'" + name + "'!" + colLetter(col) + r._row, values: [[body.noRestock ? 'Yes' : '']] }));
+      await writeCells(data);
+      return send(200, { ok: true, updated: data.length, noRestock: body.noRestock });
+    } catch (e) {
+      return send(502, { error: 'The sheet could not be updated: ' + e.message });
+    }
   }
 
   const url = N8N_WRITE_URL || N8N_DATA_URL.replace(/haider-forecast-data/, 'haider-forecast-no-restock');
