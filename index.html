@@ -1284,6 +1284,7 @@
     return out;
   }
   state.amzF = state.amzF || 'attention';
+  if (!state.tsort['amz-check']) state.tsort['amz-check'] = { i: 7, dir: 1 }; // most urgent first
   function renderXS() {
     var el = $('page-xs'), c = xsSettings(), all = D().xs || [], list = amzList();
     var anyAmazon = all.some(function (x) { return x.onAmazon; });
