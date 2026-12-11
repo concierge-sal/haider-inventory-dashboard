@@ -10,11 +10,12 @@
 //   addRestock { factory: 'Gai'|'Sandy', items: [{ product, size, factoryCode, colour, qty, photo }] }
 //   xsQty      { sku, qty }                                              XS Amazon > Qty to order (Sally)
 //   xsQtyMany  { items: [{ sku, qty }] }                                 several X.S quantities at once
+//   amazonListings { rows: [{ sku, asin, title, qty, price, status }], source }   replaces the Amazon listings tab
 //   setting    { key, value }                                            Settings > Value
 //   markSent   { po }                                                    PO log Sent + its lines To order -> Ordered
 
 import { sender, signedIn, orderAllowed, orderPasswordSet, readBody, perthToday } from './_lib/http.js';
-import { sheetsReady, readTabs, toObjects, colLetter, writeCells, appendRows } from './_lib/google.js';
+import { sheetsReady, readTabs, toObjects, colLetter, writeCells, appendRows, ensureTab, clearTab } from './_lib/google.js';
 
 const str = v => String(v ?? '').trim();
 const LINE_TABS = ['Gai orders', 'Sandy orders', 'Check orders'];
@@ -30,8 +31,8 @@ const NUM_SETTINGS = {
 };
 // Settings that may not be on the sheet yet: the first change adds the row.
 const NEW_SETTINGS = {
-  xs_low: ['X.S Amazon: low when stock is at most', 'An X.S piece listed on Amazon is suggested for restock when its stock (plus what is on order) is this or less. Amazon rejects 0.'],
-  xs_target: ['X.S Amazon: top up to (pcs)', 'Suggested X.S orders bring each piece listed on Amazon back up to this many in stock.']
+  xs_low: ['Amazon: low when stock is at most', 'A piece listed on Amazon is suggested for restock when its stock (plus what is on order) is this or less.'],
+  xs_target: ['Amazon: top up to (pcs)', 'Suggested restock brings each piece listed on Amazon back up to this many in stock.']
 };
 const EMAIL_SETTINGS = ['email_to', 'email_cc'];
 
@@ -208,6 +209,24 @@ async function xsQtyMany(b) {
   return { updated: data.length };
 }
 
+// The Amazon listings (from Seller Central): replaces the whole "Amazon listings" tab.
+async function amazonListings(b) {
+  const rows = (Array.isArray(b.rows) ? b.rows : []).map(r => ({
+    sku: clean(r && r.sku, 40), asin: clean(r && r.asin, 20), title: clean(r && r.title, 200),
+    qty: Number(r && r.qty), price: r && r.price !== '' && r.price != null ? Number(r.price) : '', status: clean(r && r.status, 40)
+  })).filter(r => r.sku);
+  if (!rows.length || rows.length > 3000) bad('The file has no Amazon listings in it. Use the "All Listings Report" from Seller Central.');
+  if (rows.some(r => !Number.isFinite(r.qty) || r.qty < 0)) bad('Some listings have no quantity. Use the "All Listings Report" from Seller Central.');
+  const name = 'Amazon listings';
+  await ensureTab(name);
+  await clearTab(name);
+  const checked = perthToday() + ' (' + (clean(b.source, 40) || 'Seller Central') + ')';
+  const values = [['SKU', 'ASIN', 'Title', 'Amazon qty', 'Price', 'Listing status', 'Checked']]
+    .concat(rows.map(r => [r.sku, r.asin, r.title, r.qty, Number.isFinite(r.price) ? r.price : '', r.status, checked]));
+  await writeCells([{ range: "'" + name + "'!A1", values }]);
+  return { updated: rows.length };
+}
+
 async function setting(b) {
   const key = str(b.key);
   let v;
@@ -245,7 +264,7 @@ async function markSent(b) {
   return { po, lines };
 }
 
-const ACTIONS = { noRestock, leadTime, line, lines, moveLine, addRestock, xsQty, xsQtyMany, setting, markSent };
+const ACTIONS = { noRestock, leadTime, line, lines, moveLine, addRestock, xsQty, xsQtyMany, amazonListings, setting, markSent };
 
 export default async function handler(req, res) {
   const send = sender(res);

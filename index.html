@@ -902,7 +902,7 @@
     { id: 'po', label: 'Next PO', c: function () { return waiting('Gai').length + waiting('Sandy').length; } },
     { id: 'orders', label: 'Customer orders', c: function () { return allLines().filter(isOpen).length; } },
     { id: 'pos', label: 'POs', c: function () { return (D().pos || []).filter(function (p) { return !p.sent && p.file; }).length; } },
-    { id: 'xs', label: 'X.S Amazon', c: function () { return (D().xs || []).filter(function (x) { return x.qty > 0; }).length + xsSuggestions().length; } },
+    { id: 'xs', label: 'Amazon', c: function () { var c = xsSettings(); return amzList().filter(function (a) { return amzCheck(a, c.low)[1] === 0; }).length + amzSuggestions().length; } },
     { id: 'settings', label: 'Settings' }
   ];
   state.page = 'forecast'; state.poF = 'Gai'; state.ordF = 'open'; state.ordFac = ''; state.sugQty = {}; state.sugOff = {}; state.test = false;
@@ -992,8 +992,8 @@
   function csvBtn(sid, label) { return '<button type="button" class="btn" data-csv="' + sid + '">' + (label || 'Download CSV') + '</button>'; }
   // Remember the page and the filters on this device (if the browser allows it).
   var PREF = 'ss-dash-prefs';
-  function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify({ poF: state.poF, ordF: state.ordF, ordFac: state.ordFac, xsF: state.xsF, tsort: state.tsort })); } catch (e) {} }
-  (function () { try { var p = JSON.parse(localStorage.getItem(PREF) || '{}'); ['poF', 'ordF', 'ordFac', 'xsF'].forEach(function (k) { if (p[k] != null) state[k] = p[k]; }); if (p.tsort) state.tsort = p.tsort; } catch (e) {} })();
+  function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify({ poF: state.poF, ordF: state.ordF, ordFac: state.ordFac, xsF: state.xsF, amzF: state.amzF, tsort: state.tsort })); } catch (e) {} }
+  (function () { try { var p = JSON.parse(localStorage.getItem(PREF) || '{}'); ['poF', 'ordF', 'ordFac', 'xsF', 'amzF'].forEach(function (k) { if (p[k] != null) state[k] = p[k]; }); if (p.tsort) state.tsort = p.tsort; } catch (e) {} })();
 
   function renderPages() {
     $('pages').innerHTML = PAGES.map(function (p) {
@@ -1002,9 +1002,10 @@
     }).join('');
   }
   function showPage(id, fromHash) {
+    if (id === 'amazon') id = 'xs';
     if (!PAGES.some(function (p) { return p.id === id; })) id = 'forecast';
     state.page = id;
-    if (!fromHash) { try { history.replaceState(null, '', id === 'forecast' ? location.pathname : '#' + id); } catch (e) {} }
+    if (!fromHash) { try { history.replaceState(null, '', id === 'forecast' ? location.pathname : '#' + (id === 'xs' ? 'amazon' : id)); } catch (e) {} }
     if (id !== 'orders') { state.lsel = {}; syncLbulk(); }
     Array.prototype.forEach.call(document.querySelectorAll('.page'), function (el) { el.classList.toggle('hidden', el.id !== 'page-' + id); });
     renderPages(); renderPage();
@@ -1236,35 +1237,108 @@
     return (D().xs || []).filter(function (x) { return x.onAmazon && !x.bespoke && !(x.qty > 0) && (x.stock || 0) + (x.incoming || 0) <= c.low; })
       .map(function (x) { return { x: x, need: Math.max(1, c.target - (x.stock || 0) - (x.incoming || 0)) }; });
   }
+  // ---------- Amazon: every listing, its stock check, restock suggestions and the X.S order list ----------
+  function amzList() { return D().amazon || []; }
+  function amzName(a) { return a.product ? a.product + (a.variant ? ' - ' + a.variant : '') : a.title; }
+  function isXS(a) { return /^9363472/.test(a.sku) || /^xs /i.test(a.title) || /^X[A-Z]/.test(a.product || ''); }
+  // How Amazon's quantity compares with the stock you really have.
+  function amzCheck(a, low) {
+    var st = a.stock == null ? null : a.stock, aq = a.amazonQty == null ? null : a.amazonQty;
+    if (st == null) return ['Not found in Shopify', 1, 'hot'];
+    if (aq == null) return ['No Amazon quantity', 3, ''];
+    if (st <= 0 && aq > 0) return ['Amazon shows ' + aq + ', none in stock', 0, 'hot'];
+    if (aq > st) return ['Amazon shows ' + aq + ', only ' + st + ' in stock', 0, 'hot'];
+    if (aq === 0 && st > 0) return ['Not for sale on Amazon (' + st + ' in stock)', 2, ''];
+    if (st + (a.incoming || 0) <= low) return ['Low: ' + st + ' in stock', 1, ''];
+    if (aq < st) return ['OK (Amazon shows ' + aq + ' of ' + st + ')', 5, 'done'];
+    return ['OK', 6, 'done'];
+  }
+  function waitingKeys() {
+    var k = {};
+    ['Gai', 'Sandy'].forEach(function (f) { waiting(f).forEach(function (l) { if (l.restock) k[low(l.product).trim()] = (k[low(l.product).trim()] || 0) + (l.qty || 0); }); });
+    return k;
+  }
+  // Restock suggestions for everything listed on Amazon: X.S goes on the X.S order list, core pieces on the next Gai/Sandy PO.
+  function amzSuggestions() {
+    var c = xsSettings(), list = amzList();
+    if (!list.length) return xsSuggestions().map(function (sg) { return { key: sg.x.sku, sku: sg.x.sku, kind: 'xs', name: xsName(sg.x), img: sg.x.img, code: sg.x.factoryCode, stock: sg.x.stock, incoming: sg.x.incoming, aq: null, need: sg.need, dest: 'X.S order list' }; });
+    var xsBy = {}; (D().xs || []).forEach(function (x) { xsBy[x.sku] = x; });
+    var wk = waitingKeys(), codes = {};
+    allLines().forEach(function (l) { if (l.factoryCode && !/missing/i.test(l.factoryCode)) codes[low(l.product).trim()] = l.factoryCode; });
+    var out = [];
+    list.forEach(function (a) {
+      if (!a.inShopify) return;
+      var have = (a.stock || 0) + (a.incoming || 0);
+      if (have > c.low) return;
+      var need = Math.max(1, c.target - have), x = xsBy[a.sku];
+      if (isXS(a)) {
+        if (!x || x.qty > 0 || x.bespoke) return;
+        out.push({ key: a.sku, sku: a.sku, kind: 'xs', name: amzName(a), product: a.product, variant: a.variant, img: a.img, code: x.factoryCode, stock: a.stock, incoming: a.incoming, aq: a.amazonQty, need: need, dest: 'X.S order list' });
+      } else {
+        var k = low(amzName(a)).trim();
+        if (wk[k]) return; // restock already waiting for the next PO
+        var f = a.factory === 'Gai' || a.factory === 'Sandy' ? a.factory : '';
+        out.push({ key: a.sku, sku: a.sku, kind: 'core', factory: f, name: amzName(a), product: a.product, variant: a.variant, img: a.img, code: codes[k] || '', stock: a.stock, incoming: a.incoming, aq: a.amazonQty, need: need, dest: f ? 'Next ' + f + ' PO' : 'No factory set' });
+      }
+    });
+    return out;
+  }
+  state.amzF = state.amzF || 'attention';
   function renderXS() {
-    var el = $('page-xs'), c = xsSettings(), all = D().xs || [];
+    var el = $('page-xs'), c = xsSettings(), all = D().xs || [], list = amzList();
     var anyAmazon = all.some(function (x) { return x.onAmazon; });
-    var xs = all.filter(function (x) { return (state.xsF === 'all' || !anyAmazon || x.onAmazon) && matchQ(xsName(x) + ' ' + x.sku + ' ' + x.factoryCode); });
+    var checked = list.length ? list[0].checked : '';
     var tot = all.filter(function (x) { return x.qty > 0; });
-    var sug = xsSuggestions().filter(function (s) { return matchQ(xsName(s.x) + ' ' + s.x.sku + ' ' + s.x.factoryCode); });
-    var on = sug.filter(function (s) { return !state.xsOff[s.x.sku]; });
-    var h = ['<div class="page-head"><div class="grow"><h1>X.S Amazon</h1><p>The X.S order list. Pieces listed on Amazon that are sold out or low are suggested below; add them, change any quantity, then Make X.S PO puts every quantity on one Excel and empties the list.</p></div>' + csvBtn('xs') + '</div>', sheetOnly()];
+    var h = ['<div class="page-head"><div class="grow"><h1>Amazon</h1><p>Every listing on Amazon AU, X.S and core pieces, checked against the stock you really have. Low pieces can go straight onto the X.S order list or the next Gai or Sandy PO.' + (checked ? ' Amazon quantities from Seller Central, checked ' + esc(checked) + '.' : '') + '</p></div>' + csvBtn('amz-check', 'Download stock check') + '</div>', sheetOnly()];
     h.push('<div class="total"><span class="big num">' + n(pieces(tot)) + '</span><span class="lab">pieces on the X.S order list</span><span class="split">' + n(tot.length) + ' products</span><span class="act"><label class="chk"><input type="checkbox" id="poTest"' + (state.test ? ' checked' : '') + '> Test run: email to concierge@ only, nothing saved</label><button type="button" class="btn primary" id="makeXs"' + (tot.length ? '' : ' disabled') + '>Make X.S PO</button></span></div>');
 
-    h.push('<section class="block"><h2>Suggested for Amazon</h2><p>Listed on Amazon with ' + c.low + ' or fewer in stock (counting what is already on order), topped up to ' + c.target + ' each. Amazon rejects listings at 0. Change both numbers in Settings.</p>');
-    if (!anyAmazon) h.push('<p class="empty">Which X.S pieces are on Amazon is filled in by the morning run. Press Reload after it has run.</p>');
-    else if (!sug.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'Every X.S piece on Amazon has enough stock, or is already on the order list.') + '</p>');
+    // --- stock check ---
+    if (list.length) {
+      var rows = list.map(function (a) { return { a: a, ck: amzCheck(a, c.low) }; });
+      var bad = rows.filter(function (r) { return r.ck[1] <= 2; });
+      var oversell = rows.filter(function (r) { return r.ck[1] === 0; }).length, lowN = rows.filter(function (r) { return /^Low/.test(r.ck[0]); }).length;
+      var shown = (state.amzF === 'all' ? rows : bad).filter(function (r) { return matchQ(amzName(r.a) + ' ' + r.a.sku + ' ' + r.a.asin); });
+      h.push('<section class="block"><div class="page-head" style="margin-bottom:6px"><div class="grow"><h2>Stock check</h2></div><div class="seg" role="group" aria-label="Show">' + [['attention', 'Needs attention (' + bad.length + ')'], ['all', 'All listings (' + rows.length + ')']].map(function (o) { return '<button type="button" data-amzf="' + o[0] + '" aria-pressed="' + (state.amzF === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>' +
+        '<p style="margin:0 0 14px;color:var(--g3);font-size:13px">' + n(rows.length) + ' listings: ' + n(rows.filter(function (r) { return isXS(r.a); }).length) + ' X.S and ' + n(rows.filter(function (r) { return !isXS(r.a); }).length) + ' core. ' + (oversell ? '<b style="color:var(--white)">' + oversell + ' show more on Amazon than you have in stock</b>, so an Amazon order could not be sent: lower the quantity in Seller Central or restock. ' : 'Amazon never shows more than you have. ') + (lowN ? lowN + ' are low. ' : '') + '</p>');
+      if (!shown.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'Every Amazon listing matches your stock.') + '</p>');
+      else {
+        h.push('<div class="tablewrap"><table class="plain sortable" data-sid="amz-check"><thead><tr><th>Product</th><th>Range</th><th>SKU</th><th>ASIN</th><th class="r">In stock</th><th class="r">On order</th><th class="r">Amazon shows</th><th>Check</th><th class="r">Sold 30 days</th></tr></thead><tbody>');
+        shown.forEach(function (r) {
+          var a = r.a;
+          h.push('<tr><td class="p"><div class="pc">' + thumb({ img: a.img, product: a.product || a.title, variant: a.variant }) + '<div>' + esc(a.product || a.title) + (a.variant ? '<div class="v">' + esc(a.variant) + '</div>' : '') + '</div></div></td>' +
+            '<td>' + (isXS(a) ? 'X.S' : 'Core' + (a.factory ? '<div class="sub">' + esc(a.factory) + '</div>' : '')) + '</td><td class="num">' + esc(a.sku) + '</td><td>' + esc(a.asin) + '</td>' +
+            '<td class="r num">' + (a.stock == null ? '–' : n(a.stock)) + '</td><td class="r num">' + (a.incoming ? n(a.incoming) : '–') + '</td><td class="r num">' + (a.amazonQty == null ? '–' : n(a.amazonQty)) + '</td>' +
+            '<td data-sv="' + r.ck[1] + '"><span class="tag2' + (r.ck[2] ? ' ' + r.ck[2] : '') + '">' + esc(r.ck[0]) + '</span></td><td class="r num">' + (a.sold30 == null ? '–' : n(a.sold30)) + '</td></tr>');
+        });
+        h.push('</tbody></table></div>');
+      }
+      h.push('</section>');
+    }
+
+    // --- restock suggestions ---
+    var sug = amzSuggestions().filter(function (sg) { return matchQ(sg.name + ' ' + sg.sku + ' ' + sg.code); });
+    var on = sug.filter(function (sg) { return !state.xsOff[sg.key] && !(sg.kind === 'core' && !sg.factory); });
+    h.push('<section class="block"><h2>Restock for Amazon</h2><p>Listed on Amazon with ' + c.low + ' or fewer in stock (counting what is already on order), topped up to ' + c.target + ' each. X.S goes on the X.S order list; core pieces go on the next Gai or Sandy PO. Change both numbers in Settings.</p>');
+    if (!list.length && !anyAmazon) h.push('<p class="empty">The Amazon listings are not loaded yet. Upload the All Listings Report below.</p>');
+    else if (!sug.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'Every Amazon listing has enough stock, or its restock is already on a list.') + '</p>');
     else {
-      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="xs-sug"><thead><tr><th class="pk nosort"><input type="checkbox" class="pick" id="xsAll" aria-label="Select all suggestions"' + (on.length === sug.length ? ' checked' : '') + '></th><th>Product</th><th>Factory code</th><th>Stock</th><th class="r">In stock</th><th class="r">On order</th><th class="r">Sold 30 days</th><th class="r">Add (pcs)</th></tr></thead><tbody>');
+      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="xs-sug"><thead><tr><th class="pk nosort"><input type="checkbox" class="pick" id="xsAll" aria-label="Select all suggestions"' + (on.length === sug.length ? ' checked' : '') + '></th><th>Product</th><th>Goes to</th><th>Factory code</th><th class="r">In stock</th><th class="r">On order</th><th class="r">Amazon shows</th><th class="r">Add (pcs)</th></tr></thead><tbody>');
       sug.forEach(function (sg) {
-        var x = sg.x, st = xsState(x, c.low), q = state.xsQty[x.sku] != null ? state.xsQty[x.sku] : sg.need;
-        h.push('<tr><td class="pk"><input type="checkbox" class="pick xspick" data-sku="' + esc(x.sku) + '"' + (state.xsOff[x.sku] ? '' : ' checked') + ' aria-label="Add ' + esc(xsName(x)) + '"></td>' +
-          '<td class="p"><div class="pc">' + thumb({ img: x.img, product: x.product, variant: [x.colour, x.size].filter(Boolean).join(' / ') }) + '<div>' + esc(x.product) + '<div class="v">' + esc([x.colour, x.size].filter(Boolean).join(' / ')) + '</div></div></div></td>' +
-          '<td>' + esc(x.factoryCode) + '</td><td data-sv="' + st[1] + '"><span class="tag2' + (st[1] === 0 ? ' hot' : '') + '">' + st[0] + '</span></td>' +
-          '<td class="r num">' + n(x.stock) + '</td><td class="r num">' + (x.incoming ? n(x.incoming) : '–') + '</td><td class="r num">' + (x.sold30 == null ? '–' : n(x.sold30)) + '</td>' +
-          '<td class="r"><input class="cellin xssugqty" type="number" min="1" max="9999" step="1" data-sku="' + esc(x.sku) + '" value="' + q + '" aria-label="Pieces to add"></td></tr>');
+        var q = state.xsQty[sg.key] != null ? state.xsQty[sg.key] : sg.need, blocked = sg.kind === 'core' && !sg.factory;
+        h.push('<tr><td class="pk"><input type="checkbox" class="pick xspick" data-sku="' + esc(sg.key) + '"' + (state.xsOff[sg.key] || blocked ? '' : ' checked') + (blocked ? ' disabled title="Set Gai or Sandy for this product on the Forecast page first"' : '') + ' aria-label="Add ' + esc(sg.name) + '"></td>' +
+          '<td class="p"><div class="pc">' + thumb({ img: sg.img, product: sg.product || sg.name, variant: sg.variant }) + '<div>' + esc(sg.product || sg.name) + (sg.variant ? '<div class="v">' + esc(sg.variant) + '</div>' : '') + '</div></div></td>' +
+          '<td>' + (blocked ? '<span class="tag2 hot">No factory set</span>' : esc(sg.dest)) + '</td><td>' + (sg.code ? esc(sg.code) : '<span class="dim">–</span>') + '</td>' +
+          '<td class="r num">' + n(sg.stock) + '</td><td class="r num">' + (sg.incoming ? n(sg.incoming) : '–') + '</td><td class="r num">' + (sg.aq == null ? '–' : n(sg.aq)) + '</td>' +
+          '<td class="r"><input class="cellin xssugqty" type="number" min="1" max="9999" step="1" data-sku="' + esc(sg.key) + '" value="' + q + '" aria-label="Pieces to add"></td></tr>');
       });
-      var pcs = on.reduce(function (t, sg) { return t + (state.xsQty[sg.x.sku] != null ? state.xsQty[sg.x.sku] : sg.need); }, 0);
-      h.push('</tbody></table></div><p style="margin-top:14px"><button type="button" class="btn primary" id="addXs"' + (on.length ? '' : ' disabled') + '>Add ' + on.length + ' product' + (on.length === 1 ? '' : 's') + ' (' + n(pcs) + ' pcs) to the X.S order list</button></p>');
+      var pcs = on.reduce(function (t, sg) { return t + Number(state.xsQty[sg.key] != null ? state.xsQty[sg.key] : sg.need); }, 0);
+      h.push('</tbody></table></div><p style="margin-top:14px"><button type="button" class="btn primary" id="addXs"' + (on.length ? '' : ' disabled') + '>Add ' + on.length + ' product' + (on.length === 1 ? '' : 's') + ' (' + n(pcs) + ' pcs)</button></p>');
     }
     h.push('</section>');
 
-    h.push('<section class="block"><div class="page-head" style="margin-bottom:10px"><div class="grow"><h2>All X.S pieces</h2></div>' +
+    // --- X.S order list ---
+    var xs = all.filter(function (x) { return (state.xsF === 'all' || !anyAmazon || x.onAmazon) && matchQ(xsName(x) + ' ' + x.sku + ' ' + x.factoryCode); });
+    h.push('<section class="block"><div class="page-head" style="margin-bottom:10px"><div class="grow"><h2>X.S order list</h2></div>' + csvBtn('xs') +
       (anyAmazon ? '<div class="seg" role="group" aria-label="Show">' + [['amazon', 'On Amazon'], ['all', 'All X.S']].map(function (o) { return '<button type="button" data-xsf="' + o[0] + '" aria-pressed="' + (state.xsF === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' : '') + '</div>');
     if (!xs.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'No X.S products yet.') + '</p>');
     else {
@@ -1279,14 +1353,38 @@
       h.push('</tbody></table></div><p class="count-line">' + n(xs.length) + ' piece' + (xs.length === 1 ? '' : 's') + '</p>');
     }
     h.push('</section>');
+
+    // --- refresh Amazon quantities ---
+    h.push('<section class="block"><h2>Update the Amazon quantities</h2><p>In Seller Central open Inventory, then Inventory reports, request the <b>All Listings Report</b> and download it. Choose the file here and the stock check updates straight away.' + (checked ? ' Last update: ' + esc(checked) + '.' : '') + '</p>' +
+      '<label class="btn" style="width:auto;display:inline-flex">Choose All Listings Report<input type="file" id="amzFile" accept=".txt,.tsv,.csv,text/plain,text/csv" class="sr"></label></section>');
     el.innerHTML = h.join('');
     sortTables(el);
   }
 
+  // Reads Seller Central's All Listings Report (tab-separated .txt; a CSV export also works).
+  function parseListings(text) {
+    var lines = text.replace(/\r/g, '').split('\n').filter(function (l) { return l.trim(); });
+    if (lines.length < 2) return [];
+    var sep = lines[0].indexOf('\t') > -1 ? '\t' : ',';
+    var split = function (l) {
+      if (sep === '\t') return l.split('\t');
+      var out = [], cur = '', qd = false;
+      for (var i = 0; i < l.length; i++) { var ch = l[i]; if (qd) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') qd = false; else cur += ch; } else if (ch === '"') qd = true; else if (ch === ',') { out.push(cur); cur = ''; } else cur += ch; }
+      out.push(cur); return out;
+    };
+    var head = split(lines[0]).map(function (h) { return h.trim().toLowerCase().replace(/^﻿/, ''); });
+    var col = function (names) { for (var i = 0; i < names.length; i++) { var k = head.indexOf(names[i]); if (k > -1) return k; } return -1; };
+    var cSku = col(['seller-sku', 'sku', 'seller sku']), cAsin = col(['asin1', 'asin']), cQty = col(['quantity', 'quantity available', 'available']), cPrice = col(['price']), cStatus = col(['status', 'listing status']), cTitle = col(['item-name', 'product name', 'title']), cChan = col(['fulfillment-channel', 'fulfilment channel']);
+    if (cSku < 0 || cQty < 0) return null;
+    return lines.slice(1).map(split).map(function (r) {
+      return { sku: (r[cSku] || '').trim(), asin: cAsin > -1 ? (r[cAsin] || '').trim() : '', qty: Number((r[cQty] || '').trim() || 0), price: cPrice > -1 ? (r[cPrice] || '').trim() : '', status: cStatus > -1 ? (r[cStatus] || '').trim() : '', title: cTitle > -1 ? (r[cTitle] || '').trim() : '', chan: cChan > -1 ? (r[cChan] || '').trim() : '' };
+    }).filter(function (r) { return r.sku && !/-parent$/i.test(r.sku) && !/^AMAZON/i.test(r.chan); });
+  }
+
   // ---------- Settings ----------
-  var SET_NEW = { xs_low: { label: 'X.S Amazon: low when stock is at most', help: 'An X.S piece listed on Amazon is suggested for restock when its stock (plus what is on order) is this or less. Amazon rejects 0.', value: '2' }, xs_target: { label: 'X.S Amazon: top up to (pcs)', help: 'Suggested X.S orders bring each piece listed on Amazon back up to this many in stock.', value: '4' } };
+  var SET_NEW = { xs_low: { label: 'Amazon: low when stock is at most', help: 'A piece listed on Amazon is suggested for restock when its stock (plus what is on order) is this or less.', value: '2' }, xs_target: { label: 'Amazon: top up to (pcs)', help: 'Suggested restock brings each piece listed on Amazon back up to this many in stock.', value: '4' } };
   var SET_OK = { xs_low: 1, xs_target: 1, w7: 1, w15: 1, w30: 1, w60: 1, safety: 1, cover: 1, warn: 1, make_default: 1, delivery_default: 1, rising: 1, slowing: 1, gai_days: 1, sandy_days: 1, email_to: 1, email_cc: 1 };
-  var SET_GROUPS = [['Lead times', ['gai_days', 'sandy_days', 'make_default', 'delivery_default']], ['How much to order', ['safety', 'cover', 'warn']], ['Forecast weights (must add up to 1)', ['w7', 'w15', 'w30', 'w60']], ['X.S Amazon', ['xs_low', 'xs_target']], ['Trend', ['rising', 'slowing']], ['Emails', ['email_to', 'email_cc']]];
+  var SET_GROUPS = [['Lead times', ['gai_days', 'sandy_days', 'make_default', 'delivery_default']], ['How much to order', ['safety', 'cover', 'warn']], ['Forecast weights (must add up to 1)', ['w7', 'w15', 'w30', 'w60']], ['Amazon', ['xs_low', 'xs_target']], ['Trend', ['rising', 'slowing']], ['Emails', ['email_to', 'email_cc']]];
   function renderSettings() {
     var el = $('page-settings'), d = D(), by = {};
     Object.keys(SET_NEW).forEach(function (k) { by[k] = { key: k, label: SET_NEW[k].label, help: SET_NEW[k].help, value: SET_NEW[k].value }; });
@@ -1341,12 +1439,21 @@
     if (t.id === 'makePo') { makePO(state.poF); return; }
     if (t.id === 'makeXs') { makePO('XS'); return; }
     if ((b = t.closest('[data-xsf]'))) { state.xsF = b.getAttribute('data-xsf'); renderXS(); return; }
+    if ((b = t.closest('[data-amzf]'))) { state.amzF = b.getAttribute('data-amzf'); renderXS(); return; }
     if (t.id === 'addXs') {
-      var items = xsSuggestions().filter(function (sg) { return !state.xsOff[sg.x.sku]; }).map(function (sg) { return { sku: sg.x.sku, qty: Number(state.xsQty[sg.x.sku] != null ? state.xsQty[sg.x.sku] : sg.need) }; }).filter(function (i) { return i.qty > 0; });
-      if (!items.length) return;
+      var chosen = amzSuggestions().filter(function (sg) { return !state.xsOff[sg.key] && !(sg.kind === 'core' && !sg.factory); })
+        .map(function (sg) { return Object.assign({}, sg, { qty: Number(state.xsQty[sg.key] != null ? state.xsQty[sg.key] : sg.need) }); }).filter(function (sg) { return sg.qty > 0; });
+      if (!chosen.length) return;
       t.disabled = true;
-      save({ action: 'xsQtyMany', items: items }, function (r) { return r.updated + ' X.S product' + (r.updated === 1 ? '' : 's') + ' added to the order list.'; })
-        .then(function () { state.xsQty = {}; state.xsOff = {}; }).catch(function () { t.disabled = false; });
+      var jobs = [], done = [];
+      var xsItems = chosen.filter(function (sg) { return sg.kind === 'xs'; }).map(function (sg) { return { sku: sg.sku, qty: sg.qty }; });
+      if (xsItems.length) jobs.push(post('/api/update', { action: 'xsQtyMany', items: xsItems }).then(function (r) { if (!r.ok) throw new Error((r.b && r.b.error) || 'Not saved.'); done.push(r.b.updated + ' X.S on the X.S order list'); }));
+      ['Gai', 'Sandy'].forEach(function (f) {
+        var items = chosen.filter(function (sg) { return sg.kind === 'core' && sg.factory === f; }).map(function (sg) { return { product: sg.name, size: sg.variant || '', factoryCode: sg.code || '', colour: '', qty: sg.qty, photo: sg.img }; });
+        if (items.length) jobs.push(post('/api/update', { action: 'addRestock', factory: f, items: items }).then(function (r) { if (!r.ok) throw new Error((r.b && r.b.error) || 'Not saved.'); done.push(r.b.added + ' on the next ' + f + ' PO'); }));
+      });
+      Promise.all(jobs).then(function () { state.xsQty = {}; state.xsOff = {}; showToast('Added: ' + done.join(', ') + '.'); quietRefresh(); })
+        .catch(function (e) { showToast(e.message + (done.length ? ' (' + done.join(', ') + ' were saved)' : ''), null, true); quietRefresh(); t.disabled = false; });
       return;
     }
     if (t.id === 'addSug') {
@@ -1423,12 +1530,22 @@
   });
   $('content').addEventListener('click', function (e) {
     var th = e.target.closest('table.sortable th[data-ci]'); if (th && !e.target.closest('input')) { clickSort(th); return; }
-    var c = e.target.closest('[data-csv]'); if (c) { var sid = c.getAttribute('data-csv'); tableCsv(document.querySelector('table[data-sid="' + sid + '"]'), { 'po-wait': 'next-' + state.poF.toLowerCase() + '-po', orders: 'customer-orders', pos: 'purchase-orders', xs: 'xs-amazon' }[sid] || sid); }
+    var c = e.target.closest('[data-csv]'); if (c) { var sid = c.getAttribute('data-csv'); tableCsv(document.querySelector('table[data-sid="' + sid + '"]'), { 'po-wait': 'next-' + state.poF.toLowerCase() + '-po', orders: 'customer-orders', pos: 'purchase-orders', xs: 'xs-order-list', 'amz-check': 'amazon-stock-check' }[sid] || sid); }
   });
   $('content').addEventListener('keydown', function (e) { var th = e.target.closest('table.sortable th[data-ci]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); clickSort(th); } });
   $('content').addEventListener('change', function (e) {
     var t = e.target;
-    if (t.id === 'xsAll') { xsSuggestions().forEach(function (sg) { if (t.checked) delete state.xsOff[sg.x.sku]; else state.xsOff[sg.x.sku] = 1; }); renderXS(); return; }
+    if (t.id === 'xsAll') { amzSuggestions().forEach(function (sg) { if (t.checked) delete state.xsOff[sg.key]; else state.xsOff[sg.key] = 1; }); renderXS(); return; }
+    if (t.id === 'amzFile' && t.files && t.files[0]) {
+      var file = t.files[0];
+      file.text().then(function (txt) {
+        var rows = parseListings(txt);
+        if (rows === null) { showToast('That file has no seller-sku and quantity columns. Use the All Listings Report from Seller Central.', null, true); return; }
+        if (!rows.length) { showToast('No listings found in that file.', null, true); return; }
+        return save({ action: 'amazonListings', rows: rows, source: 'All Listings Report' }, function (r) { return r.updated + ' Amazon listings updated.'; });
+      }).catch(function () {}).then(function () { t.value = ''; });
+      return;
+    }
     if (t.classList.contains('xspick')) { var xk = t.getAttribute('data-sku'); if (t.checked) delete state.xsOff[xk]; else state.xsOff[xk] = 1; renderXS(); return; }
     if (t.classList.contains('xssugqty')) { state.xsQty[t.getAttribute('data-sku')] = Math.max(0, Math.round(Number(t.value) || 0)); renderXS(); return; }
     if (t.id === 'sugAll') { ($('page-po')._sug || []).forEach(function (s) { if (t.checked) delete state.sugOff[s.k]; else state.sugOff[s.k] = 1; }); renderPO(); return; }

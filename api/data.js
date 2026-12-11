@@ -92,6 +92,21 @@ async function fromSheet() {
       qty: num(r['Qty to order (Sally)']), last: str(r['Last ordered'])
     };
   });
+  // Amazon listings (written from Seller Central). The tab may not exist yet.
+  let amazon = [];
+  try {
+    const a = await readTabs(['Amazon listings'], 'FORMATTED_VALUE');
+    amazon = toObjects(a['Amazon listings']).filter(r => str(r['SKU'])).map(r => {
+      const sku = str(r['SKU']), f = bySku[sku];
+      return {
+        sku, asin: str(r['ASIN']), title: str(r['Title']), amazonQty: num(r['Amazon qty']), price: num(r['Price']),
+        listing: str(r['Listing status']), checked: str(r['Checked']),
+        product: f ? f.product : '', variant: f ? f.variant : '', factory: f ? f.factory : '', img: f ? f.img : '', url: f ? f.url : '',
+        stock: f ? f.stock : null, incoming: f ? (f.incomingFactory || 0) + (f.incomingManual || 0) : 0, sold30: f ? f.sold30 : null, amazon60: f ? f.amazon60 : null,
+        inShopify: !!f
+      };
+    });
+  } catch (e) { amazon = []; }
   const settings = toObjects(t['Settings']).filter(r => str(r['Key'])).map(r => ({
     key: str(r['Key']), label: str(r['Setting']), value: str(r['Value']), help: str(r['What it does'])
   }));
@@ -99,7 +114,7 @@ async function fromSheet() {
     source: 'sheet',
     updated: fc.length ? str(fc[0]['Updated']) : '',
     sheetUrl: 'https://docs.google.com/spreadsheets/d/' + SHEET_ID,
-    count: rows.length, rows, lines, pos, xs, settings
+    count: rows.length, rows, lines, pos, xs, amazon, settings
   };
 }
 
@@ -109,7 +124,7 @@ async function fromN8n() {
   const r = await fetch(N8N_DATA_URL, { headers: { 'x-dashboard-key': N8N_DATA_KEY }, signal: AbortSignal.timeout(25000) });
   const data = await r.json().catch(() => null);
   if (!r.ok || !data || !Array.isArray(data.rows)) throw new Error('The n8n data feed did not answer properly (' + r.status + ').');
-  return Object.assign({ source: 'n8n', lines: { Gai: [], Sandy: [], Check: [] }, pos: [], xs: [], settings: [] }, data);
+  return Object.assign({ source: 'n8n', lines: { Gai: [], Sandy: [], Check: [] }, pos: [], xs: [], amazon: [], settings: [] }, data);
 }
 
 export default async function handler(req, res) {

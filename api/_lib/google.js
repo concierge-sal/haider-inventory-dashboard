@@ -132,3 +132,16 @@ export async function tabNames() {
   const j = await call('?fields=sheets.properties.title');
   return (j.sheets || []).map(s => s.properties.title);
 }
+
+// Adds a tab if it is not on the sheet yet.
+export async function ensureTab(name) {
+  const names = await tabNames();
+  if (names.includes(name)) return false;
+  await call(':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties: { title: name } } }] }) });
+  return true;
+}
+
+// Empties a whole tab (keeps the tab itself).
+export async function clearTab(name) {
+  return call('/values/' + encodeURIComponent(q(name)) + ':clear', { method: 'POST', body: '{}' });
+}
