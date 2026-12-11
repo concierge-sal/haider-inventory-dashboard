@@ -5,6 +5,7 @@
 //   noRestock  { skus: [..], value: true|false }                      Lead times & incoming > No restock
 //   leadTime   { sku, factory?, makeDays?, deliveryDays?, incomingQty?, incomingEta?, notes? }
 //   line       { tab, lineId, status?, notes?, qty? }                   one line on Gai / Sandy / Check orders
+//   lines      { items: [{ tab, lineId }], status }                     same status for several lines
 //   moveLine   { lineId, to: 'Gai'|'Sandy', factoryCode? }              a Check orders line goes to a factory tab
 //   addRestock { factory: 'Gai'|'Sandy', items: [{ product, size, factoryCode, colour, qty, photo }] }
 //   xsQty      { sku, qty }                                              XS Amazon > Qty to order (Sally)
@@ -100,6 +101,23 @@ async function line(b) {
   if (!set.length) bad('Nothing to change.');
   await writeCells(set.map(([c, v]) => ({ range: cell(name, t, c, row._row), values: [[v]] })));
   return { updated: set.length };
+}
+
+// Several lines at once (Customer orders page): same status for all of them.
+async function lines(b) {
+  const status = str(b.status);
+  if (!STATUSES.includes(status)) bad('Unknown status.');
+  const items = (Array.isArray(b.items) ? b.items : []).map(i => ({ tab: str(i && i.tab), id: str(i && i.lineId) })).filter(i => i.id);
+  if (!items.length || items.length > 500) bad('Choose between 1 and 500 lines.');
+  if (items.some(i => !['Gai orders', 'Sandy orders'].includes(i.tab))) bad('Only Gai and Sandy lines can change status here.');
+  const data = [];
+  for (const name of [...new Set(items.map(i => i.tab))]) {
+    const t = await tab(name);
+    const want = new Set(items.filter(i => i.tab === name).map(i => i.id));
+    t.rows.filter(r => want.has(str(r['Line ID']))).forEach(r => data.push({ range: cell(name, t, 'Status', r._row), values: [[status]] }));
+  }
+  await writeCells(data);
+  return { updated: data.length };
 }
 
 async function moveLine(b) {
@@ -206,7 +224,7 @@ async function markSent(b) {
   return { po, lines };
 }
 
-const ACTIONS = { noRestock, leadTime, line, moveLine, addRestock, xsQty, setting, markSent };
+const ACTIONS = { noRestock, leadTime, line, lines, moveLine, addRestock, xsQty, setting, markSent };
 
 export default async function handler(req, res) {
   const send = sender(res);

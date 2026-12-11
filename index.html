@@ -300,6 +300,17 @@
   .setgrid .val .cellin { width: 120px; }
   .setgrid .val .cellin.wide { width: 100%; }
   .setgrid .head { color: var(--g2); font-size: 13px; padding-top: 22px; }
+  table.sortable th[data-ci] { cursor: pointer; }
+  table.sortable th.nosort { cursor: default; }
+  th .s.off { color: var(--g4); }
+  th:hover .s.off { color: var(--g3); }
+  .count-line { color: var(--g3); font-size: 13px; margin: 10px 0 0; }
+  .kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid var(--g4); border-radius: 4px; font-size: 11px; color: var(--g3); text-align: center; }
+  .page-head .tools { padding: 0; }
+  @media (min-width: 1100px) {
+    .tablewrap { overflow: visible; }
+    thead th { position: sticky; top: 56px; z-index: 5; background: rgba(10,10,10,.92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  }
   .ltwrap { margin-top: 26px; max-width: 760px; }
   .ltwrap h3 { margin: 0 0 10px; font-size: 13px; font-weight: 500; color: var(--g2); }
   .ltform { display: grid; grid-template-columns: repeat(3, minmax(120px, 1fr)); gap: 12px 14px; margin-top: 4px; }
@@ -376,7 +387,7 @@
       <span class="brand"><img class="mark" src="/assets/logomark-white.png" alt=""><img class="word" src="/assets/wordmark-white.png" alt="SALLY SKOUFIS"></span>
       <span class="sep" aria-hidden="true"></span>
       <nav class="pages" id="pages" aria-label="Pages"></nav>
-      <input class="search" id="search" type="search" placeholder="Search product, colour, SKU or order" aria-label="Search">
+      <input class="search" id="search" type="search" placeholder="Search product, colour, SKU or order" aria-label="Search (press / to jump here)" title="Press / to search, Esc to clear">
       <button class="btn" id="reload" type="button">Reload</button>
       <button class="btn" id="signout" type="button">Sign out</button>
     </div>
@@ -558,6 +569,7 @@
         if (!res.ok) { $('state').textContent = (res.b && res.b.error) || 'The forecast could not be loaded. Press Reload to try again.'; return; }
         state.data = res.b; state.rows = applyOverrides(res.b.rows || []);
         render();
+        if (!state.routed) { state.routed = true; var hp = (location.hash || '').slice(1); if (hp && hp !== state.page) showPage(hp, true); }
       })
       .catch(function () { done(); showApp(); $('state').textContent = 'No connection to the dashboard. Check the internet connection, then press Reload.'; });
   }
@@ -679,11 +691,11 @@
 
   function renderTable() {
     $('thead').innerHTML = COLS.map(function (c) {
-      var mark = state.sort === c.k ? '<span class="s" aria-hidden="true">' + (state.dir > 0 ? '↑' : '↓') + '</span>' : '';
+      var mark = state.sort === c.k ? '<span class="s" aria-hidden="true">' + (state.dir > 0 ? '↑' : '↓') + '</span>' : '<span class="s off" aria-hidden="true">↕</span>';
       var aria = state.sort === c.k ? (state.dir > 0 ? 'ascending' : 'descending') : 'none';
       if (c.k === 'pick') return '<th scope="col" class="pk"><input type="checkbox" class="pick" id="pickAll" aria-label="Select all products in this list"></th>';
       if (c.nosort) return '<th scope="col"><span class="sr">Actions</span></th>';
-      return '<th scope="col" class="' + (c.r ? 'r' : '') + '" data-k="' + c.k + '" aria-sort="' + aria + '">' + c.label + mark + '</th>';
+      return '<th scope="col" tabindex="0" class="' + (c.r ? 'r' : '') + '" data-k="' + c.k + '" aria-sort="' + aria + '">' + c.label + mark + '</th>';
     }).join('');
     var rows = visible();
     if (!rows.length) {
@@ -799,17 +811,17 @@
     toast.innerHTML = '<span></span>' + (undo ? '<button type="button">Undo</button>' : '');
     toast.firstChild.textContent = msg;
     if (undo) toast.querySelector('button').onclick = function () { hideToast(); undo(); };
-    requestAnimationFrame(function () { toast.classList.add('on'); bulk.classList.remove('on'); });
+    requestAnimationFrame(function () { toast.classList.add('on'); bulk.classList.remove('on'); if (typeof lbulk !== 'undefined') lbulk.classList.remove('on'); });
     toastTimer = setTimeout(hideToast, undo ? 8000 : 5000);
   }
-  function hideToast() { toast.classList.remove('on'); setTimeout(syncBulk, 250); }
+  function hideToast() { toast.classList.remove('on'); setTimeout(function () { if (state.page === 'orders') syncLbulk(); else syncBulk(); }, 250); }
   function selected() { return state.rows.filter(function (r) { return r.sku && state.sel[r.sku]; }); }
   function syncBulk() {
     var sel = selected(), flagged = sel.filter(function (r) { return r.status === 'NO RESTOCK'; }).length;
     bulk.querySelector('.count').textContent = sel.length + (sel.length === 1 ? ' product selected' : ' products selected');
     bulk.querySelector('[data-bulk="1"]').classList.toggle('hidden', flagged === sel.length);
     bulk.querySelector('[data-bulk="0"]').classList.toggle('hidden', flagged === 0);
-    if (!toast.classList.contains('on')) bulk.classList.toggle('on', sel.length > 0);
+    if (!toast.classList.contains('on')) bulk.classList.toggle('on', sel.length > 0 && state.page === 'forecast');
   }
   function syncPickAll(rows) {
     var all = $('pickAll'); if (!all) return;
@@ -908,19 +920,98 @@
   function today() { var d = new Date(Date.now() + 8 * 3600e3); return d.toISOString().slice(0, 10); }
   function lineThumb(l) { return thumb({ img: l.photo, product: l.product, variant: l.size }); }
 
+
+  // ---------- sorting, CSV and small helpers for every table on the extra pages ----------
+  // A table with class "sortable" and data-sid sorts when a header is clicked; the choice is kept
+  // while you move around the dashboard. A cell's data-sv (if set) is used instead of its text.
+  state.tsort = {};
+  function cellVal(td) {
+    if (!td) return '';
+    if (td.hasAttribute('data-sv')) return td.getAttribute('data-sv');
+    var f = td.querySelector('select, input:not([type=checkbox])');
+    return (f ? f.value : td.textContent).trim();
+  }
+  function cmpVals(a, b, dir) {
+    var ea = a === '' || a === '–', eb = b === '' || b === '–';
+    if (ea || eb) return ea === eb ? 0 : (ea ? 1 : -1); // empty cells always last
+    var x = a.replace(/[,\s]/g, ''), y = b.replace(/[,\s]/g, '');
+    var nx = !isNaN(x) && x !== '', ny = !isNaN(y) && y !== '';
+    if (nx && ny) return (Number(x) - Number(y)) * dir;
+    if (nx !== ny) return nx ? -1 : 1;
+    return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }) * dir;
+  }
+  function sortTables(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('table.sortable'), function (t) {
+      var sid = t.getAttribute('data-sid'), st = state.tsort[sid];
+      Array.prototype.forEach.call(t.querySelectorAll('thead th'), function (th, i) {
+        if (th.classList.contains('nosort') || !th.textContent.trim()) { th.classList.add('nosort'); return; }
+        th.setAttribute('data-ci', i); th.setAttribute('tabindex', '0');
+        var on = st && st.i === i;
+        th.setAttribute('aria-sort', on ? (st.dir > 0 ? 'ascending' : 'descending') : 'none');
+        th.insertAdjacentHTML('beforeend', '<span class="s' + (on ? '' : ' off') + '" aria-hidden="true">' + (on ? (st.dir > 0 ? '↑' : '↓') : '↕') + '</span>');
+      });
+      if (!st) return;
+      var tb = t.tBodies[0], rows = Array.prototype.slice.call(tb.rows);
+      rows.sort(function (a, b) { return cmpVals(cellVal(a.cells[st.i]), cellVal(b.cells[st.i]), st.dir); });
+      rows.forEach(function (r) { tb.appendChild(r); });
+    });
+  }
+  function clickSort(th) {
+    var t = th.closest('table'), sid = t.getAttribute('data-sid'), i = Number(th.getAttribute('data-ci')), st = state.tsort[sid];
+    if (st && st.i === i) st.dir = -st.dir;
+    else {
+      // numbers start biggest first, words and dates A to Z / oldest first
+      var sample = Array.prototype.map.call(t.tBodies[0].rows, function (r) { return cellVal(r.cells[i]).replace(/[,\s]/g, ''); }).filter(function (v) { return v && v !== '–'; });
+      var numeric = sample.length && sample.every(function (v) { return !isNaN(v); });
+      state.tsort[sid] = { i: i, dir: numeric ? -1 : 1 };
+    }
+    renderPage();
+  }
+  function tableCsv(t, name) {
+    if (!t) return;
+    var cols = [];
+    Array.prototype.forEach.call(t.tHead.rows[0].cells, function (th, i) { var h = th.textContent.replace(/[↑↓↕]/g, '').trim(); if (h) cols.push([i, h]); });
+    var q = function (v) { v = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); if (/^\d{9,}$/.test(v)) v = '="' + v + '"'; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lines = [cols.map(function (c) { return q(c[1]); }).join(',')];
+    Array.prototype.forEach.call(t.tBodies[0].rows, function (r) {
+      if (r.cells.length < 2) return;
+      lines.push(cols.map(function (c) {
+        var td = r.cells[c[0]]; if (!td) return '';
+        var f = td.querySelector('select, input:not([type=checkbox])');
+        if (f) return q(f.value);
+        var parts = Array.prototype.map.call(td.querySelectorAll('.v, .sub'), function (x) { return x.textContent.trim(); });
+        var main = td.cloneNode(true); Array.prototype.forEach.call(main.querySelectorAll('.v, .sub, button'), function (x) { x.remove(); });
+        return q([main.textContent.trim()].concat(parts).filter(Boolean).join(' / '));
+      }).join(','));
+    });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.download = name + '-' + today() + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function csvBtn(sid, label) { return '<button type="button" class="btn" data-csv="' + sid + '">' + (label || 'Download CSV') + '</button>'; }
+  // Remember the page and the filters on this device (if the browser allows it).
+  var PREF = 'ss-dash-prefs';
+  function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify({ poF: state.poF, ordF: state.ordF, ordFac: state.ordFac, tsort: state.tsort })); } catch (e) {} }
+  (function () { try { var p = JSON.parse(localStorage.getItem(PREF) || '{}'); ['poF', 'ordF', 'ordFac'].forEach(function (k) { if (p[k] != null) state[k] = p[k]; }); if (p.tsort) state.tsort = p.tsort; } catch (e) {} })();
+
   function renderPages() {
     $('pages').innerHTML = PAGES.map(function (p) {
       var c = p.c && state.data ? p.c() : 0;
       return '<button type="button" class="pg" data-pg="' + p.id + '"' + (state.page === p.id ? ' aria-current="page"' : '') + '>' + p.label + (c ? '<span class="c">' + n(c) + '</span>' : '') + '</button>';
     }).join('');
   }
-  function showPage(id) {
+  function showPage(id, fromHash) {
+    if (!PAGES.some(function (p) { return p.id === id; })) id = 'forecast';
     state.page = id;
+    if (!fromHash) { try { history.replaceState(null, '', id === 'forecast' ? location.pathname : '#' + id); } catch (e) {} }
+    if (id !== 'orders') { state.lsel = {}; syncLbulk(); }
     Array.prototype.forEach.call(document.querySelectorAll('.page'), function (el) { el.classList.toggle('hidden', el.id !== 'page-' + id); });
     renderPages(); renderPage();
     $('search').placeholder = id === 'orders' ? 'Search order, customer or product' : id === 'settings' ? 'Search settings' : 'Search product, colour or SKU';
   }
   function renderPage() {
+    savePrefs();
     if (!state.data) return;
     if (state.page === 'po') renderPO();
     else if (state.page === 'orders') renderOrders();
@@ -1010,12 +1101,12 @@
     if (!sug.length) h.push('<p class="empty">No restock is suggested for ' + f + ' right now.</p>');
     else {
       var on = sug.filter(function (s) { return !state.sugOff[s.k]; });
-      h.push('<div class="tablewrap"><table class="plain"><thead><tr><th class="pk"></th><th>Product</th><th>Status</th><th class="r">In stock</th><th class="r">Incoming</th><th class="r">Sold 30 days</th><th>Factory code</th><th class="r">Add (pcs)</th></tr></thead><tbody>');
+      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="po-sug"><thead><tr><th class="pk nosort"><input type="checkbox" class="pick" id="sugAll" aria-label="Select all suggestions"' + (on.length === sug.length ? ' checked' : '') + '></th><th>Product</th><th>Status</th><th class="r">In stock</th><th class="r">Incoming</th><th class="r">Sold 30 days</th><th class="r">Days left</th><th>Factory code</th><th class="r">Add (pcs)</th></tr></thead><tbody>');
       sug.forEach(function (s) {
         var r = s.r, q = state.sugQty[s.k] != null ? state.sugQty[s.k] : s.need;
         h.push('<tr><td class="pk"><input type="checkbox" class="pick sugpick" data-k="' + esc(s.k) + '"' + (state.sugOff[s.k] ? '' : ' checked') + ' aria-label="Add ' + esc(r.product) + '"></td>' +
           '<td class="p"><div class="pc">' + thumb(r) + '<div>' + esc(r.product) + (r.variant ? '<div class="v">' + esc(r.variant) + '</div>' : '') + (s.added ? '<div class="v">' + s.added + ' already added today</div>' : '') + '</div></div></td>' +
-          '<td>' + statusCell(r) + '</td><td class="r num">' + n(r.stock) + '</td><td class="r num">' + n((r.incomingFactory || 0) + (r.incomingManual || 0)) + '</td><td class="r num">' + n(r.sold30) + '</td>' +
+          '<td data-sv="' + (STATUS[r.status] || { rank: 9 }).rank + '">' + statusCell(r) + '</td><td class="r num">' + n(r.stock) + '</td><td class="r num">' + n((r.incomingFactory || 0) + (r.incomingManual || 0)) + '</td><td class="r num">' + n(r.sold30) + '</td><td class="r num">' + (r.daysLeft == null ? '–' : n(r.daysLeft)) + '</td>' +
           '<td>' + (s.code ? esc(s.code) : '<input class="cellin wide sugcode" data-k="' + esc(s.k) + '" placeholder="Type code" value="' + esc(state.sugQty['code|' + s.k] || '') + '" aria-label="Factory code">') + '</td>' +
           '<td class="r"><input class="cellin sugqty" type="number" min="1" max="999" step="1" data-k="' + esc(s.k) + '" value="' + q + '" aria-label="Pieces to add"></td></tr>');
       });
@@ -1023,23 +1114,24 @@
     }
     h.push('</section>');
 
-    h.push('<section class="block"><h2>Waiting for the next PO</h2><p>Every line here goes on the next ' + f + ' PO. Restock quantities can be changed or removed. Customer pieces come in from Shopify and ShipStation every morning.</p>');
+    h.push('<section class="block"><div class="page-head" style="margin-bottom:6px"><div class="grow"><h2>Waiting for the next PO</h2></div>' + (wait.length ? csvBtn('po-wait') : '') + '</div><p style="margin:0 0 14px;color:var(--g3);font-size:13px">Every line here goes on the next ' + f + ' PO. Restock quantities can be changed or removed. Customer pieces come in from Shopify and ShipStation every morning.</p>');
     if (!wait.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'Nothing is waiting for a ' + f + ' PO.') + '</p>');
     else {
-      h.push('<div class="tablewrap"><table class="plain"><thead><tr><th>Product</th><th>Factory code</th><th>For</th><th>Needed by</th><th class="r">Qty</th><th></th></tr></thead><tbody>');
+      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="po-wait"><thead><tr><th>Product</th><th>Factory code</th><th>For</th><th>Needed by</th><th class="r">Qty</th><th class="nosort"></th></tr></thead><tbody>');
       wait.forEach(function (l) {
         h.push('<tr><td class="p"><div class="pc">' + lineThumb(l) + '<div>' + esc(l.product) + (l.size && low(l.product).indexOf(low(l.size)) < 0 ? '<div class="v">' + esc(l.size) + '</div>' : '') + '</div></div></td>' +
           '<td>' + (l.factoryCode ? esc(l.factoryCode) : '<span class="tag2 hot">No code</span>') + '</td>' +
-          '<td>' + (l.restock ? '<span class="tag2">Restock</span>' : esc(l.orderNo) + '<div class="sub">' + esc(l.customer) + '</div>') + '</td>' +
+          '<td data-sv="' + esc(l.restock ? 'Restock' : l.orderNo) + '">' + (l.restock ? '<span class="tag2">Restock</span>' : esc(l.orderNo) + '<div class="sub">' + esc(l.customer) + '</div>') + '</td>' +
           '<td>' + esc(l.due) + '</td>' +
           '<td class="r">' + (l.restock ? '<input class="cellin lqty" type="number" min="1" max="999" step="1" value="' + (l.qty || 1) + '" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '" aria-label="Quantity">' : '<span class="num">' + n(l.qty) + '</span>') + '</td>' +
           '<td>' + (l.restock ? '<button type="button" class="mini lcancel" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '">Remove</button>' : '') + '</td></tr>');
       });
-      h.push('</tbody></table></div>');
+      h.push('</tbody></table></div><p class="count-line">' + n(wait.length) + ' line' + (wait.length === 1 ? '' : 's') + ', ' + n(pieces(wait)) + ' pieces</p>');
     }
     h.push('</section>');
     el.innerHTML = h.join('');
     el._sug = sug;
+    sortTables(el);
   }
   function makePO(what) {
     var test = !!state.test;
@@ -1068,30 +1160,34 @@
       return matchQ(l.orderNo + ' ' + l.customer + ' ' + l.product + ' ' + l.size + ' ' + l.factoryCode + ' ' + l.po);
     });
     lines.sort(function (a, b) { return (b.orderDate || '').localeCompare(a.orderDate || '') || a.orderNo.localeCompare(b.orderNo); });
-    var shown = lines.slice(0, 400);
+    var shown = lines.slice(0, 1500);
     var h = [];
-    h.push('<div class="page-head"><div class="grow"><h1>Customer orders</h1><p>Every piece being made for a customer or for stock, from the Gai, Sandy and Check orders. New orders and status changes come in every morning; change a status or note here and it is saved straight away.</p></div></div>');
+    h.push('<div class="page-head"><div class="grow"><h1>Customer orders</h1><p>Every piece being made for a customer or for stock, from the Gai, Sandy and Check orders. New orders and status changes come in every morning; change a status or note here and it is saved straight away. Tick several lines to change their status together.</p></div>' + (lines.length ? csvBtn('orders') : '') + '</div>');
     h.push(sheetOnly());
     h.push('<div class="controls" style="margin-bottom:8px"><div class="tools" style="padding-bottom:8px;flex-wrap:wrap">' +
       '<div class="seg" role="group" aria-label="Show">' + [['open', 'Open'], ['check', 'Needs checking'], ['arrived', 'Arrived'], ['all', 'All']].map(function (x) { return '<button type="button" data-ordf="' + x[0] + '" aria-pressed="' + (F === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<div class="seg" role="group" aria-label="Factory">' + [['', 'All'], ['Gai', 'Gai'], ['Sandy', 'Sandy'], ['Check', 'Check']].map(function (x) { return '<button type="button" data-ordfac="' + x[0] + '" aria-pressed="' + (fac === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '</div></div>');
     if (!lines.length) { h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : F === 'check' ? 'Nothing needs checking.' : 'No lines here.') + '</p>'); el.innerHTML = h.join(''); return; }
-    h.push('<div class="tablewrap"><table class="plain"><thead><tr><th>Order</th><th>Product</th><th>Factory</th><th class="r">Qty</th><th>Due</th><th>Status</th><th>PO</th><th>Notes</th></tr></thead><tbody>');
+    var canPick = shown.filter(function (l) { return l.tab !== 'Check orders'; });
+    var allOn = canPick.length && canPick.every(function (l) { return state.lsel[l.lineId]; });
+    h.push('<div class="tablewrap"><table class="plain sortable" data-sid="orders"><thead><tr><th class="pk nosort"><input type="checkbox" class="pick" id="ordAll" aria-label="Select all lines shown"' + (allOn ? ' checked' : '') + '></th><th>Order</th><th>Ordered</th><th>Customer</th><th>Product</th><th>Factory</th><th class="r">Qty</th><th>Due</th><th>Status</th><th>PO</th><th>Notes</th></tr></thead><tbody>');
     shown.forEach(function (l) {
       var fname = l.tab.replace(' orders', '');
       var opts = LINE_STATUSES.indexOf(l.status) < 0 ? [l.status].concat(LINE_STATUSES) : LINE_STATUSES;
       var status = l.tab === 'Check orders'
         ? (/^moved/i.test(l.status) ? '<span class="tag2 done">' + esc(l.status) + '</span>' : '<span class="tag2 hot">' + esc(l.status || 'Check') + '</span><div style="margin-top:6px;display:flex;gap:6px"><button type="button" class="mini lmove" data-to="Gai" data-id="' + esc(l.lineId) + '">To Gai</button><button type="button" class="mini lmove" data-to="Sandy" data-id="' + esc(l.lineId) + '">To Sandy</button></div>')
         : '<select class="cellsel lstatus" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '" aria-label="Status">' + opts.map(function (o) { return '<option' + (o === l.status ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
-      h.push('<tr><td>' + (l.restock ? '<span class="tag2">Restock</span>' : esc(l.orderNo) + '<div class="sub">' + esc(l.customer) + '</div>') + '<div class="sub">' + esc(l.orderDate) + '</div></td>' +
+      var pick = l.tab === 'Check orders' ? '' : '<input type="checkbox" class="pick lpick" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '"' + (state.lsel[l.lineId] ? ' checked' : '') + ' aria-label="Select ' + esc(l.orderNo + ' ' + l.product) + '">';
+      h.push('<tr' + (state.lsel[l.lineId] ? ' class="sel"' : '') + '><td class="pk">' + pick + '</td><td data-sv="' + esc(l.restock ? 'Restock' : l.orderNo) + '">' + (l.restock ? '<span class="tag2">Restock</span>' : esc(l.orderNo)) + '</td><td>' + esc(l.orderDate) + '</td><td class="wrap">' + (l.restock ? '<span class="dim">–</span>' : esc(l.customer)) + '</td>' +
         '<td class="p"><div class="pc">' + lineThumb(l) + '<div>' + esc(l.product) + (l.size && low(l.product).indexOf(low(l.size)) < 0 ? '<div class="v">' + esc(l.size) + '</div>' : '') + (l.factoryCode ? '<div class="v">' + esc(l.factoryCode) + '</div>' : '') + '</div></div></td>' +
-        '<td>' + esc(fname) + '</td><td class="r num">' + n(l.qty) + '</td><td>' + esc(l.due) + '</td><td>' + status + '</td><td>' + (l.po ? esc(l.po) : '<span class="dim">–</span>') + '</td>' +
+        '<td>' + esc(fname) + '</td><td class="r num">' + n(l.qty) + '</td><td>' + esc(l.due) + '</td><td data-sv="' + esc(l.status) + '">' + status + '</td><td>' + (l.po ? esc(l.po) : '<span class="dim">–</span>') + '</td>' +
         '<td class="wrap"><input class="cellin wide lnote" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '" value="' + esc(l.notes) + '" aria-label="Notes"></td></tr>');
     });
     h.push('</tbody></table></div>');
-    if (lines.length > shown.length) h.push('<p class="foot">Showing the newest 400 of ' + n(lines.length) + '. Search to find older lines.</p>');
+    h.push('<p class="count-line">' + (lines.length > shown.length ? 'Showing the newest ' + n(shown.length) + ' of ' + n(lines.length) + ' lines. Search to find older ones.' : n(lines.length) + ' line' + (lines.length === 1 ? '' : 's') + ', ' + n(pieces(lines)) + ' pieces') + '</p>');
     el.innerHTML = h.join('');
+    sortTables(el); syncLbulk();
   }
 
   // ---------- POs ----------
@@ -1100,38 +1196,40 @@
     var byPo = {};
     allLines().forEach(function (l) { if (l.po) { var b = byPo[l.po] || (byPo[l.po] = { pcs: 0, open: 0 }); b.pcs += l.qty || 0; if (low(l.status) === 'to order') b.open++; } });
     var pos = (d.pos || []).filter(function (p) { return matchQ(p.po + ' ' + p.factory + ' ' + p.note); }).slice().reverse();
-    var h = ['<div class="page-head"><div class="grow"><h1>POs</h1><p>Every PO made, newest first. After you send a PO to the factory on WhatsApp, press Mark as sent: its lines then show as Ordered and count as on the way.</p></div></div>', sheetOnly()];
+    var h = ['<div class="page-head"><div class="grow"><h1>POs</h1><p>Every PO made, newest first. After you send a PO to the factory on WhatsApp, press Mark as sent: its lines then show as Ordered and count as on the way.</p></div>' + csvBtn('pos') + '</div>', sheetOnly()];
     if (!pos.length) h.push('<p class="empty">No POs yet.</p>');
     else {
-      h.push('<div class="tablewrap"><table class="plain"><thead><tr><th>PO</th><th>Factory</th><th>Made on</th><th class="r">Lines</th><th class="r">Pieces</th><th>Excel</th><th>Sent to factory</th></tr></thead><tbody>');
+      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="pos"><thead><tr><th>PO</th><th>Factory</th><th>Made on</th><th class="r">Lines</th><th class="r">Pieces</th><th class="nosort">Excel</th><th>Sent to factory</th></tr></thead><tbody>');
       pos.forEach(function (p) {
         var b = byPo[p.po] || { pcs: 0, open: 0 };
         var sent = p.sent ? '<span class="tag2 done">' + esc(/^yes/i.test(p.sent) ? 'Sent' + p.sent.replace(/^yes/i, '') : p.sent) + '</span>' + (b.open ? '<div class="sub">' + b.open + ' line' + (b.open === 1 ? '' : 's') + ' still To order</div>' : '')
           : (p.file ? '<button type="button" class="mini solid psent" data-po="' + esc(p.po) + '">Mark as sent</button>' : '<span class="dim">–</span>');
         h.push('<tr><td>' + esc(p.po) + '</td><td>' + esc(p.factory) + '</td><td>' + esc(p.made) + '</td><td class="r num">' + n(p.lines) + '</td><td class="r num">' + (b.pcs ? n(b.pcs) : '<span class="dim">–</span>') + '</td>' +
-          '<td>' + (p.file ? '<a class="view" href="' + esc(p.file) + '" target="_blank" rel="noopener"><span>Open Excel</span>' + ARROW + '</a>' : '<span class="sub">' + esc(p.note) + '</span>') + '</td><td>' + sent + '</td></tr>');
+          '<td>' + (p.file ? '<a class="view" href="' + esc(p.file) + '" target="_blank" rel="noopener"><span>Open Excel</span>' + ARROW + '</a>' : '<span class="sub">' + esc(p.note) + '</span>') + '</td><td data-sv="' + esc(p.sent ? p.sent : (p.file ? '' : '–')) + '">' + sent + '</td></tr>');
       });
-      h.push('</tbody></table></div>');
+      h.push('</tbody></table></div><p class="count-line">' + n(pos.length) + ' PO' + (pos.length === 1 ? '' : 's') + '</p>');
     }
     el.innerHTML = h.join('');
+    sortTables(el);
   }
 
   // ---------- X.S Amazon ----------
   function renderXS() {
     var el = $('page-xs'), xs = (D().xs || []).filter(function (x) { return matchQ(x.product + ' ' + x.colour + ' ' + x.size + ' ' + x.sku + ' ' + x.factoryCode); });
     var tot = (D().xs || []).filter(function (x) { return x.qty > 0; });
-    var h = ['<div class="page-head"><div class="grow"><h1>X.S Amazon</h1><p>Type how many of each X.S piece to order. Make X.S PO puts every quantity on one Excel and empties the boxes; the PO number is written under Last ordered.</p></div></div>', sheetOnly()];
+    var h = ['<div class="page-head"><div class="grow"><h1>X.S Amazon</h1><p>Type how many of each X.S piece to order. Make X.S PO puts every quantity on one Excel and empties the boxes; the PO number is written under Last ordered.</p></div>' + csvBtn('xs') + '</div>', sheetOnly()];
     h.push('<div class="total"><span class="big num">' + n(pieces(tot)) + '</span><span class="lab">pieces on the next X.S PO</span><span class="split">' + n(tot.length) + ' products</span><span class="act"><label class="chk"><input type="checkbox" id="poTest"' + (state.test ? ' checked' : '') + '> Test run: email to concierge@ only, nothing saved</label><button type="button" class="btn primary" id="makeXs"' + (tot.length ? '' : ' disabled') + '>Make X.S PO</button></span></div>');
     if (!xs.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'No X.S products yet.') + '</p>');
     else {
-      h.push('<div class="tablewrap"><table class="plain"><thead><tr><th>Product</th><th>Factory code</th><th>SKU</th><th>Status</th><th>Last ordered</th><th class="r">Qty to order</th></tr></thead><tbody>');
+      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="xs"><thead><tr><th>Product</th><th>Factory code</th><th>SKU</th><th>Status</th><th>Last ordered</th><th class="r">Qty to order</th></tr></thead><tbody>');
       xs.forEach(function (x) {
         h.push('<tr><td class="p">' + esc(x.product) + '<div class="v">' + esc([x.colour, x.size].filter(Boolean).join(', ')) + '</div></td><td>' + esc(x.factoryCode) + '</td><td class="num">' + esc(x.sku) + '</td><td class="wrap">' + esc(x.status) + '</td><td>' + (x.last ? esc(x.last) : '<span class="dim">–</span>') + '</td>' +
           '<td class="r"><input class="cellin xsqty" type="number" min="0" max="9999" step="1" data-sku="' + esc(x.sku) + '" value="' + (x.qty || '') + '" aria-label="Quantity to order"></td></tr>');
       });
-      h.push('</tbody></table></div>');
+      h.push('</tbody></table></div><p class="count-line">' + n(xs.length) + ' product' + (xs.length === 1 ? '' : 's') + '</p>');
     }
     el.innerHTML = h.join('');
+    sortTables(el);
   }
 
   // ---------- Settings ----------
@@ -1235,6 +1333,43 @@
     save(body, 'Saved. The forecast for this product is updated.').catch(function () {});
   });
 
+  // ---------- several order lines at once ----------
+  state.lsel = {};
+  var lbulk = document.createElement('div'); lbulk.className = 'bulk'; lbulk.setAttribute('role', 'region'); lbulk.setAttribute('aria-label', 'Selected order lines');
+  lbulk.innerHTML = '<span class="count" aria-live="polite"></span><select class="cellsel" id="lbStatus" aria-label="New status">' + LINE_STATUSES.map(function (s) { return '<option>' + s + '</option>'; }).join('') + '</select><button type="button" class="btn primary" id="lbApply">Set status</button><button type="button" class="btn" id="lbClear">Clear</button>';
+  document.body.appendChild(lbulk);
+  function syncLbulk() {
+    var c = Object.keys(state.lsel).length;
+    lbulk.querySelector('.count').textContent = c + (c === 1 ? ' line selected' : ' lines selected');
+    if (!toast.classList.contains('on')) lbulk.classList.toggle('on', c > 0 && state.page === 'orders');
+  }
+  $('lbClear').addEventListener('click', function () { state.lsel = {}; renderOrders(); });
+  $('lbApply').addEventListener('click', function () {
+    var items = Object.keys(state.lsel).map(function (id) { return { lineId: id, tab: state.lsel[id] }; });
+    var st = $('lbStatus').value; if (!items.length) return;
+    $('lbApply').disabled = true;
+    save({ action: 'lines', items: items, status: st }, function (b) { return b.updated + ' line' + (b.updated === 1 ? '' : 's') + ' set to ' + st + '.'; })
+      .then(function () { state.lsel = {}; lbulk.classList.remove('on'); }).catch(function () {}).then(function () { $('lbApply').disabled = false; });
+  });
+  $('content').addEventListener('click', function (e) {
+    var th = e.target.closest('table.sortable th[data-ci]'); if (th && !e.target.closest('input')) { clickSort(th); return; }
+    var c = e.target.closest('[data-csv]'); if (c) { var sid = c.getAttribute('data-csv'); tableCsv(document.querySelector('table[data-sid="' + sid + '"]'), { 'po-wait': 'next-' + state.poF.toLowerCase() + '-po', orders: 'customer-orders', pos: 'purchase-orders', xs: 'xs-amazon' }[sid] || sid); }
+  });
+  $('content').addEventListener('keydown', function (e) { var th = e.target.closest('table.sortable th[data-ci]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); clickSort(th); } });
+  $('content').addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.id === 'sugAll') { ($('page-po')._sug || []).forEach(function (s) { if (t.checked) delete state.sugOff[s.k]; else state.sugOff[s.k] = 1; }); renderPO(); return; }
+    if (t.id === 'ordAll') { Array.prototype.forEach.call(document.querySelectorAll('#page-orders .lpick'), function (cb) { var id = cb.getAttribute('data-id'); if (t.checked) state.lsel[id] = cb.getAttribute('data-tab'); else delete state.lsel[id]; }); renderOrders(); return; }
+    if (t.classList.contains('lpick')) { var id = t.getAttribute('data-id'); if (t.checked) state.lsel[id] = t.getAttribute('data-tab'); else delete state.lsel[id]; t.closest('tr').classList.toggle('sel', t.checked); syncLbulk(); }
+  });
+  // Keyboard: "/" jumps to search, Esc clears it.
+  document.addEventListener('keydown', function (e) {
+    var a = document.activeElement, typing = a && /INPUT|SELECT|TEXTAREA/.test(a.tagName);
+    if (e.key === '/' && !typing && !modal.classList.contains('on')) { e.preventDefault(); $('search').focus(); $('search').select(); }
+    else if (e.key === 'Escape' && a === $('search') && $('search').value) { $('search').value = ''; state.q = ''; renderPage(); }
+  });
+  window.addEventListener('hashchange', function () { showPage((location.hash || '').slice(1) || 'forecast', true); });
+
   function toggle(tr) { var id = tr.getAttribute('data-id'); state.open[id] = !state.open[id]; renderTable(); }
 
   $('signinForm').addEventListener('submit', function (e) { e.preventDefault(); if (!$('pw').value) return; setPw($('pw').value, $('remember').checked); load(); });
@@ -1249,6 +1384,7 @@
     Array.prototype.forEach.call($('tabs').querySelectorAll('.tab'), function (t) { t.setAttribute('aria-selected', String(t === b)); });
     inkTo(b); state.sel = {}; state.animRows = true; renderTable();
   });
+  $('thead').addEventListener('keydown', function (e) { var th = e.target.closest('th[data-k]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); th.click(); } });
   $('thead').addEventListener('click', function (e) { var th = e.target.closest('th[data-k]'); if (!th) return; var k = th.getAttribute('data-k'); if (state.sort === k) state.dir = -state.dir; else { state.sort = k; state.dir = (k === 'status' || k === 'orderBy' || k === 'daysLeft' || k === 'product') ? 1 : -1; } renderTable(); });
   $('tbody').addEventListener('click', function (e) { if (e.target.closest('a') || e.target.closest('.pick')) return; var sk = e.target.closest('.skip'); if (sk) { setNoRestock([sk.getAttribute('data-skip')], sk.getAttribute('data-on') === '1'); return; } var th = e.target.closest('.thumb[data-img]'); if (th) { showPeek(th, true); return; } var tr = e.target.closest('tr.row'); if (tr) toggle(tr); });
   $('tbody').addEventListener('keydown', function (e) { if (e.target.closest('a') || e.target.closest('button') || e.target.closest('input')) return; var th = e.target.closest('.thumb[data-img]'); if (th) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPeek(th, true); } return; } var tr = e.target.closest('tr.row'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } });
