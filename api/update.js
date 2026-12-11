@@ -9,6 +9,7 @@
 //   moveLine   { lineId, to: 'Gai'|'Sandy', factoryCode? }              a Check orders line goes to a factory tab
 //   addRestock { factory: 'Gai'|'Sandy', items: [{ product, size, factoryCode, colour, qty, photo }] }
 //   xsQty      { sku, qty }                                              XS Amazon > Qty to order (Sally)
+//   xsQtyMany  { items: [{ sku, qty }] }                                 several X.S quantities at once
 //   setting    { key, value }                                            Settings > Value
 //   markSent   { po }                                                    PO log Sent + its lines To order -> Ordered
 
@@ -24,7 +25,13 @@ const NUM_SETTINGS = {
   safety: [0, 365], cover: [0, 365], warn: [0, 365],
   make_default: [0, 400], delivery_default: [0, 200],
   rising: [1, 10], slowing: [0, 1],
-  gai_days: [1, 400], sandy_days: [1, 400]
+  gai_days: [1, 400], sandy_days: [1, 400],
+  xs_low: [0, 100], xs_target: [1, 500]
+};
+// Settings that may not be on the sheet yet: the first change adds the row.
+const NEW_SETTINGS = {
+  xs_low: ['X.S Amazon: low when stock is at most', 'An X.S piece listed on Amazon is suggested for restock when its stock (plus what is on order) is this or less. Amazon rejects 0.'],
+  xs_target: ['X.S Amazon: top up to (pcs)', 'Suggested X.S orders bring each piece listed on Amazon back up to this many in stock.']
 };
 const EMAIL_SETTINGS = ['email_to', 'email_cc'];
 
@@ -188,6 +195,19 @@ async function xsQty(b) {
   return { updated: 1 };
 }
 
+// Several X.S quantities at once (the "Add to X.S order list" button).
+async function xsQtyMany(b) {
+  const items = (Array.isArray(b.items) ? b.items : []).map(i => ({ sku: str(i && i.sku), qty: Number(i && i.qty) }));
+  if (!items.length || items.length > 300) bad('Choose between 1 and 300 X.S pieces.');
+  if (items.some(i => !i.sku || !Number.isInteger(i.qty) || i.qty < 1 || i.qty > 9999)) bad('Each quantity must be a whole number from 1 to 9999.');
+  const name = 'XS Amazon';
+  const t = await tab(name);
+  const want = new Map(items.map(i => [i.sku, i.qty]));
+  const data = t.rows.filter(r => want.has(str(r['SKU / barcode']))).map(r => ({ range: cell(name, t, 'Qty to order (Sally)', r._row), values: [[want.get(str(r['SKU / barcode']))]] }));
+  await writeCells(data);
+  return { updated: data.length };
+}
+
 async function setting(b) {
   const key = str(b.key);
   let v;
@@ -200,6 +220,7 @@ async function setting(b) {
   const name = 'Settings';
   const t = await tab(name);
   const row = t.rows.find(r => str(r['Key']) === key);
+  if (!row && NEW_SETTINGS[key]) { await appendRows(name, [[NEW_SETTINGS[key][0], v, NEW_SETTINGS[key][1], key]]); return { updated: 1, added: true }; }
   if (!row) bad('That setting is missing on the sheet.');
   await writeCells([{ range: cell(name, t, 'Value', row._row), values: [[v]] }]);
   return { updated: 1 };
@@ -224,7 +245,7 @@ async function markSent(b) {
   return { po, lines };
 }
 
-const ACTIONS = { noRestock, leadTime, line, lines, moveLine, addRestock, xsQty, setting, markSent };
+const ACTIONS = { noRestock, leadTime, line, lines, moveLine, addRestock, xsQty, xsQtyMany, setting, markSent };
 
 export default async function handler(req, res) {
   const send = sender(res);

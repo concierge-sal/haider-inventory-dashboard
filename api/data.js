@@ -78,11 +78,20 @@ async function fromSheet() {
     note: /^https?:/.test(str(r['Excel file'])) ? '' : str(r['Excel file']),
     sent: str(r['Sent'])
   }));
-  const xs = toObjects(t['XS Amazon']).filter(r => str(r['SKU / barcode'])).map(r => ({
-    product: str(r['Product']), colour: str(r['Colour']), size: str(r['Size']), factoryCode: str(r['Factory code']),
-    sku: str(r['SKU / barcode']), stock: num(r['Shopify stock (13 Nov)']), status: str(r['Status']),
-    qty: num(r['Qty to order (Sally)']), last: str(r['Last ordered'])
-  }));
+  // X.S rows, with today's stock from the forecast (the tab's own stock column is a 13 Nov snapshot).
+  const bySku = {};
+  rows.forEach(r => { if (r.sku) bySku[r.sku] = r; });
+  const xs = toObjects(t['XS Amazon']).filter(r => str(r['SKU / barcode'])).map(r => {
+    const sku = str(r['SKU / barcode']), f = bySku[sku];
+    return {
+      product: str(r['Product']), colour: str(r['Colour']), size: str(r['Size']), factoryCode: str(r['Factory code']),
+      sku, stock: f ? f.stock : num(r['Shopify stock (13 Nov)']), live: !!f, status: str(r['Status']),
+      incoming: f ? (f.incomingFactory || 0) + (f.incomingManual || 0) : 0, sold30: f ? f.sold30 : null, amazon60: f ? f.amazon60 : null,
+      img: f ? f.img : '', url: f ? f.url : '',
+      onAmazon: yes(r['On Amazon']), bespoke: /bespoke/i.test(str(r['Status']) + ' ' + str(r['Size'])),
+      qty: num(r['Qty to order (Sally)']), last: str(r['Last ordered'])
+    };
+  });
   const settings = toObjects(t['Settings']).filter(r => str(r['Key'])).map(r => ({
     key: str(r['Key']), label: str(r['Setting']), value: str(r['Value']), help: str(r['What it does'])
   }));
