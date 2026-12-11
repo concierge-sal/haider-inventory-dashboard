@@ -21,7 +21,12 @@ function readKeyFile() {
 function privateKey() {
   let k = readKeyFile().key.replace(/\\n/g, '\n').replace(/\\r/g, '');
   const m = k.match(/-----BEGIN (RSA )?PRIVATE KEY-----([\s\S]*?)-----END (RSA )?PRIVATE KEY-----/);
-  if (!m) return k;
+  if (!m) {
+    // Only the middle of the key was pasted (no BEGIN/END lines): put the lines back around it.
+    const body = k.replace(/^["']|["',]+$/g, '').replace(/[\s]/g, '');
+    if (/^[A-Za-z0-9+/=]{500,}$/.test(body)) return '-----BEGIN PRIVATE KEY-----\n' + body.match(/.{1,64}/g).join('\n') + '\n-----END PRIVATE KEY-----\n';
+    return k;
+  }
   const body = m[2].replace(/[^A-Za-z0-9+/=]/g, '');
   const kind = m[1] ? 'RSA PRIVATE KEY' : 'PRIVATE KEY';
   return '-----BEGIN ' + kind + '-----\n' + body.match(/.{1,64}/g).join('\n') + '\n-----END ' + kind + '-----\n';
