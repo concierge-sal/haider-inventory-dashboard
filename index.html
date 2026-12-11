@@ -307,10 +307,28 @@
   .count-line { color: var(--g3); font-size: 13px; margin: 10px 0 0; }
   .kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid var(--g4); border-radius: 4px; font-size: 11px; color: var(--g3); text-align: center; }
   .page-head .tools { padding: 0; }
-  @media (min-width: 1100px) {
-    .tablewrap { overflow: visible; }
-    thead th { position: sticky; top: 56px; z-index: 5; background: rgba(10,10,10,.92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-  }
+  /* ---------- tables: framed, scroll inside the frame, header stays on top ---------- */
+  .tablewrap { overflow: auto; border: 1px solid var(--g4); border-radius: 12px; background: #080808; max-height: calc(100vh - 200px); scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; overscroll-behavior: contain; }
+  .tablewrap::-webkit-scrollbar { width: 10px; height: 10px; }
+  .tablewrap::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; border: 2px solid #080808; }
+  .tablewrap::-webkit-scrollbar-corner { background: transparent; }
+  .tablewrap table { min-width: 1000px; }
+  .tablewrap thead th { position: sticky; top: 0; z-index: 5; background: #121212; border-bottom: 1px solid var(--g4); padding: 12px 14px; vertical-align: bottom; }
+  .tablewrap td { padding: 12px 14px; vertical-align: middle; border-bottom: 1px solid #1c1c1c; }
+  .tablewrap th + th, .tablewrap td + td { border-left: 1px solid #161616; }
+  .tablewrap th.pk, .tablewrap td.pk { width: 44px; padding-right: 6px; text-align: center; }
+  .tablewrap th.pk + th, .tablewrap td.pk + td { border-left: 0; }
+  .tablewrap tbody tr:last-child td { border-bottom: 0; }
+  .tablewrap tr.more td { border-left: 0; }
+  .tablewrap td.p { min-width: 260px; }
+  .tablewrap td .pc { align-items: center; }
+  .tablewrap .cellsel { min-width: 140px; }
+  td.notes { min-width: 240px; white-space: normal; }
+  .note-in { display: block; width: 100%; min-width: 220px; min-height: 34px; padding: 7px 10px; background: #0d0d0d; border: 1px solid var(--g4); border-radius: 7px; resize: none; overflow: hidden; line-height: 1.45; font-size: 13px; }
+  .note-in:focus { outline: none; border-color: var(--g2); }
+  .note-in::placeholder { color: var(--g3); }
+  .pager { padding-top: 12px; }
+  @media (max-width: 1000px) { .tablewrap { max-height: calc(100vh - 150px); } }
   .ltwrap { margin-top: 26px; max-width: 760px; }
   .ltwrap h3 { margin: 0 0 10px; font-size: 13px; font-weight: 500; color: var(--g2); }
   .ltform { display: grid; grid-template-columns: repeat(3, minmax(120px, 1fr)); gap: 12px 14px; margin-top: 4px; }
@@ -914,7 +932,8 @@
   $('content').addEventListener('focusout', function (e) { if (e.target.closest('.thumb[data-img]') && !peek.classList.contains('pin')) hidePeek(); });
   shade.addEventListener('click', hidePeek); peek.addEventListener('click', hidePeek);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hidePeek(); });
-  window.addEventListener('scroll', function () { if (!peek.classList.contains('pin')) hidePeek(); }, { passive: true });
+  // Any scroll (the page or a table frame) closes the hover photo.
+  document.addEventListener('scroll', function () { if (!peek.classList.contains('pin')) hidePeek(); }, { passive: true, capture: true });
 
   var bulk = document.createElement('div'); bulk.className = 'bulk'; bulk.setAttribute('role', 'region'); bulk.setAttribute('aria-label', 'Selected products');
   bulk.innerHTML = '<span class="count" aria-live="polite"></span><button type="button" class="btn primary" data-bulk="1">' + BAN + 'No restock needed</button><button type="button" class="btn" data-bulk="0">Put back on restock list</button><button type="button" class="btn" data-bulk="clear">Clear</button>';
@@ -1131,7 +1150,10 @@
     if (state.pgSig[sid] !== total) { state.pgSig[sid] = total; state.pg[sid] = 0; }
     var pi = Math.min(state.pg[sid] || 0, pages - 1); state.pg[sid] = pi;
     rows.forEach(function (r, i) { r.classList.toggle('pg-hide', i < pi * size || i >= (pi + 1) * size); });
-    pagerFor(t.closest('.tablewrap'), sid, total, pi);
+    var wrap = t.closest('.tablewrap'); if (wrap && state.pgShown && state.pgShown[sid] !== pi) wrap.scrollTop = 0;
+    (state.pgShown = state.pgShown || {})[sid] = pi;
+    pagerFor(wrap, sid, total, pi);
+    growNotes(t);
     var all = t.querySelector('thead .dlall');
     if (all) { var vis = rows.filter(function (r) { return !r.classList.contains('pg-hide'); }), on = vis.filter(function (r) { var c = r.querySelector('.dlpick'); return c && c.checked; }).length; all.checked = vis.length > 0 && on === vis.length; all.indeterminate = on > 0 && on < vis.length; }
   }
@@ -1411,6 +1433,10 @@
     sortTables(el);
   }
 
+  function growNotes(root) { Array.prototype.forEach.call(root.querySelectorAll('textarea.note-in'), function (t) { if (t.offsetParent) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; } }); }
+  document.addEventListener('input', function (e) { if (e.target.classList && e.target.classList.contains('note-in')) { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 2 + 'px'; } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && e.target.classList && e.target.classList.contains('note-in')) { e.preventDefault(); e.target.blur(); } });
+
   // ---------- Next PO: what will go on the next Gai / Sandy PO ----------
   function renderPO() {
     var f = state.poF, el = $('page-po');
@@ -1490,12 +1516,12 @@
       h.push('<tr' + (state.lsel[l.lineId] ? ' class="sel"' : '') + '><td class="pk">' + pick + '</td><td data-sv="' + esc(l.restock ? 'Restock' : l.orderNo) + '">' + (l.restock ? '<span class="tag2">Restock</span>' : esc(l.orderNo)) + '</td><td>' + esc(l.orderDate) + '</td><td class="wrap">' + (l.restock ? '<span class="dim">–</span>' : esc(l.customer)) + '</td>' +
         '<td class="p"><div class="pc">' + lineThumb(l) + '<div>' + esc(l.product) + (l.size && low(l.product).indexOf(low(l.size)) < 0 ? '<div class="v">' + esc(l.size) + '</div>' : '') + (l.factoryCode ? '<div class="v">' + esc(l.factoryCode) + '</div>' : '') + '</div></div></td>' +
         '<td>' + esc(fname) + '</td><td class="r num">' + n(l.qty) + '</td><td>' + esc(l.due) + '</td><td data-sv="' + esc(l.status) + '">' + status + '</td><td>' + (l.po ? esc(l.po) : '<span class="dim">–</span>') + '</td>' +
-        '<td class="wrap"><input class="cellin wide lnote" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '" value="' + esc(l.notes) + '" aria-label="Notes"></td></tr>');
+        '<td class="notes"><textarea class="note-in lnote" rows="1" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '" placeholder="Add a note" aria-label="Notes">' + esc(l.notes) + '</textarea></td></tr>');
     });
     h.push('</tbody></table></div>');
     h.push('<p class="count-line">' + (lines.length > shown.length ? 'Showing the newest ' + n(shown.length) + ' of ' + n(lines.length) + ' lines. Search to find older ones.' : n(lines.length) + ' line' + (lines.length === 1 ? '' : 's') + ', ' + n(pieces(lines)) + ' pieces') + '</p>');
     el.innerHTML = h.join('');
-    sortTables(el); syncLbulk();
+    sortTables(el); syncLbulk(); growNotes(el);
   }
 
   // ---------- POs ----------
@@ -1866,7 +1892,7 @@
     if (pg && !pg.disabled) {
       var pw = pg.closest('.pager'), sid2 = pw.getAttribute('data-for'), to = Number(pg.getAttribute('data-pgto'));
       state.pg[sid2] = Math.max(0, to);
-      if (sid2 === 'products') renderTable(); else paginate(document.querySelector('table[data-sid="' + sid2 + '"]'));
+      if (sid2 === 'products') { renderTable(); $('tbody').closest('.tablewrap').scrollTop = 0; } else paginate(document.querySelector('table[data-sid="' + sid2 + '"]'));
       var top = (sid2 === 'products' ? $('tbody') : document.querySelector('table[data-sid="' + sid2 + '"]')).closest('.tablewrap').getBoundingClientRect().top + window.scrollY - 70;
       if (window.scrollY > top) window.scrollTo({ top: top, behavior: REDUCED ? 'auto' : 'smooth' });
     }
