@@ -1260,7 +1260,7 @@
           '<td class="r"><input class="cellin xssugqty" type="number" min="1" max="9999" step="1" data-sku="' + esc(x.sku) + '" value="' + q + '" aria-label="Pieces to add"></td></tr>');
       });
       var pcs = on.reduce(function (t, sg) { return t + (state.xsQty[sg.x.sku] != null ? state.xsQty[sg.x.sku] : sg.need); }, 0);
-      h.push('</tbody></table></div><p style="margin-top:14px"><button type="button" class="btn primary" id="addXs"' + (on.length ? '' : ' disabled') + '>Add ' + on.length + ' piece' + (on.length === 1 ? '' : 's') + ' (' + n(pcs) + ' pcs) to the X.S order list</button></p>');
+      h.push('</tbody></table></div><p style="margin-top:14px"><button type="button" class="btn primary" id="addXs"' + (on.length ? '' : ' disabled') + '>Add ' + on.length + ' product' + (on.length === 1 ? '' : 's') + ' (' + n(pcs) + ' pcs) to the X.S order list</button></p>');
     }
     h.push('</section>');
 
@@ -1337,7 +1337,7 @@
       var items = xsSuggestions().filter(function (sg) { return !state.xsOff[sg.x.sku]; }).map(function (sg) { return { sku: sg.x.sku, qty: Number(state.xsQty[sg.x.sku] != null ? state.xsQty[sg.x.sku] : sg.need) }; }).filter(function (i) { return i.qty > 0; });
       if (!items.length) return;
       t.disabled = true;
-      save({ action: 'xsQtyMany', items: items }, function (r) { return r.updated + ' X.S piece' + (r.updated === 1 ? '' : 's') + ' added to the order list.'; })
+      save({ action: 'xsQtyMany', items: items }, function (r) { return r.updated + ' X.S product' + (r.updated === 1 ? '' : 's') + ' added to the order list.'; })
         .then(function () { state.xsQty = {}; state.xsOff = {}; }).catch(function () { t.disabled = false; });
       return;
     }
