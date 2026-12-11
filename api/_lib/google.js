@@ -1,0 +1,112 @@
+// Direct access to the "Haider's Inventory Forecast" Google Sheet from Vercel, with the
+// inventory-dashboard service account (Vercel variables GOOGLE_SA_EMAIL and GOOGLE_SA_KEY).
+// No n8n runs are used for reading or editing. Files in api/_lib are helpers, not web addresses.
+
+import { createSign } from 'node:crypto';
+
+export const SHEET_ID = process.env.SHEET_ID || '1dX6gm1U99G8q4Y-aQ4H1ORhuybRZGC0tNB0fcx_b6dU';
+const API = 'https://sheets.googleapis.com/v4/spreadsheets/' + SHEET_ID;
+
+export function sheetsReady() {
+  return !!(process.env.GOOGLE_SA_EMAIL && process.env.GOOGLE_SA_KEY);
+}
+
+function privateKey() {
+  let k = String(process.env.GOOGLE_SA_KEY || '').trim();
+  if (k.startsWith('"') && k.endsWith('"')) k = k.slice(1, -1);
+  return k.replace(/\\n/g, '\n');
+}
+
+let cached = null;
+async function token() {
+  if (cached && cached.exp > Date.now() + 60000) return cached.token;
+  const now = Math.floor(Date.now() / 1000);
+  const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const head = b64({ alg: 'RS256', typ: 'JWT' });
+  const claim = b64({
+    iss: String(process.env.GOOGLE_SA_EMAIL).trim(),
+    scope: 'https://www.googleapis.com/auth/spreadsheets',
+    aud: 'https://oauth2.googleapis.com/token',
+    iat: now,
+    exp: now + 3600
+  });
+  const signer = createSign('RSA-SHA256');
+  signer.update(head + '.' + claim);
+  let sig;
+  try { sig = signer.sign(privateKey()).toString('base64url'); }
+  catch (e) { throw new Error('GOOGLE_SA_KEY in Vercel is not a valid private key (copy everything from -----BEGIN to END PRIVATE KEY-----).'); }
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: head + '.' + claim + '.' + sig })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('Google sign-in failed: ' + (j.error_description || j.error || r.status));
+  cached = { token: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+  return cached.token;
+}
+
+async function call(path, init = {}) {
+  const t = await token();
+  const r = await fetch(API + path, {
+    ...init,
+    headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json', ...(init.headers || {}) },
+    signal: AbortSignal.timeout(20000)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const msg = (j.error && j.error.message) || ('HTTP ' + r.status);
+    if (r.status === 403 || r.status === 404) throw new Error('The sheet is not shared with the service account (' + msg + ').');
+    throw new Error('Google Sheets said: ' + msg);
+  }
+  return j;
+}
+
+const q = s => "'" + String(s).replace(/'/g, "''") + "'";
+
+// Reads whole tabs. Returns { tabName: [[row], ...] }.
+export async function readTabs(tabs, render = 'UNFORMATTED_VALUE') {
+  const params = new URLSearchParams({ valueRenderOption: render, dateTimeRenderOption: 'FORMATTED_STRING' });
+  tabs.forEach(t => params.append('ranges', q(t)));
+  const j = await call('/values:batchGet?' + params.toString());
+  const out = {};
+  (j.valueRanges || []).forEach((vr, i) => { out[tabs[i]] = vr.values || []; });
+  return out;
+}
+
+// [[header...], [row...]] -> [{ header: value, _row: sheetRowNumber }]
+export function toObjects(values) {
+  if (!values || !values.length) return [];
+  const head = values[0].map(h => String(h || '').trim());
+  const out = [];
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i] || [];
+    if (!row.some(v => v !== '' && v !== null && v !== undefined)) continue;
+    const o = { _row: i + 1 };
+    head.forEach((h, c) => { if (h) o[h] = row[c] === undefined ? '' : row[c]; });
+    out.push(o);
+  }
+  return out;
+}
+
+export function colLetter(n) { // 1 -> A
+  let s = '';
+  while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+  return s;
+}
+
+// data: [{ range: "'Tab'!A2", values: [[...]] }]
+export async function writeCells(data, input = 'RAW') {
+  if (!data.length) return { totalUpdatedCells: 0 };
+  return call('/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: input, data }) });
+}
+
+export async function appendRows(tab, rows, input = 'RAW') {
+  if (!rows.length) return {};
+  return call('/values/' + encodeURIComponent(q(tab) + '!A1') + ':append?valueInputOption=' + input + '&insertDataOption=INSERT_ROWS', { method: 'POST', body: JSON.stringify({ values: rows }) });
+}
+
+export async function tabNames() {
+  const j = await call('?fields=sheets.properties.title');
+  return (j.sheets || []).map(s => s.properties.title);
+}
