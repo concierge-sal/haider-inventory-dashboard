@@ -179,7 +179,7 @@
   .thumb { flex: none; width: 52px; height: 52px; border-radius: 8px; background: #f4f4f4; overflow: hidden; position: relative; }
   .thumb img { width: 100%; height: 100%; object-fit: contain; display: block; opacity: 0; transition: opacity .4s ease, transform .5s cubic-bezier(.2,.7,.2,1); transform: scale(.96); }
   .thumb img.ok { opacity: 1; transform: none; }
-  tr.row:hover .thumb img.ok { transform: scale(1.06); }
+  tr.row:hover .thumb img.ok, .plain tr:hover .thumb img.ok { transform: scale(1.06); }
   .thumb { cursor: zoom-in; }
   .thumb:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
   .peek { position: fixed; z-index: 60; width: 360px; padding: 10px; border-radius: 12px; background: rgba(22,22,22,.72); -webkit-backdrop-filter: blur(24px) saturate(1.2); backdrop-filter: blur(24px) saturate(1.2); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 24px 60px rgba(0,0,0,.55); pointer-events: none; opacity: 0; transform: scale(.96); transform-origin: var(--ox, left) center; transition: opacity .18s ease, transform .22s cubic-bezier(.2,.7,.2,1); }
@@ -785,17 +785,17 @@
     setTimeout(function () { if (!peek.classList.contains('on')) peek.classList.remove('pin'); }, 220);
   }
   var hoverOK = window.matchMedia ? window.matchMedia('(hover: hover)').matches : true;
-  $('tbody').addEventListener('mouseover', function (e) {
+  $('content').addEventListener('mouseover', function (e) {
     if (!hoverOK) return;
     var th = e.target.closest('.thumb[data-img]'); if (!th || peek.classList.contains('pin')) return;
     clearTimeout(peekTimer); peekTimer = setTimeout(function () { showPeek(th, false); }, 90);
   });
-  $('tbody').addEventListener('mouseout', function (e) {
+  $('content').addEventListener('mouseout', function (e) {
     var th = e.target.closest('.thumb[data-img]'); if (!th || th.contains(e.relatedTarget) || peek.classList.contains('pin')) return;
     hidePeek();
   });
-  $('tbody').addEventListener('focusin', function (e) { var th = e.target.closest('.thumb[data-img]'); if (th) showPeek(th, false); });
-  $('tbody').addEventListener('focusout', function (e) { if (e.target.closest('.thumb[data-img]') && !peek.classList.contains('pin')) hidePeek(); });
+  $('content').addEventListener('focusin', function (e) { var th = e.target.closest('.thumb[data-img]'); if (th) showPeek(th, false); });
+  $('content').addEventListener('focusout', function (e) { if (e.target.closest('.thumb[data-img]') && !peek.classList.contains('pin')) hidePeek(); });
   shade.addEventListener('click', hidePeek); peek.addEventListener('click', hidePeek);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hidePeek(); });
   window.addEventListener('scroll', function () { if (!peek.classList.contains('pin')) hidePeek(); }, { passive: true });
@@ -1271,7 +1271,7 @@
       h.push('<div class="tablewrap"><table class="plain sortable" data-sid="xs"><thead><tr><th>Product</th><th>Factory code</th><th>SKU</th><th>On Amazon</th><th>Stock</th><th class="r">In stock</th><th class="r">On order</th><th>Last ordered</th><th class="r">Qty to order</th></tr></thead><tbody>');
       xs.forEach(function (x) {
         var st = xsState(x, c.low);
-        h.push('<tr><td class="p">' + esc(x.product) + '<div class="v">' + esc([x.colour, x.size].filter(Boolean).join(', ')) + '</div></td><td>' + esc(x.factoryCode) + '</td><td class="num">' + esc(x.sku) + '</td>' +
+        h.push('<tr><td class="p"><div class="pc">' + thumb({ img: x.img, product: x.product, variant: [x.colour, x.size].filter(Boolean).join(' / ') }) + '<div>' + esc(x.product) + '<div class="v">' + esc([x.colour, x.size].filter(Boolean).join(', ')) + '</div></div></div></td><td>' + esc(x.factoryCode) + '</td><td class="num">' + esc(x.sku) + '</td>' +
           '<td>' + (x.onAmazon ? 'Yes' : '<span class="dim">–</span>') + '</td><td data-sv="' + st[1] + '">' + (st[1] <= 1 ? '<span class="tag2' + (st[1] === 0 ? ' hot' : '') + '">' + st[0] + '</span>' : '<span class="sub">' + st[0] + '</span>') + '</td>' +
           '<td class="r num">' + (x.stock == null ? '–' : n(x.stock)) + '</td><td class="r num">' + (x.incoming ? n(x.incoming) : '–') + '</td><td>' + (x.last ? esc(x.last) : '<span class="dim">–</span>') + '</td>' +
           '<td class="r"><input class="cellin xsqty" type="number" min="0" max="9999" step="1" data-sku="' + esc(x.sku) + '" value="' + (x.qty || '') + '" aria-label="Quantity to order"></td></tr>');
@@ -1324,6 +1324,14 @@
   }
 
   // ---------- events ----------
+  $('content').addEventListener('click', function (e) {
+    if (e.target.closest('#tbody')) return;
+    var th = e.target.closest('.thumb[data-img]'); if (th) { e.stopPropagation(); showPeek(th, true); }
+  }, true);
+  $('content').addEventListener('keydown', function (e) {
+    if (e.target.closest('#tbody')) return;
+    var th = e.target.closest('.thumb[data-img]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showPeek(th, true); }
+  });
   $('pages').addEventListener('click', function (e) { var b = e.target.closest('[data-pg]'); if (b) showPage(b.getAttribute('data-pg')); });
   $('content').addEventListener('click', function (e) {
     var t = e.target, b;
