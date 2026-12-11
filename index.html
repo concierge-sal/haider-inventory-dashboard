@@ -1261,6 +1261,9 @@
       })
       .filter(function (x) { return x.need > 0; });
   }
+  state.sugOn = {};
+  function sugIsOn(x) { if (!x.factory) return false; return x.r.status === 'ORDER SOON' ? !!state.sugOn[x.k] : !state.sugOff[x.k]; }
+  function sugSet(x, on) { if (x.r.status === 'ORDER SOON') { if (on) state.sugOn[x.k] = 1; else delete state.sugOn[x.k]; } else { if (on) delete state.sugOff[x.k]; else state.sugOff[x.k] = 1; } }
   function renderOrder() {
     var el = $('page-order'), all = orderSuggestions();
     var sug = all.filter(function (x) {
@@ -1269,11 +1272,11 @@
       if (state.oSt === 'soon' && x.r.status !== 'ORDER SOON') return false;
       return matchQ(x.r.product + ' ' + x.r.variant + ' ' + x.r.sku + ' ' + x.code);
     });
-    var on = sug.filter(function (x) { return !state.sugOff[x.k] && x.factory; });
+    var on = sug.filter(sugIsOn);
     var pcs = on.reduce(function (t, x) { return t + Number(state.sugQty[x.k] != null ? state.sugQty[x.k] : x.need); }, 0);
     var cnt = function (f) { return all.filter(function (x) { return f === '-' ? !x.factory : (!f || x.factory === f); }).length; };
     var h = [];
-    h.push('<div class="page-head"><div class="grow"><h1>What to order</h1><p>Products that will run out before a new order could arrive. Tick what you want, change any quantity, and add them to the next PO. Each one goes to its own factory. X.S pieces are ordered from Amazon › X.S order list.</p></div>' +
+    h.push('<div class="page-head"><div class="grow"><h1>What to order</h1><p>Products that will run out before a new order could arrive. "Order now" products are ticked; tick any "Order soon" ones you want too, change quantities, and add them to the next PO. Each one goes to its own factory. X.S pieces are ordered from Amazon › X.S order list.</p></div>' +
       '<div class="view-actions"><button type="button" class="btn primary" id="addSug"' + (on.length ? '' : ' disabled') + '>Add ' + on.length + ' to the next PO (' + n(pcs) + ' pcs)</button></div></div>');
     h.push(sheetOnly());
     h.push('<div class="controls" style="margin-bottom:8px;border:0"><div class="tools" style="flex-wrap:wrap">' +
@@ -1286,7 +1289,7 @@
       sug.forEach(function (x) {
         var r = x.r, q = state.sugQty[x.k] != null ? state.sugQty[x.k] : x.need;
         var fac = x.factory ? esc(x.factory) : '<select class="cellsel setfac" data-sku="' + esc(r.sku) + '" aria-label="Choose the factory"' + (r.sku ? '' : ' disabled') + '><option value="">Choose…</option><option>Gai</option><option>Sandy</option></select>';
-        h.push('<tr><td class="pk"><input type="checkbox" class="pick sugpick" data-k="' + esc(x.k) + '"' + (!state.sugOff[x.k] && x.factory ? ' checked' : '') + (x.factory ? '' : ' disabled title="Choose the factory first"') + ' aria-label="Order ' + esc(r.product) + '"></td>' +
+        h.push('<tr><td class="pk"><input type="checkbox" class="pick sugpick" data-k="' + esc(x.k) + '"' + (sugIsOn(x) ? ' checked' : '') + (x.factory ? '' : ' disabled title="Choose the factory first"') + ' aria-label="Order ' + esc(r.product) + '"></td>' +
           '<td class="p"><div class="pc">' + thumb(r) + '<div>' + esc(r.product) + (r.variant ? '<div class="v">' + esc(r.variant) + '</div>' : '') + (x.added ? '<div class="v">' + x.added + ' already added today</div>' : '') + '</div></div></td>' +
           '<td data-sv="' + (STATUS[r.status] || { rank: 9 }).rank + '">' + statusCell(r) + '</td><td data-sv="' + esc(x.factory || 'zz') + '">' + fac + '</td>' +
           '<td class="r num">' + n(r.stock) + '</td><td class="r num">' + n((r.incomingFactory || 0) + (r.incomingManual || 0)) + '</td><td class="r num">' + n(r.sold30) + '</td><td class="r num">' + (r.daysLeft == null ? '–' : n(r.daysLeft)) + '</td>' +
@@ -1361,7 +1364,7 @@
     lines.sort(function (a, b) { return (b.orderDate || '').localeCompare(a.orderDate || '') || a.orderNo.localeCompare(b.orderNo); });
     var shown = lines.slice(0, 1500);
     var h = [];
-    h.push('<div class="page-head"><div class="grow"><h1>Customer orders</h1><p>Every piece being made for a customer or for stock, from the Gai, Sandy and Check orders. New orders and status changes come in every morning; change a status or note here and it is saved straight away. Tick several lines to change their status together.</p></div>' + (lines.length ? csvBtn('orders') : '') + '</div>');
+    h.push('<div class="page-head"><div class="grow"><h1>' + (F === 'check' ? 'Orders to check' : 'Customer orders') + '</h1><p>Every piece being made for a customer or for stock, from the Gai, Sandy and Check orders. New orders and status changes come in every morning; change a status or note here and it is saved straight away. Tick several lines to change their status together.</p></div>' + (lines.length ? csvBtn('orders') : '') + '</div>');
     h.push(sheetOnly());
     h.push('<div class="controls" style="margin-bottom:8px"><div class="tools" style="padding-bottom:8px;flex-wrap:wrap">' +
       '<div class="seg" role="group" aria-label="Show">' + [['open', 'Open'], ['check', 'Needs checking'], ['arrived', 'Arrived'], ['all', 'All']].map(function (x) { return '<button type="button" data-ordf="' + x[0] + '" aria-pressed="' + (F === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
@@ -1395,7 +1398,7 @@
     var byPo = {};
     allLines().forEach(function (l) { if (l.po) { var b = byPo[l.po] || (byPo[l.po] = { pcs: 0, open: 0 }); b.pcs += l.qty || 0; if (low(l.status) === 'to order') b.open++; } });
     var pos = (d.pos || []).filter(function (p) { return matchQ(p.po + ' ' + p.factory + ' ' + p.note); }).slice().reverse();
-    var h = ['<div class="page-head"><div class="grow"><h1>POs</h1><p>Every PO made, newest first. After you send a PO to the factory on WhatsApp, press Mark as sent: its lines then show as Ordered and count as on the way.</p></div>' + csvBtn('pos') + '</div>', sheetOnly()];
+    var h = ['<div class="page-head"><div class="grow"><h1>POs to send</h1><p>Every PO made, newest first. After you send a PO to the factory on WhatsApp, press Mark as sent: its lines then show as Ordered and count as on the way.</p></div>' + csvBtn('pos') + '</div>', sheetOnly()];
     if (!pos.length) h.push('<p class="empty">No POs yet.</p>');
     else {
       h.push('<div class="tablewrap"><table class="plain sortable" data-sid="pos"><thead><tr><th>PO</th><th>Factory</th><th>Made on</th><th class="r">Lines</th><th class="r">Pieces</th><th class="nosort">Excel</th><th>Sent to factory</th></tr></thead><tbody>');
@@ -1523,7 +1526,7 @@
     var sug = amzSuggestions().filter(function (sg) { return matchQ(sg.name + ' ' + sg.sku + ' ' + sg.code); });
     var on = sug.filter(function (sg) { return !state.xsOff[sg.key] && !(sg.kind === 'core' && !sg.factory); });
     var pcs = on.reduce(function (t, sg) { return t + Number(state.xsQty[sg.key] != null ? state.xsQty[sg.key] : sg.need); }, 0);
-    var h = ['<div class="page-head"><div class="grow"><h1>Restock for Amazon</h1><p>Pieces listed on Amazon with ' + c.low + ' or fewer in stock (counting what is on order), topped up to ' + c.target + ' each. X.S goes on the X.S order list; core pieces go on the next Gai or Sandy PO. Both numbers are in Settings.</p></div><div class="view-actions"><button type="button" class="btn primary" id="addXs"' + (on.length ? '' : ' disabled') + '>Add ' + on.length + ' (' + n(pcs) + ' pcs)</button></div></div>', sheetOnly()];
+    var h = ['<div class="page-head"><div class="grow"><h1>Restock for Amazon</h1><p>Pieces listed on Amazon with ' + c.low + ' or fewer in stock (counting what is on order), topped up to ' + c.target + ' each. X.S goes on the X.S order list; core pieces go on the next Gai or Sandy PO. Both numbers are in Settings.</p></div>' + (sug.length ? '<div class="view-actions"><button type="button" class="btn primary" id="addXs"' + (on.length ? '' : ' disabled') + '>Add ' + on.length + ' (' + n(pcs) + ' pcs)</button></div>' : '') + '</div>', sheetOnly()];
     if (!list.length && !anyAmazon) h.push('<p class="empty">The Amazon listings are not loaded yet. <button type="button" class="linkbtn" style="display:inline" data-goto2="amz-update">Upload the All Listings Report</button>.</p>');
     else if (!sug.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'Every Amazon listing has enough stock, or its restock is already on a list.') + '</p><p style="text-align:center"><button type="button" class="btn" data-goto2="amz-xs">Open the X.S order list</button></p>');
     else {
@@ -1675,7 +1678,7 @@
       return;
     }
     if (t.id === 'addSug') {
-      var chosen = ($('page-order')._sug || []).filter(function (x) { return !state.sugOff[x.k] && x.factory; });
+      var chosen = ($('page-order')._sug || []).filter(sugIsOn);
       if (!chosen.length) return;
       t.disabled = true;
       var jobs = [], done = [];
@@ -1686,7 +1689,7 @@
         }).filter(function (i) { return i.qty > 0; });
         if (items.length) jobs.push(post('/api/update', { action: 'addRestock', factory: f, items: items }).then(function (r) { if (!r.ok) throw new Error((r.b && r.b.error) || 'Not saved.'); done.push(r.b.added + ' on the next ' + f + ' PO'); }));
       });
-      Promise.all(jobs).then(function () { state.sugQty = {}; state.sugOff = {}; showToast('Added: ' + done.join(', ') + '.'); quietRefresh(); })
+      Promise.all(jobs).then(function () { state.sugQty = {}; state.sugOff = {}; state.sugOn = {}; showToast('Added: ' + done.join(', ') + '.'); quietRefresh(); })
         .catch(function (e) { showToast(e.message + (done.length ? ' (' + done.join(', ') + ' were saved)' : ''), null, true); quietRefresh(); t.disabled = false; });
       return;
     }
@@ -1715,7 +1718,7 @@
   $('content').addEventListener('change', function (e) {
     var t = e.target;
     if (t.id === 'poTest') { state.test = t.checked; return; }
-    if (t.classList.contains('sugpick')) { var k = t.getAttribute('data-k'); if (t.checked) delete state.sugOff[k]; else state.sugOff[k] = 1; renderOrder(); return; }
+    if (t.classList.contains('sugpick')) { var k = t.getAttribute('data-k'); ($('page-order')._sug || []).forEach(function (x) { if (x.k === k) sugSet(x, t.checked); }); renderOrder(); return; }
     if (t.classList.contains('sugqty')) { state.sugQty[t.getAttribute('data-k')] = Math.max(0, Math.round(Number(t.value) || 0)); renderOrder(); return; }
     if (t.classList.contains('setfac') && t.value) { save({ action: 'leadTime', sku: t.getAttribute('data-sku'), factory: t.value }, 'Factory set to ' + t.value + '. Lead time updated too.').catch(function () {}); return; }
     if (t.classList.contains('sugcode')) { state.sugQty['code|' + t.getAttribute('data-k')] = t.value.trim(); return; }
@@ -1771,7 +1774,7 @@
     }
     if (t.classList.contains('xspick')) { var xk = t.getAttribute('data-sku'); if (t.checked) delete state.xsOff[xk]; else state.xsOff[xk] = 1; renderXS(); return; }
     if (t.classList.contains('xssugqty')) { state.xsQty[t.getAttribute('data-sku')] = Math.max(0, Math.round(Number(t.value) || 0)); renderXS(); return; }
-    if (t.id === 'sugAll') { ($('page-order')._sug || []).forEach(function (s) { if (t.checked) delete state.sugOff[s.k]; else state.sugOff[s.k] = 1; }); renderOrder(); return; }
+    if (t.id === 'sugAll') { ($('page-order')._sug || []).forEach(function (x) { sugSet(x, t.checked); }); renderOrder(); return; }
     if (t.id === 'ordAll') { Array.prototype.forEach.call(document.querySelectorAll('#page-orders .lpick'), function (cb) { var id = cb.getAttribute('data-id'); if (t.checked) state.lsel[id] = cb.getAttribute('data-tab'); else delete state.lsel[id]; }); renderOrders(); return; }
     if (t.classList.contains('lpick')) { var id = t.getAttribute('data-id'); if (t.checked) state.lsel[id] = t.getAttribute('data-tab'); else delete state.lsel[id]; t.closest('tr').classList.toggle('sel', t.checked); syncLbulk(); }
   });
