@@ -176,6 +176,22 @@
   .toast.err button { color: var(--white); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .pc { display: flex; gap: 14px; align-items: center; }
+  /* Shopify description next to an item: one line, opens to the full text */
+  .desc { margin-top: 4px; max-width: 460px; font-size: 12.5px; line-height: 1.45; color: var(--g2); white-space: normal; }
+  .desc summary { list-style: none; cursor: pointer; display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+  .desc summary::-webkit-details-marker { display: none; }
+  .desc summary .dk { flex: none; color: var(--g1); text-decoration: underline; text-decoration-color: var(--g3); text-underline-offset: 3px; }
+  .desc summary .dp { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .desc[open] summary .dp { display: none; }
+  .desc summary:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; border-radius: 3px; }
+  .desc .dfull { margin-top: 6px; padding: 8px 10px; white-space: pre-line; color: var(--g1); background: #0d0d0d; border: 1px solid var(--g4); border-radius: 7px; max-height: 260px; overflow: auto; }
+  .dpre { margin-top: 4px; max-width: 420px; font-size: 12.5px; color: var(--g2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .more-desc { margin: 0 0 18px; max-width: 760px; }
+  .more-desc h3 { margin: 0 0 8px; }
+  .more-desc p { margin: 0; white-space: pre-line; color: var(--g1); line-height: 1.55; font-size: 13.5px; }
+  .peek .pd { margin: 6px 4px 2px; font-size: 12.5px; line-height: 1.45; color: var(--g1); white-space: pre-line; max-height: 9.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
+  .peek .pd:empty { display: none; }
+  .peek.pin .pd { max-height: 34vh; overflow: auto; -webkit-mask-image: none; mask-image: none; }
   .thumb { flex: none; width: 52px; height: 52px; border-radius: 8px; background: #f4f4f4; overflow: hidden; position: relative; }
   .thumb img { width: 100%; height: 100%; object-fit: contain; display: block; opacity: 0; transition: opacity .4s ease, transform .5s cubic-bezier(.2,.7,.2,1); transform: scale(.96); }
   .thumb img.ok { opacity: 1; transform: none; }
@@ -608,8 +624,50 @@
   var ARROW = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5h6v6M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function thumb(r) {
     return r.img
-      ? '<span class="thumb" tabindex="0" role="button" aria-label="Show a bigger photo of ' + esc(r.product) + '" data-img="' + esc(r.img) + '" data-t="' + esc(r.product) + '" data-v="' + esc(r.variant || '') + '"><img src="' + esc(thumbUrl(r.img, 120)) + '" alt="" loading="lazy" decoding="async" onload="this.classList.add(\'ok\')" onerror="this.parentNode.className=\'thumb none\';this.remove()"></span>'
+      ? '<span class="thumb" tabindex="0" role="button" aria-label="Show a bigger photo of ' + esc(r.product) + '" data-img="' + esc(r.img) + '" data-t="' + esc(r.product) + '" data-v="' + esc(r.variant || '') + '" data-sku="' + esc(r.sku || '') + '"><img src="' + esc(thumbUrl(r.img, 120)) + '" alt="" loading="lazy" decoding="async" onload="this.classList.add(\'ok\')" onerror="this.parentNode.className=\'thumb none\';this.remove()"></span>'
       : '<span class="thumb none" aria-hidden="true"></span>';
+  }
+  // ---------- Shopify descriptions (from the sheet's Product descriptions tab, filled each morning) ----------
+  // Found by SKU first, then by "Product - Variant" name, then by the product title (or the longest title
+  // the name starts with, for PO lines whose name carries the size).
+  var DESC = { sku: {}, name: {}, title: {}, titles: [], ready: false };
+  function loadDesc(force) {
+    if (DESC.loading || (DESC.ready && !force)) return;
+    DESC.loading = true;
+    fetch('/api/details' + (force ? '?fresh=1' : ''), { headers: { 'x-dashboard-password': getPw() }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (b) {
+        DESC.loading = false;
+        if (!b || !Array.isArray(b.items)) return;
+        var d = { sku: {}, name: {}, title: {}, titles: [], ready: true, updated: b.updated };
+        b.items.forEach(function (it) {
+          var o = { t: it[0], d: it[1], u: it[4] };
+          if (!o.d) return;
+          it[2].forEach(function (k) { d.sku[k] = o; });
+          it[3].forEach(function (k) { d.name[low(k).trim()] = o; });
+          d.title[low(it[0]).trim()] = o; d.titles.push(low(it[0]).trim());
+        });
+        d.titles.sort(function (a, b) { return b.length - a.length; });
+        DESC = d;
+        if (b.items.length) { if (state.page === 'products') renderTable(); else renderPage(); }
+      })
+      .catch(function () { DESC.loading = false; });
+  }
+  function descOf(sku, product, variant) {
+    if (!DESC.ready) return null;
+    if (sku && DESC.sku[String(sku).trim()]) return DESC.sku[String(sku).trim()];
+    var p = low(product || '').trim(), v = low(variant || '').trim();
+    if (v && DESC.name[p + ' - ' + v]) return DESC.name[p + ' - ' + v];
+    if (DESC.name[p]) return DESC.name[p];
+    if (DESC.title[p]) return DESC.title[p];
+    for (var i = 0; i < DESC.titles.length; i++) { var t = DESC.titles[i]; if (t && p.indexOf(t) === 0) return DESC.title[t]; }
+    return null;
+  }
+  function firstLine(d) { return String(d || '').split('\n').map(function (x) { return x.replace(/^•\s*/, '').trim(); }).filter(Boolean).slice(0, 3).join(' · '); }
+  // One line under the product name; "Description" opens the full text in place.
+  function descHtml(sku, product, variant) {
+    var o = descOf(sku, product, variant); if (!o) return '';
+    return '<details class="desc" data-d="' + esc(o.d) + '"><summary><span class="dk">Description</span><span class="dp">' + esc(firstLine(o.d)) + '</span></summary><div class="dfull">' + esc(o.d) + '</div></details>';
   }
   function viewBtn(r, full) {
     var name = esc(r.product + (r.variant ? ', ' + r.variant : ''));
@@ -627,7 +685,7 @@
   var COLS = [
     { k: 'pick', label: '', cls: 'pk', nosort: 1, f: function (r) { return '<input type="checkbox" class="pick" data-sku="' + esc(r.sku) + '"' + (r.sku ? '' : ' disabled title="No SKU in Shopify"') + (r.sku && state.sel[r.sku] ? ' checked' : '') + ' aria-label="Select ' + esc(r.product + (r.variant ? ', ' + r.variant : '')) + '">'; } },
     { k: 'status', label: 'Status', f: statusCell, sv: function (r) { return (STATUS[r.status] || { rank: 9 }).rank; } },
-    { k: 'product', label: 'Product', cls: 'p', f: function (r) { return '<div class="pc">' + thumb(r) + '<div>' + esc(r.product) + (r.variant ? '<div class="v">' + esc(r.variant) + '</div>' : '') + '</div></div>'; } },
+    { k: 'product', label: 'Product', cls: 'p', f: function (r) { var o = descOf(r.sku, r.product, r.variant); return '<div class="pc">' + thumb(r) + '<div>' + esc(r.product) + (r.variant ? '<div class="v">' + esc(r.variant) + '</div>' : '') + (o ? '<div class="dpre" title="Open the row for the full description">' + esc(firstLine(o.d)) + '</div>' : '') + '</div></div>'; } },
     { k: 'stock', label: 'In stock', r: 1, f: function (r) { return r.stock == null ? '' : (r.stock < 0 ? '<span class="neg" title="Sold before it was in stock">' + r.stock + '</span>' : r.stock); } },
     { k: 'incoming', label: 'Incoming', r: 1, sv: function (r) { return (r.incomingFactory || 0) + (r.incomingManual || 0); }, f: function (r) { var v = (r.incomingFactory || 0) + (r.incomingManual || 0); return v ? v : '<span class="dim">–</span>'; } },
     { k: 'available', label: 'Available', r: 1, f: function (r) { return r.available == null ? '' : (r.available < 0 ? '<span class="neg">' + r.available + '</span>' : r.available); } },
@@ -694,6 +752,7 @@
         if (!res.ok) { $('state').textContent = (res.b && res.b.error) || 'The forecast could not be loaded. Press Reload to try again.'; return; }
         state.data = res.b; state.rows = applyOverrides(res.b.rows || []);
         render();
+        loadDesc(false);
         if (!state.routed) { state.routed = true; var hp = fromHash(); showPage(hp[0], true, hp[1]); }
       })
       .catch(function () { done(); showApp(); $('state').textContent = 'No connection to the dashboard. Check the internet connection, then press Reload.'; });
@@ -855,7 +914,9 @@
     var dl = function (pairs) { return '<dl class="kv">' + pairs.map(function (p) { return '<dt>' + p[0] + '</dt><dd class="num">' + (p[1] == null || p[1] === '' ? '–' : p[1]) + '</dd>'; }).join('') + '</dl>'; };
     var hero = '<div class="more-hero">' + (r.img ? '<span class="big"><img src="' + esc(thumbUrl(r.img, 400)) + '" alt="' + esc(r.product) + '" loading="lazy"></span>' : '') +
       '<div><h4>' + esc(r.product) + '</h4><p>' + esc(r.variant || '') + (r.sku ? (r.variant ? ', ' : '') + 'SKU ' + esc(r.sku) : '') + '</p><span class="acts">' + viewBtn(r, true) + skipBtn(r, true) + '</span></div></div>';
-    return '<tr class="more"><td colspan="' + COLS.length + '"><div>' + hero + '<div class="more-grid">' +
+    var od = descOf(r.sku, r.product, r.variant);
+    var dsc = od ? '<div class="more-desc"><h3>Description (from Shopify)</h3><p>' + esc(od.d) + '</p></div>' : '';
+    return '<tr class="more"><td colspan="' + COLS.length + '"><div>' + hero + dsc + '<div class="more-grid">' +
       '<div><h3>Sold in 60 days, by channel</h3>' + dl([['Website', r.web60], ['In-store', r.instore60], ['Myer', r.myer60], ['Amazon', r.amazon60], ['Other', r.other60]]) + '</div>' +
       '<div><h3>Sales</h3>' + dl([['Yesterday', r.sold1], ['Last 7 days', r.sold7], ['Last 15 days', r.sold15], ['Last 30 days', r.sold30], ['Last 60 days', r.sold60], ['Forecast per day', r.perDay == null ? '' : r.perDay.toFixed(2)], ['Trend', esc(r.trend)]]) + '</div>' +
       '<div><h3>Stock and lead time</h3>' + dl([['SKU', esc(r.sku)], ['Factory', esc(r.factory)], ['In stock', r.stock], ['Incoming from Gai/Sandy', r.incomingFactory], ['Incoming entered on sheet', r.incomingManual], ['Make days', r.makeDays], ['Delivery days', r.deliveryDays]]) +
@@ -868,10 +929,10 @@
     if (mode === 'page') rows = rows.slice((state.pg.products || 0) * state.psize, ((state.pg.products || 0) + 1) * state.psize);
     if (mode === 'sel') rows = rows.filter(function (r) { return r.sku && state.sel[r.sku]; });
     if (!rows.length) { showToast(mode === 'sel' ? 'Tick the products you want first.' : 'Nothing to download.', null, true); return; }
-    var head = ['Status', 'Product', 'Variant', 'SKU', 'Factory', 'In stock', 'Incoming', 'Available', 'Sold yesterday', 'Sold 7 days', 'Sold 15 days', 'Sold 30 days', 'Sold 60 days', 'Website 60d', 'In-store 60d', 'Myer 60d', 'Amazon 60d', 'Other 60d', 'Forecast per day', 'Trend', 'Lead time (days)', 'Days left', 'Order by', 'Order qty', 'Notes', 'Website link'];
+    var head = ['Status', 'Product', 'Variant', 'SKU', 'Factory', 'In stock', 'Incoming', 'Available', 'Sold yesterday', 'Sold 7 days', 'Sold 15 days', 'Sold 30 days', 'Sold 60 days', 'Website 60d', 'In-store 60d', 'Myer 60d', 'Amazon 60d', 'Other 60d', 'Forecast per day', 'Trend', 'Lead time (days)', 'Days left', 'Order by', 'Order qty', 'Notes', 'Website link', 'Description'];
     var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var lines = [head.join(',')].concat(rows.map(function (r) {
-      return [(STATUS[r.status] || {}).label || r.status, r.product, r.variant, r.sku ? '="' + r.sku + '"' : '', r.factory, r.stock, (r.incomingFactory || 0) + (r.incomingManual || 0), r.available, r.sold1, r.sold7, r.sold15, r.sold30, r.sold60, r.web60, r.instore60, r.myer60, r.amazon60, r.other60, r.perDay, r.trend, r.leadDays, r.daysLeft, r.orderBy, r.orderQty, r.notes, r.url].map(q).join(',');
+      return [(STATUS[r.status] || {}).label || r.status, r.product, r.variant, r.sku ? '="' + r.sku + '"' : '', r.factory, r.stock, (r.incomingFactory || 0) + (r.incomingManual || 0), r.available, r.sold1, r.sold7, r.sold15, r.sold30, r.sold60, r.web60, r.instore60, r.myer60, r.amazon60, r.other60, r.perDay, r.trend, r.leadDays, r.daysLeft, r.orderBy, r.orderQty, r.notes, r.url, (descOf(r.sku, r.product, r.variant) || {}).d || ''].map(q).join(',');
     }));
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
@@ -880,7 +941,7 @@
   }
 
   var peek = document.createElement('div'); peek.className = 'peek'; peek.setAttribute('role', 'dialog'); peek.setAttribute('aria-hidden', 'true');
-  peek.innerHTML = '<div class="ph"><img alt=""></div><div class="cap"><b></b><span></span></div>';
+  peek.innerHTML = '<div class="ph"><img alt=""></div><div class="cap"><b></b><span></span></div><p class="pd"></p>';
   var shade = document.createElement('div'); shade.className = 'peek-shade';
   document.body.appendChild(shade); document.body.appendChild(peek);
   var peekImg = peek.querySelector('img'), peekFor = null, peekTimer;
@@ -893,11 +954,13 @@
       peekImg.alt = th.getAttribute('data-t');
       peek.querySelector('b').textContent = th.getAttribute('data-t');
       peek.querySelector('.cap span').textContent = th.getAttribute('data-v');
+      var od = descOf(th.getAttribute('data-sku'), th.getAttribute('data-t'), th.getAttribute('data-v'));
+      peek.querySelector('.pd').textContent = od ? od.d : '';
       peekFor = th;
     }
     peek.classList.toggle('pin', !!pinned); shade.classList.toggle('on', !!pinned);
     if (!pinned) {
-      var b = th.getBoundingClientRect(), w = 360, gap = 16, h = 420;
+      var b = th.getBoundingClientRect(), w = 360, gap = 16, h = peek.querySelector('.pd').textContent ? 560 : 420;
       var right = b.right + gap + w < window.innerWidth;
       var left = right ? b.right + gap : Math.max(8, b.left - gap - w);
       var top = Math.min(Math.max(8, b.top + b.height / 2 - h / 2), window.innerHeight - h - 8);
@@ -906,7 +969,7 @@
       peek.style.width = '';
     } else {
       var vv = window.visualViewport || { width: window.innerWidth, height: window.innerHeight, offsetLeft: 0, offsetTop: 0 };
-      var pw = Math.min(520, vv.width - 32), ph = pw + 76;
+      var pw = Math.min(520, vv.width - 32), ph = Math.min(vv.height - 32, pw + 76 + (peek.querySelector('.pd').textContent ? vv.height * 0.34 : 0));
       peek.style.width = pw + 'px';
       peek.style.left = (vv.offsetLeft + (vv.width - pw) / 2) + 'px';
       peek.style.top = (vv.offsetTop + Math.max(16, (vv.height - ph) / 2)) + 'px';
@@ -1073,7 +1136,8 @@
   function pieces(list) { return list.reduce(function (t, l) { return t + (Number(l.qty) || 0); }, 0); }
   function prodKey(r) { return low(r.product + (r.variant ? ' - ' + r.variant : '')).trim(); }
   function today() { var d = new Date(Date.now() + 8 * 3600e3); return d.toISOString().slice(0, 10); }
-  function lineThumb(l) { return thumb({ img: l.photo, product: l.product, variant: l.size }); }
+  function lineThumb(l) { return thumb({ img: l.photo, product: l.product, variant: l.size, sku: l.sku }); }
+  function lineDesc(l) { return descHtml(l.sku, l.product, l.size); }
 
 
   // ---------- sorting, CSV and small helpers for every table on the extra pages ----------
@@ -1175,16 +1239,18 @@
     var cols = [];
     Array.prototype.forEach.call(t.tHead.rows[0].cells, function (th, i) { var h = th.textContent.replace(/[↑↓↕]/g, '').trim(); if (h) cols.push([i, h]); });
     var q = function (v) { v = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); if (/^\d{9,}$/.test(v)) v = '="' + v + '"'; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-    var lines = [cols.map(function (c) { return q(c[1]); }).join(',')];
+    var hasDesc = !!t.querySelector('.desc');
+    var lines = [cols.map(function (c) { return q(c[1]); }).concat(hasDesc ? ['Description'] : []).join(',')];
     pick.forEach(function (r) {
+      var dd = r.querySelector('.desc');
       lines.push(cols.map(function (c) {
         var td = r.cells[c[0]]; if (!td) return '';
         var f = td.querySelector('select, input:not([type=checkbox])');
         if (f) return q(f.value);
         var parts = Array.prototype.map.call(td.querySelectorAll('.v, .sub'), function (x) { return x.textContent.trim(); });
-        var main = td.cloneNode(true); Array.prototype.forEach.call(main.querySelectorAll('.v, .sub, button'), function (x) { x.remove(); });
+        var main = td.cloneNode(true); Array.prototype.forEach.call(main.querySelectorAll('.v, .sub, button, .desc'), function (x) { x.remove(); });
         return q([main.textContent.trim()].concat(parts).filter(Boolean).join(' / '));
-      }).join(','));
+      }).concat(hasDesc ? [q(dd ? dd.getAttribute('data-d').replace(/\n/g, ' ') : '')] : []).join(','));
     });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
@@ -1420,7 +1486,7 @@
         var r = x.r, q = state.sugQty[x.k] != null ? state.sugQty[x.k] : x.need;
         var fac = x.factory ? esc(x.factory) : '<select class="cellsel setfac" data-sku="' + esc(r.sku) + '" aria-label="Choose the factory"' + (r.sku ? '' : ' disabled') + '><option value="">Choose…</option><option>Gai</option><option>Sandy</option></select>';
         h.push('<tr><td class="pk"><input type="checkbox" class="pick sugpick" data-k="' + esc(x.k) + '"' + (sugIsOn(x) ? ' checked' : '') + (x.factory ? '' : ' disabled title="Choose the factory first"') + ' aria-label="Order ' + esc(r.product) + '"></td>' +
-          '<td class="p"><div class="pc">' + thumb(r) + '<div>' + esc(r.product) + (r.variant ? '<div class="v">' + esc(r.variant) + '</div>' : '') + (x.added ? '<div class="v">' + x.added + ' already added today</div>' : '') + '</div></div></td>' +
+          '<td class="p"><div class="pc">' + thumb(r) + '<div>' + esc(r.product) + (r.variant ? '<div class="v">' + esc(r.variant) + '</div>' : '') + (x.added ? '<div class="v">' + x.added + ' already added today</div>' : '') + descHtml(r.sku, r.product, r.variant) + '</div></div></td>' +
           '<td data-sv="' + (STATUS[r.status] || { rank: 9 }).rank + '">' + statusCell(r) + '</td><td data-sv="' + esc(x.factory || 'zz') + '">' + fac + '</td>' +
           '<td class="r num">' + n(r.stock) + '</td><td class="r num">' + n((r.incomingFactory || 0) + (r.incomingManual || 0)) + '</td><td class="r num">' + n(r.sold30) + '</td><td class="r num">' + (r.daysLeft == null ? '–' : n(r.daysLeft)) + '</td>' +
           '<td data-sv="' + esc(r.orderBy === 'ASAP' ? '0000' : r.orderBy) + '">' + esc(r.orderBy || '–') + '</td>' +
@@ -1457,7 +1523,7 @@
     else {
       h.push('<div class="tablewrap"><table class="plain sortable" data-sid="po-wait"><thead><tr><th>Product</th><th>Factory code</th><th>For</th><th>Needed by</th><th class="r">Qty</th><th class="nosort"></th></tr></thead><tbody>');
       wait.forEach(function (l) {
-        h.push('<tr><td class="p"><div class="pc">' + lineThumb(l) + '<div>' + esc(l.product) + (l.size && low(l.product).indexOf(low(l.size)) < 0 ? '<div class="v">' + esc(l.size) + '</div>' : '') + '</div></div></td>' +
+        h.push('<tr><td class="p"><div class="pc">' + lineThumb(l) + '<div>' + esc(l.product) + (l.size && low(l.product).indexOf(low(l.size)) < 0 ? '<div class="v">' + esc(l.size) + '</div>' : '') + lineDesc(l) + '</div></div></td>' +
           '<td>' + (l.factoryCode ? esc(l.factoryCode) : '<span class="tag2 hot">No code</span>') + '</td>' +
           '<td data-sv="' + esc(l.restock ? 'Restock' : l.orderNo) + '">' + (l.restock ? '<span class="tag2">Restock</span>' : esc(l.orderNo) + '<div class="sub">' + esc(l.customer) + '</div>') + '</td>' +
           '<td>' + esc(l.due) + '</td>' +
@@ -1516,7 +1582,7 @@
         : '<select class="cellsel lstatus" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '" aria-label="Status">' + opts.map(function (o) { return '<option' + (o === l.status ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
       var pick = l.tab === 'Check orders' ? '' : '<input type="checkbox" class="pick lpick" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '"' + (state.lsel[l.lineId] ? ' checked' : '') + ' aria-label="Select ' + esc(l.orderNo + ' ' + l.product) + '">';
       h.push('<tr' + (state.lsel[l.lineId] ? ' class="sel"' : '') + '><td class="pk">' + pick + '</td><td data-sv="' + esc(l.orderDate + ' ' + l.orderNo) + '">' + (l.restock ? '<span class="tag2">Restock</span>' : esc(l.orderNo)) + '<div class="sub">' + esc(l.orderDate) + '</div></td><td class="wrap">' + (l.restock ? '<span class="dim">–</span>' : esc(l.customer)) + '</td>' +
-        '<td class="p"><div class="pc">' + lineThumb(l) + '<div>' + esc(l.product) + (l.size && low(l.product).indexOf(low(l.size)) < 0 ? '<div class="v">' + esc(l.size) + '</div>' : '') + (l.factoryCode ? '<div class="v">' + esc(l.factoryCode) + '</div>' : '') + '</div></div></td>' +
+        '<td class="p"><div class="pc">' + lineThumb(l) + '<div>' + esc(l.product) + (l.size && low(l.product).indexOf(low(l.size)) < 0 ? '<div class="v">' + esc(l.size) + '</div>' : '') + (l.factoryCode ? '<div class="v">' + esc(l.factoryCode) + '</div>' : '') + lineDesc(l) + '</div></div></td>' +
         '<td>' + esc(fname) + '</td><td class="r num">' + n(l.qty) + '</td><td>' + esc(l.due) + '</td><td data-sv="' + esc(l.status) + '">' + status + '</td><td>' + (l.po ? esc(l.po) : '<span class="dim">–</span>') + '</td>' +
         '<td class="notes"><textarea class="note-in lnote" rows="1" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '" placeholder="Add a note" aria-label="Notes">' + esc(l.notes) + '</textarea></td></tr>');
     });
@@ -1642,7 +1708,7 @@
       h.push('<div class="tablewrap"><table class="plain sortable" data-sid="amz-check"><thead><tr><th>Product</th><th>Range</th><th>SKU</th><th>ASIN</th><th class="r">In stock</th><th class="r">On order</th><th class="r">Amazon shows</th><th>Check</th><th class="r">Sold 30 days</th></tr></thead><tbody>');
       shown.forEach(function (r) {
         var a = r.a;
-        h.push('<tr><td class="p"><div class="pc">' + thumb({ img: a.img, product: a.product || a.title, variant: a.variant }) + '<div>' + esc(a.product || a.title) + (a.variant ? '<div class="v">' + esc(a.variant) + '</div>' : '') + '</div></div></td>' +
+        h.push('<tr><td class="p"><div class="pc">' + thumb({ img: a.img, product: a.product || a.title, variant: a.variant, sku: a.sku }) + '<div>' + esc(a.product || a.title) + (a.variant ? '<div class="v">' + esc(a.variant) + '</div>' : '') + (a.product ? '' : '<div class="v">Amazon title (not found in Shopify)</div>') + descHtml(a.sku, a.product, a.variant) + '</div></div></td>' +
           '<td>' + (isXS(a) ? 'X.S' : 'Core' + (a.factory ? '<div class="sub">' + esc(a.factory) + '</div>' : '')) + '</td><td class="num">' + esc(a.sku) + (a.sameSku && a.sameSku.length ? '<div class="sub" title="' + esc('Also used by: ' + a.sameSku.join(', ')) + '">Same SKU on another Shopify product</div>' : '') + '</td><td>' + esc(a.asin) + '</td>' +
           '<td class="r num">' + (a.stock == null ? '–' : n(a.stock)) + '</td><td class="r num">' + (a.incoming ? n(a.incoming) : '–') + '</td><td class="r num">' + (a.amazonQty == null ? '–' : n(a.amazonQty)) + '</td>' +
           '<td data-sv="' + r.ck[1] + '"><span class="tag2' + (r.ck[2] ? ' ' + r.ck[2] : '') + '">' + esc(r.ck[0]) + '</span></td><td class="r num">' + (a.sold30 == null ? '–' : n(a.sold30)) + '</td></tr>');
@@ -1668,7 +1734,7 @@
       sug.forEach(function (sg) {
         var q = state.xsQty[sg.key] != null ? state.xsQty[sg.key] : sg.need, blocked = sg.kind === 'core' && !sg.factory;
         h.push('<tr><td class="pk"><input type="checkbox" class="pick xspick" data-sku="' + esc(sg.key) + '"' + (state.xsOff[sg.key] || blocked ? '' : ' checked') + (blocked ? ' disabled title="Set Gai or Sandy for this product first"' : '') + ' aria-label="Add ' + esc(sg.name) + '"></td>' +
-          '<td class="p"><div class="pc">' + thumb({ img: sg.img, product: sg.product || sg.name, variant: sg.variant }) + '<div>' + esc(sg.product || sg.name) + (sg.variant ? '<div class="v">' + esc(sg.variant) + '</div>' : '') + '</div></div></td>' +
+          '<td class="p"><div class="pc">' + thumb({ img: sg.img, product: sg.product || sg.name, variant: sg.variant, sku: sg.sku }) + '<div>' + esc(sg.product || sg.name) + (sg.variant ? '<div class="v">' + esc(sg.variant) + '</div>' : '') + descHtml(sg.sku, sg.product || sg.name, sg.variant) + '</div></div></td>' +
           '<td>' + (blocked ? '<span class="tag2 hot">No factory set</span>' : esc(sg.dest)) + '</td><td>' + (sg.code ? esc(sg.code) : '<span class="dim">–</span>') + '</td>' +
           '<td class="r num">' + n(sg.stock) + '</td><td class="r num">' + (sg.incoming ? n(sg.incoming) : '–') + '</td><td class="r num">' + (sg.aq == null ? '–' : n(sg.aq)) + '</td>' +
           '<td class="r"><input class="cellin xssugqty" type="number" min="1" max="9999" step="1" data-sku="' + esc(sg.key) + '" value="' + q + '" aria-label="Pieces to add"></td></tr>');
@@ -1691,7 +1757,7 @@
       h.push('<div class="tablewrap"><table class="plain sortable" data-sid="xs"><thead><tr><th>Product</th><th>Factory code</th><th>SKU</th><th>On Amazon</th><th>Stock</th><th class="r">In stock</th><th class="r">On order</th><th>Last ordered</th><th class="r">Qty to order</th></tr></thead><tbody>');
       xs.forEach(function (x) {
         var st = xsState(x, c.low);
-        h.push('<tr><td class="p"><div class="pc">' + thumb({ img: x.img, product: x.product, variant: [x.colour, x.size].filter(Boolean).join(' / ') }) + '<div>' + esc(x.product) + '<div class="v">' + esc([x.colour, x.size].filter(Boolean).join(', ')) + '</div></div></div></td><td>' + esc(x.factoryCode) + '</td><td class="num">' + esc(x.sku) + '</td>' +
+        h.push('<tr><td class="p"><div class="pc">' + thumb({ img: x.img, product: x.product, variant: [x.colour, x.size].filter(Boolean).join(' / '), sku: x.sku }) + '<div>' + esc(x.product) + '<div class="v">' + esc([x.colour, x.size].filter(Boolean).join(', ')) + '</div>' + descHtml(x.sku, x.product, '') + '</div></div></td><td>' + esc(x.factoryCode) + '</td><td class="num">' + esc(x.sku) + '</td>' +
           '<td>' + (x.onAmazon ? 'Yes' : '<span class="dim">–</span>') + '</td><td data-sv="' + st[1] + '">' + (st[1] <= 1 ? '<span class="tag2' + (st[1] === 0 ? ' hot' : '') + '">' + st[0] + '</span>' : '<span class="sub">' + st[0] + '</span>') + '</td>' +
           '<td class="r num">' + (x.stock == null ? '–' : n(x.stock)) + '</td><td class="r num">' + (x.incoming ? n(x.incoming) : '–') + '</td><td>' + (x.last ? esc(x.last) : '<span class="dim">–</span>') + '</td>' +
           '<td class="r"><input class="cellin xsqty" type="number" min="0" max="9999" step="1" data-sku="' + esc(x.sku) + '" value="' + (x.qty || '') + '" aria-label="Quantity to order"></td></tr>');
