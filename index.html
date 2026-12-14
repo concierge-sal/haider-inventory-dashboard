@@ -1336,7 +1336,8 @@
   }
   // Rows per page (25 by default, remembered) and the page each list is on.
   state.psize = 25; state.pg = {}; state.pgSig = {}; state.dsel = {};
-  var PSIZES = [25, 50, 100, 200];
+  var ALLROWS = 100000; // "All" in the rows-per-page list
+  var PSIZES = [25, 50, 100, 200, ALLROWS];
   function dataRows(t) { return Array.prototype.filter.call(t.tBodies[0].rows, function (r) { return r.cells.length > 1; }); }
   function rowKey(r) { return Array.prototype.slice.call(r.cells, 0, 5).map(function (td) { return cellVal(td); }).join('|'); }
   function pagerFor(wrap, sid, total, pi) {
@@ -1350,7 +1351,7 @@
     var nums = [];
     for (var i = 0; i < pages; i++) if (i === 0 || i === pages - 1 || Math.abs(i - pi) <= 1) nums.push(i); else if (nums[nums.length - 1] !== '…') nums.push('…');
     el.innerHTML = '<span class="pinfo">Showing <b>' + n(from) + '–' + n(to) + '</b> of ' + n(total) + '</span>' +
-      '<label class="psz">Rows per page <select class="cellsel psize" aria-label="Rows per page">' + PSIZES.map(function (v) { return '<option' + (v === size ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select></label>' +
+      '<label class="psz">Rows per page <select class="cellsel psize" aria-label="Rows per page">' + PSIZES.map(function (v) { return '<option value="' + v + '"' + (v === size ? ' selected' : '') + '>' + (v === ALLROWS ? 'All' : v) + '</option>'; }).join('') + '</select></label>' +
       (pages > 1 ? '<span class="pnav"><button type="button" class="mini" data-pgto="' + (pi - 1) + '"' + (pi === 0 ? ' disabled' : '') + ' aria-label="Previous page">‹</button>' +
         nums.map(function (x) { return x === '…' ? '<span class="dim">…</span>' : '<button type="button" class="mini' + (x === pi ? ' solid' : '') + '" data-pgto="' + x + '"' + (x === pi ? ' aria-current="page"' : '') + '>' + (x + 1) + '</button>'; }).join('') +
         '<button type="button" class="mini" data-pgto="' + (pi + 1) + '"' + (pi >= pages - 1 ? ' disabled' : '') + ' aria-label="Next page">›</button></span>' : '');
