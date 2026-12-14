@@ -515,6 +515,21 @@
   .pulse { position: relative; animation: pulse 1s ease-out 3 !important; }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.75); } 100% { box-shadow: 0 0 0 14px rgba(255,255,255,0); } }
   .side-out { display: none; }
+  .side-keys { display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 0 10px; font-size: 12px; color: var(--g3t); }
+  .side-keys:hover { color: var(--white); }
+  kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border: 1px solid var(--g4); border-bottom-width: 2px; border-radius: 5px; background: #141414; color: var(--g1); font: 500 11.5px/1.5 inherit; text-align: center; }
+  .keys { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  .keys[hidden] { display: none; }
+  .keys-box { width: min(860px, calc(100vw - 32px)); max-height: calc(100vh - 60px); overflow: auto; border-radius: 14px; background: rgba(18,18,18,.96); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 30px 70px rgba(0,0,0,.6); }
+  .keys-box header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 12px 20px; border-bottom: 1px solid var(--g4); }
+  .keys-box header b { font-weight: 500; color: var(--white); font-size: 15px; }
+  .keys-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 6px 28px; padding: 14px 20px 20px; }
+  .keys-grid h3 { margin: 10px 0 8px; font-size: 12.5px; font-weight: 500; color: var(--g3t); }
+  .keys-grid dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; align-items: baseline; }
+  .keys-grid dt { margin: 0; color: var(--g2); font-size: 12.5px; white-space: nowrap; }
+  .keys-grid dt span { color: var(--g2); }
+  .keys-grid dd { margin: 0; color: var(--g1); font-size: 13px; }
+  @media (max-width: 700px) { .keys-grid dt { white-space: normal; } }
   /* ---------- phones: every table row becomes a card, nothing scrolls sideways ---------- */
   @media (max-width: 700px) {
     .side-out { display: flex; margin-top: 10px; }
@@ -1479,6 +1494,7 @@
       });
     });
     if (state.data) h.push('<p class="stamp2">Updated ' + esc(D().updated || '') + '<br>Next update 7:00am Perth</p>');
+    h.push('<button type="button" class="linkbtn side-keys" data-keys="1">Keyboard shortcuts <kbd>?</kbd></button>');
     h.push('<button type="button" class="nav side-out" data-signout="1"><span class="t">Sign out</span></button>');
     $('pages').innerHTML = h.join('');
   }
@@ -1989,7 +2005,7 @@
     h.push('<div class="controls groups"><div class="tools">' +
       segRow('amzf', F, [['attention', 'Needs attention', cnt('attention')], ['open', 'Needs stock, not planned', cnt('open')], ['need', 'Needs stock', cnt('need')], ['over', 'Amazon shows too many', cnt('over')], ['off', 'Not for sale on Amazon', cnt('off')], ['ok', 'Enough stock', cnt('ok')], ['all', 'All listings', ranged.length]], 'Show') +
       segRow('amzr', R, [['all', 'X.S and core'], ['xs', 'X.S', rows.filter(function (r) { return isXS(r.a); }).length], ['core', 'Core', rows.filter(function (r) { return !isXS(r.a); }).length]], 'Range') +
-      '</div><p class="hint">Tick listings to add them to restock (X.S list or next PO) or take X.S off the list.</p></div>');
+      '</div><p class="hint">Tick listings to add them to restock (X.S list or next PO) or take X.S off the list. Shift-click to tick a range; press ? for shortcuts.</p></div>');
     if (!shown.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : F === 'open' ? 'Every listing that needs stock is already on a list or on its way.' : 'No listings in this group.') + '</p>');
     else {
       var selA = state.dsel['amz-check'] || (state.dsel['amz-check'] = {});
@@ -2071,7 +2087,7 @@
       segRow('xsg', G, [['all', 'All', inFam.length], ['open', 'Needs stock, not on list', cntX('open')], ['need', 'Needs stock', cntX('need')], ['list', 'On the order list', cntX('list')], ['ok', 'Enough stock', cntX('ok')], ['made', 'Made to order', cntX('made')]], 'Show') +
       (anyAmazon ? segRow('xsf', state.xsF, [['amazon', 'On Amazon', all.filter(function (x) { return x.onAmazon; }).length], ['all', 'All X.S', all.length]], 'Listed') : '') +
       '<label class="famsel">Product <select id="xsFam" class="cellsel"><option value="">All products (' + famNames.length + ')</option>' + famNames.map(function (f) { return '<option value="' + esc(f) + '"' + (f === fam ? ' selected' : '') + '>' + esc(f) + ' (' + fams[f] + ')</option>'; }).join('') + '</select></label>' +
-      '</div><p class="hint">Tick pieces to top them up to ' + c.target + ', set one quantity for all of them, or take them off the list. "Needs stock" means ' + c.low + ' or fewer in stock and on order (Settings).</p></div>');
+      '</div><p class="hint">Tick pieces to top them up to ' + c.target + ', set one quantity for all of them, or take them off the list. Shift-click to tick a range. "Needs stock" means ' + c.low + ' or fewer in stock and on order (Settings).</p></div>');
     if (!xs.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : G === 'open' ? 'Every X.S piece that needs stock is already on the order list.' : all.length ? 'No X.S pieces in this group.' : 'No X.S products yet.') + '</p>');
     else {
       var selX = state.dsel.xs || (state.dsel.xs = {});
@@ -2590,7 +2606,125 @@
   // A click anywhere in a tick-box cell ticks it, so the target is the whole cell, not the 18px box.
   document.addEventListener('click', function (e) {
     var td = e.target.closest && e.target.closest('td.pk, th.pk'); if (!td || e.target.closest('input, label, a, button')) return;
-    var box = td.querySelector('input[type=checkbox]'); if (box && !box.disabled) box.click();
+    var box = td.querySelector('input[type=checkbox]'); if (box && !box.disabled) { shiftProxy = e.shiftKey; box.click(); }
+  });
+
+  // ================= shortcuts: tick ranges and move around with the keyboard =================
+  // Shift-click a tick box: ticks (or unticks) every row between it and the last one you clicked.
+  // Arrow up/down on a tick box moves to the next row; with Shift it ticks as it goes. Space ticks the row.
+  // Ctrl/⌘ + A ticks every row shown, Esc clears the ticks, "/" jumps to search, "g" then a letter opens a screen, "?" lists them all.
+  var pickAnchor = {}, shiftProxy = false, gWait = 0;
+  function rowBox(el) { var b = el && el.closest && el.closest('input.pick'); return b && b.type === 'checkbox' && b.closest('tbody') ? b : null; }
+  function pickKey(b) { return b.getAttribute('data-key') || b.getAttribute('data-sku') || b.getAttribute('data-k') || b.getAttribute('data-id') || ''; }
+  function tableSid(t) { return t.getAttribute('data-sid') || (t.querySelector('#tbody') ? 'products' : ''); }
+  function findTable(sid) { return sid === 'products' ? $('tbody').closest('table') : document.querySelector('.page:not(.hidden) table[data-sid="' + sid + '"]'); }
+  function liveBoxes(t) { return t ? Array.prototype.filter.call(t.querySelectorAll('tbody input.pick[type=checkbox]'), function (b) { var tr = b.closest('tr'); return !tr.classList.contains('pg-hide') && tr.offsetParent !== null; }) : []; }
+  function pageTables() {
+    var pg = document.querySelector('.page:not(.hidden)'), list = pg ? Array.prototype.slice.call(pg.querySelectorAll('table')) : [];
+    if (state.page === 'products' && $('tbody')) list.unshift($('tbody').closest('table'));
+    return list.filter(function (t, i) { return list.indexOf(t) === i && liveBoxes(t).length; });
+  }
+  // Ticks or unticks one box and keeps the screen's own record of it; returns what needs refreshing.
+  function applyPick(b, on) {
+    if (b.disabled || b.checked === on) return null;
+    b.checked = on; b.closest('tr').classList.toggle('sel', on);
+    var c = b.classList, sid = tableSid(b.closest('table')), k = pickKey(b);
+    if (c.contains('dlpick')) { var ds = state.dsel[sid] || (state.dsel[sid] = {}); if (on) ds[k] = 1; else delete ds[k]; return 'dl:' + sid; }
+    if (c.contains('sugpick')) { ($('page-order')._sug || []).forEach(function (x) { if (x.k === k) sugSet(x, on); }); return 'order'; }
+    if (c.contains('xspick')) { if (on) delete state.xsOff[k]; else state.xsOff[k] = 1; return 'xs'; }
+    if (c.contains('lpick')) { if (on) state.lsel[k] = b.getAttribute('data-tab'); else delete state.lsel[k]; return 'orders'; }
+    if (k) { if (on) state.sel[k] = 1; else delete state.sel[k]; return 'products'; }
+    return null;
+  }
+  function afterPicks(kinds) {
+    Object.keys(kinds).forEach(function (k) {
+      if (k === 'order') renderOrder(); else if (k === 'xs') renderXS(); else if (k === 'orders') renderOrders(); else if (k === 'products') renderTable();
+      else if (k.indexOf('dl:') === 0) { var sid = k.slice(3), t = findTable(sid); if (t) paginate(t); bulkBar(sid); }
+    });
+  }
+  // Rows are found by position, so two rows that share a name are still told apart.
+  function rangePick(sid, from, to, on) {
+    var kinds = {}, n = 0, boxes = liveBoxes(findTable(sid));
+    for (var i = Math.min(from, to); i <= Math.max(from, to); i++) { var b = boxes[i]; if (!b) continue; var k = applyPick(b, on); if (k) { kinds[k] = 1; n++; } }
+    afterPicks(kinds);
+    return n;
+  }
+  function focusAt(sid, i) { var b = liveBoxes(findTable(sid))[i]; if (b) { b.focus({ preventScroll: true }); b.closest('tr').scrollIntoView({ block: 'nearest' }); } }
+  // Shift-click: no text gets highlighted, and the rows in between follow the box you clicked.
+  document.addEventListener('mousedown', function (e) { if (e.shiftKey && e.target.closest && (rowBox(e.target) || e.target.closest('tbody td.pk'))) e.preventDefault(); });
+  document.addEventListener('click', function (e) {
+    var b = rowBox(e.target); if (!b) return;
+    var t = b.closest('table'), sid = tableSid(t), boxes = liveBoxes(t), j = boxes.indexOf(b), shift = e.shiftKey || shiftProxy, a = pickAnchor[sid];
+    shiftProxy = false; pickAnchor[sid] = { i: j, key: pickKey(b) };
+    if (!shift || !a || j < 0) return;
+    var i = boxes[a.i] && pickKey(boxes[a.i]) === a.key ? a.i : boxes.map(pickKey).indexOf(a.key);
+    if (i < 0 || i === j) return;
+    var on = b.checked;
+    setTimeout(function () { rangePick(sid, i, j, on); showToast((on ? 'Ticked ' : 'Unticked ') + (Math.abs(i - j) + 1) + ' rows.'); focusAt(sid, j); }, 0);
+  }, true);
+
+  // [x] shows as a key.
+  var KEYS = [
+    ['Ticking rows', [
+      ['[Shift] + click a box', 'Tick every row from the last box you clicked to this one (or untick them)'],
+      ['[Ctrl] / [⌘] + [A]', 'Tick every row shown'],
+      ['[Esc]', 'Clear the ticks on this screen'],
+      ['[↑] [↓]', 'Move between rows (click a tick box first)'],
+      ['[Shift] + [↑] [↓]', 'Tick rows as you move'],
+      ['[Space]', 'Tick or untick the row you are on']]],
+    ['Finding things', [
+      ['[/]', 'Jump to search'],
+      ['[Esc] in search', 'Clear the search'],
+      ['Click a column title', 'Sort by it; click again to reverse']]],
+    ['Go to a screen: press g, then a letter', [
+      ['[g] [t]', 'Today'], ['[g] [w]', 'What to order'], ['[g] [n]', 'Next PO'], ['[g] [p]', 'POs to send'], ['[g] [c]', 'Customer orders'],
+      ['[g] [k]', 'Amazon stock check'], ['[g] [r]', 'Restock for Amazon'], ['[g] [x]', 'X.S order list'], ['[g] [a]', 'All products'], ['[g] [s]', 'Settings']]],
+    ['Other', [['[?]', 'Show or hide this list'], ['[Esc]', 'Close a pop-up or the helper']]]
+  ];
+  var GO = { t: 'today', w: 'order', n: 'po', p: 'pos', c: 'orders', k: 'amz-check', r: 'amz-restock', x: 'amz-xs', a: 'products', s: 'settings' };
+  var keysEl = document.createElement('div'); keysEl.className = 'keys'; keysEl.setAttribute('role', 'dialog'); keysEl.setAttribute('aria-label', 'Keyboard shortcuts'); keysEl.hidden = true;
+  keysEl.innerHTML = '<div class="keys-box"><header><b>Shortcuts</b><button type="button" class="bot-x" data-keys-close aria-label="Close">×</button></header><div class="keys-grid">' +
+    KEYS.map(function (g) { return '<section><h3>' + esc(g[0]) + '</h3><dl>' + g[1].map(function (k) { return '<dt>' + esc(k[0]).replace(/\[([^\]]+)\]/g, '<kbd>$1</kbd>') + '</dt><dd>' + esc(k[1]) + '</dd>'; }).join('') + '</dl></section>'; }).join('') + '</div></div>';
+  document.body.appendChild(keysEl);
+  function showKeys(on) { keysEl.hidden = !on; if (on) keysEl.querySelector('[data-keys-close]').focus(); }
+  keysEl.addEventListener('click', function (e) { if (e.target === keysEl || e.target.closest('[data-keys-close]')) showKeys(false); });
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-keys]')) showKeys(true); });
+  function clearTicks() {
+    var kinds = {}, n = 0;
+    pageTables().forEach(function (t) { liveBoxes(t).forEach(function (b) { if (b.checked) { var k = applyPick(b, false); if (k) { kinds[k] = 1; n++; } } }); var sid = tableSid(t); if (state.dsel[sid] && Object.keys(state.dsel[sid]).length) { state.dsel[sid] = {}; kinds['dl:' + sid] = 1; n++; } });
+    if (state.page === 'products' && Object.keys(state.sel).length) { state.sel = {}; kinds.products = 1; n++; }
+    if (state.page === 'orders' && Object.keys(state.lsel).length) { state.lsel = {}; kinds.orders = 1; n++; }
+    afterPicks(kinds);
+    return n;
+  }
+  document.addEventListener('keydown', function (e) {
+    var a = document.activeElement, b = rowBox(a);
+    // Arrow keys on a tick box: move between rows; with Shift, tick as you go.
+    if (b && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      var t = b.closest('table'), sid = tableSid(t), boxes = liveBoxes(t), i0 = boxes.indexOf(b), i1 = i0 + (e.key === 'ArrowDown' ? 1 : -1);
+      if (!boxes[i1]) return;
+      e.preventDefault();
+      pickAnchor[sid] = { i: i1, key: pickKey(boxes[i1]) };
+      if (e.shiftKey) rangePick(sid, i0, i1, true);
+      focusAt(sid, i1);
+      return;
+    }
+    var typing = a && (/INPUT|SELECT|TEXTAREA/.test(a.tagName) && !b) || (a && a.isContentEditable);
+    var blocked = modal.classList.contains('on') || bot.open;
+    if (e.key === 'Escape' && !keysEl.hidden) { showKeys(false); return; }
+    if (typing || blocked) return;
+    if (e.key === '?') { e.preventDefault(); showKeys(keysEl.hidden); return; }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'a' || e.key === 'A')) {
+      var tbl = pageTables()[0]; if (!tbl) return;
+      e.preventDefault();
+      var sidA = tableSid(tbl), n = rangePick(sidA, 0, liveBoxes(tbl).length - 1, true);
+      showToast(n ? 'Ticked ' + n + ' more row' + (n === 1 ? '' : 's') + '. Esc clears them.' : 'Every row shown is already ticked.');
+      return;
+    }
+    if (e.key === 'Escape') { if (clearTicks()) showToast('Ticks cleared.'); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (gWait && Date.now() - gWait < 1500 && GO[e.key.toLowerCase()]) { e.preventDefault(); gWait = 0; location.hash = GO[e.key.toLowerCase()]; return; }
+    gWait = e.key === 'g' ? Date.now() : 0;
   });
   $('pages').addEventListener('click', function (e) { if (e.target.closest('[data-signout]')) { e.stopPropagation(); $('signout').click(); } }, true);
   if (getPw()) { showApp(); load(); } else showSignin('');
