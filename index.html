@@ -85,12 +85,12 @@
   .bar .search { width: 280px; height: 36px; padding: 0 12px; background: rgba(0,0,0,.35); border: 1px solid var(--g4); border-radius: 8px; }
   .bar .search:focus { outline: none; border-color: var(--g2); }
 
-  main { max-width: 1360px; margin: 0 auto; padding: 32px 24px 48px; }
+  main { max-width: 1360px; margin: 0 auto; padding: 32px 24px 96px; }
 
   /* ---------- hero: headline beside a campaign image ---------- */
-  .hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: stretch; margin-bottom: 32px; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.8fr); gap: 32px; align-items: stretch; margin-bottom: 28px; }
   .hero-text { align-self: center; }
-  .hero-img { position: relative; min-height: 260px; border-radius: 12px; overflow: hidden; background: #0a0a0a; }
+  .hero-img { position: relative; min-height: 190px; border-radius: 12px; overflow: hidden; background: #0a0a0a; }
   .hero-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 8% 92%; filter: brightness(.8) contrast(1.08); transform: scale(1.08); animation: settle 2.4s cubic-bezier(.2,.7,.2,1) .1s both; }
   .hero-img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11,11,11,.55) 0%, rgba(11,11,11,0) 22%), linear-gradient(0deg, rgba(0,0,0,.5), rgba(0,0,0,0) 40%); }
   .hero-img .tag { position: absolute; right: 16px; bottom: 14px; z-index: 1; display: flex; align-items: center; gap: 8px; color: var(--g2); font-size: 12px; }
@@ -337,7 +337,16 @@
   .tablewrap thead th { position: sticky; top: 0; z-index: 5; background: #121212; border-bottom: 1px solid var(--g4); padding: 12px 12px; vertical-align: bottom; }
   .tablewrap td { padding: 12px 12px; vertical-align: middle; border-bottom: 1px solid #1c1c1c; }
   .tablewrap th + th, .tablewrap td + td { border-left: 1px solid #161616; }
-  .tablewrap th.pk, .tablewrap td.pk { width: 44px; padding-right: 6px; text-align: center; }
+  .tablewrap th.pk, .tablewrap td.pk { width: 44px; padding-right: 6px; text-align: center; cursor: pointer; }
+  .tablewrap .pick { width: 18px; height: 18px; }
+  .skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 10px 14px; background: var(--white); color: var(--black); border-radius: 8px; font-weight: 600; text-decoration: none; }
+  .skip-link:focus { top: 12px; }
+  #content:focus { outline: none; }
+  /* Compact rows: no description line, smaller photos and padding */
+  body.compact .desc, body.compact .dpre { display: none; }
+  body.compact .tablewrap td { padding-top: 6px; padding-bottom: 6px; }
+  body.compact .thumb { width: 38px; height: 38px; }
+  #density[aria-pressed="true"] { background: rgba(255,255,255,.08); }
   /* Pinned columns: tick box + product stay on the left, the number you type stays on the right */
   .tablewrap .stl, .tablewrap .str { position: sticky; z-index: 2; background: #080808; }
   .tablewrap thead th.stl, .tablewrap thead th.str { z-index: 6; background: #121212; }
@@ -390,7 +399,7 @@
 
   /* ---------- layout: sidebar + one screen at a time ---------- */
   .shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: calc(100vh - 56px); }
-  .shell main { max-width: 1440px; width: 100%; margin: 0; padding: 28px 32px 56px; }
+  .shell main { max-width: 1440px; width: 100%; margin: 0; padding: 28px 32px 96px; }
   .side { position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto; padding: 18px 12px 24px; border-right: 1px solid var(--g4); background: rgba(0,0,0,.25); scrollbar-width: thin; }
   .side .grp { margin: 18px 10px 6px; font-size: 12px; color: var(--g3t); }
   .side .grp:first-child { margin-top: 2px; }
@@ -406,6 +415,11 @@
   .bar .where { color: var(--g2); margin-right: 0; white-space: nowrap; }
   .bar .fresh { margin-right: auto; padding: 3px 9px; border: 1px solid var(--g4); border-radius: 999px; color: var(--g3t); font-size: 12px; white-space: nowrap; }
   .setgrid .cellin.wide { width: 300px; max-width: 100%; }
+  details.adv { margin-top: 26px; border-top: 1px solid var(--g4); padding-top: 18px; max-width: 880px; }
+  details.adv > summary { cursor: pointer; color: var(--g1); font-weight: 500; list-style: none; display: flex; align-items: center; gap: 10px; }
+  details.adv > summary::before { content: "›"; display: inline-block; transition: transform .2s ease; color: var(--g2); font-size: 18px; }
+  details.adv[open] > summary::before { transform: rotate(90deg); }
+  details.adv > summary::-webkit-details-marker { display: none; }
   @media (max-width: 900px) { .bar .fresh { display: none; } }
   .bar .fresh.old { color: #ffd479; border-color: rgba(255,212,121,.45); }
   .stale { color: #ffd479; }
@@ -518,7 +532,9 @@
     .actbar .btn { margin-left: 0; width: 100%; justify-content: center; }
     .numbers { font-size: 13px; }
     .hero-img, .today-hero .art { display: none; }
-    .bot { right: 14px; bottom: 14px; }
+    .bot { right: 12px; bottom: 12px; }
+    .bot-launch { width: 44px; height: 44px; }
+    #density { display: none; }
     .bot-panel { position: fixed; left: 10px; right: 10px; bottom: 76px; width: auto; height: calc(100vh - 110px); }
   }
   /* ---------- motion ---------- */
@@ -554,6 +570,7 @@
 </style>
 </head>
 <body>
+<a class="skip-link" href="#content">Skip to content</a>
 
 <section class="signin hidden" id="signin">
   <form id="signinForm" autocomplete="on">
@@ -579,6 +596,7 @@
       <span class="where" id="where">Today</span>
       <span class="fresh" id="fresh" aria-live="polite"></span>
       <input class="search" id="search" type="search" placeholder="Search product, colour, SKU or order" aria-label="Search (press / to jump here)" title="Press / to search, Esc to clear">
+      <button class="btn" id="density" type="button" aria-pressed="false" title="Show more rows: hide description lines and use smaller photos">Compact</button>
       <button class="btn" id="reload" type="button">Reload</button>
       <button class="btn" id="signout" type="button">Sign out</button>
     </div>
@@ -589,7 +607,7 @@
     <main>
       <div class="state" id="state">Loading the latest forecast…</div>
 
-      <div id="content" class="hidden">
+      <div id="content" class="hidden" tabindex="-1">
         <div id="page-today" class="page">
           <div class="hero">
             <div class="hero-text">
@@ -750,9 +768,9 @@
     { k: 'stock', label: 'In stock', r: 1, f: function (r) { return r.stock == null ? '' : (r.stock < 0 ? '<span class="neg" title="Sold before it was in stock">' + r.stock + '</span>' : r.stock); } },
     { k: 'incoming', label: 'Incoming', r: 1, sv: function (r) { return (r.incomingFactory || 0) + (r.incomingManual || 0); }, f: function (r) { var v = (r.incomingFactory || 0) + (r.incomingManual || 0); return v ? v : '<span class="dim">–</span>'; } },
     { k: 'available', label: 'Available', r: 1, f: function (r) { return r.available == null ? '' : (r.available < 0 ? '<span class="neg">' + r.available + '</span>' : r.available); } },
-    { k: 'sold7', label: 'Sold 7 days', r: 1 },
-    { k: 'sold30', label: 'Sold 30 days', r: 1 },
-    { k: 'sold60', label: 'Sold 60 days', r: 1 },
+    { k: 'sold7', label: 'Sold 7d', title: 'Sold in the last 7 days', r: 1 },
+    { k: 'sold30', label: 'Sold 30d', title: 'Sold in the last 30 days', r: 1 },
+    { k: 'sold60', label: 'Sold 60d', title: 'Sold in the last 60 days', r: 1 },
     { k: 'daysLeft', label: 'Days left', r: 1, f: function (r) { return r.daysLeft == null ? '<span class="dim">–</span>' : r.daysLeft; } },
     { k: 'leadDays', label: 'Lead time', r: 1, f: function (r) { return r.leadDays == null ? '' : r.leadDays + ' days'; } },
     { k: 'orderBy', label: 'Order by', sv: function (r) { return r.orderBy === 'ASAP' ? -1 : (Date.parse(r.orderBy) || 9e15); }, f: function (r) { return r.orderBy ? esc(r.orderBy) : '<span class="dim">–</span>'; } },
@@ -867,7 +885,7 @@
     var tot = ch.reduce(function (t, c) { return t + c.v; }, 0), max = Math.max.apply(null, ch.map(function (c) { return c.v; }).concat([1]));
     $('channels').innerHTML = ch.map(function (c, i) {
       var pct = tot ? Math.round(c.v / tot * 100) : 0;
-      var why = !c.v && c.name === 'In-store' ? 'No sales rung through Shopify POS' : !c.v && c.name === 'Amazon' ? 'No Amazon orders in ShipStation' : '';
+      var why = !c.v && c.name === 'In-store' ? 'No in-store sales yet' : !c.v && c.name === 'Amazon' ? 'No Amazon sales yet (they come in through ShipStation)' : '';
       return '<div class="ch" data-i="' + i + '"><span class="n">' + c.name + '</span><span class="t"><span class="f" style="width:' + (c.v / max * 100).toFixed(2) + '%;animation-delay:' + (0.55 + i * 0.09).toFixed(2) + 's"></span></span><span class="v num"><span data-count="' + c.v + '">0</span><small>' + pct + '%</small></span>' + (why ? '<span class="note">' + why + '</span>' : '') + '</div>';
     }).join('');
     countUp($('channels'));
@@ -954,7 +972,7 @@
       var aria = state.sort === c.k ? (state.dir > 0 ? 'ascending' : 'descending') : 'none';
       if (c.k === 'pick') return '<th scope="col" class="pk"><input type="checkbox" class="pick" id="pickAll" aria-label="Select all products in this list"></th>';
       if (c.nosort) return '<th scope="col"><span class="sr">Actions</span></th>';
-      return '<th scope="col" tabindex="0" class="' + (c.r ? 'r' : '') + '" data-k="' + c.k + '" aria-sort="' + aria + '">' + c.label + mark + '</th>';
+      return '<th scope="col" tabindex="0" class="' + (c.r ? 'r' : '') + '" data-k="' + c.k + '" aria-sort="' + aria + '"' + (c.title ? ' title="' + c.title + '"' : '') + '>' + c.label + mark + '</th>';
     }).join('');
     var rows = visible();
     if (!rows.length) {
@@ -1424,8 +1442,8 @@
   });
   // Remember the page and the filters on this device (if the browser allows it).
   var PREF = 'ss-dash-prefs';
-  function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify({ v: 2, psize: state.psize, posF: state.posF, poF: state.poF, ordF: state.ordF, ordFac: state.ordFac, xsF: state.xsF, amzF: state.amzF, oFac: state.oFac, oSt: state.oSt, tsort: state.tsort })); } catch (e) {} }
-  (function () { try { var p = JSON.parse(localStorage.getItem(PREF) || '{}'); ['poF', 'posF', 'ordF', 'ordFac', 'xsF', 'amzF', 'oFac', 'oSt'].forEach(function (k) { if (p[k] != null) state[k] = p[k]; }); if (p.v === 2 && p.tsort) state.tsort = p.tsort; if (PSIZES.indexOf(p.psize) > -1) state.psize = p.psize; } catch (e) {} })();
+  function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify({ v: 2, compact: !!state.compact, psize: state.psize, posF: state.posF, poF: state.poF, ordF: state.ordF, ordFac: state.ordFac, xsF: state.xsF, amzF: state.amzF, oFac: state.oFac, oSt: state.oSt, tsort: state.tsort })); } catch (e) {} }
+  (function () { try { var p = JSON.parse(localStorage.getItem(PREF) || '{}'); ['poF', 'posF', 'ordF', 'ordFac', 'xsF', 'amzF', 'oFac', 'oSt'].forEach(function (k) { if (p[k] != null) state[k] = p[k]; }); if (p.v === 2 && p.tsort) state.tsort = p.tsort; if (p.compact) state.compact = true; if (PSIZES.indexOf(p.psize) > -1) state.psize = p.psize; } catch (e) {} })();
 
   function navCurrent(it) {
     if (it.id !== state.page) return false;
@@ -1637,7 +1655,7 @@
       csvBtn('order') + '</div></div>');
     if (!sug.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : all.length ? 'Nothing in this filter.' : 'Nothing needs ordering right now.') + '</p>');
     else {
-      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="order"><thead><tr><th class="pk nosort"><input type="checkbox" class="pick" id="sugAll" aria-label="Select all"' + (on.length && on.length === sug.filter(function (x) { return x.factory; }).length ? ' checked' : '') + '></th><th>Product</th><th>Status</th><th>Factory</th><th class="r">In stock</th><th class="r">On order</th><th class="r">Sold 30 days</th><th>Order by</th><th>Factory code</th><th class="r">Order (pcs)</th><th class="nosort"></th></tr></thead><tbody>');
+      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="order"><thead><tr><th class="pk nosort"><input type="checkbox" class="pick" id="sugAll" aria-label="Select all"' + (on.length && on.length === sug.filter(function (x) { return x.factory; }).length ? ' checked' : '') + '></th><th>Product</th><th>Status</th><th>Factory</th><th class="r">In stock</th><th class="r">On order</th><th class="r" title="Sold in the last 30 days">Sold 30d</th><th>Order by</th><th>Factory code</th><th class="r">Order (pcs)</th><th class="nosort"></th></tr></thead><tbody>');
       sug.forEach(function (x) {
         var r = x.r, q = state.sugQty[x.k] != null ? state.sugQty[x.k] : x.need;
         var fac = x.factory ? esc(x.factory) : '<select class="cellsel setfac" data-sku="' + esc(r.sku) + '" aria-label="Choose the factory"' + (r.sku ? '' : ' disabled') + '><option value="">Choose…</option><option>Gai</option><option>Sandy</option></select>';
@@ -1874,7 +1892,7 @@
     h.push('<div class="controls" style="margin-bottom:8px;border:0"><div class="tools"><div class="seg" role="group" aria-label="Show">' + [['attention', 'Needs attention (' + bad.length + ')'], ['all', 'All listings (' + rows.length + ')']].map(function (o) { return '<button type="button" data-amzf="' + o[0] + '" aria-pressed="' + (state.amzF === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div></div>');
     if (!shown.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'Every Amazon listing matches your stock.') + '</p>');
     else {
-      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="amz-check"><thead><tr><th>Product</th><th>Range</th><th>SKU</th><th>ASIN</th><th class="r">In stock</th><th class="r">On order</th><th class="r">Amazon shows</th><th>Check</th><th class="r">Sold 30 days</th></tr></thead><tbody>');
+      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="amz-check"><thead><tr><th>Product</th><th>Range</th><th>SKU</th><th>ASIN</th><th class="r">In stock</th><th class="r">On order</th><th class="r">Amazon shows</th><th>Check</th><th class="r" title="Sold in the last 30 days">Sold 30d</th></tr></thead><tbody>');
       shown.forEach(function (r) {
         var a = r.a;
         h.push('<tr><td class="p"><div class="pc">' + thumb({ img: a.img, product: a.product || a.title, variant: a.variant, sku: a.sku }) + '<div>' + esc(a.product || a.title) + (a.variant ? '<div class="v">' + esc(a.variant) + '</div>' : '') + (a.product ? '' : '<div class="v">Amazon title (not found in Shopify)</div>') + descHtml(a.sku, a.product, a.variant) + '</div></div></td>' +
@@ -1897,7 +1915,15 @@
     var pcs = on.reduce(function (t, sg) { return t + Number(state.xsQty[sg.key] != null ? state.xsQty[sg.key] : sg.need); }, 0);
     var h = ['<div class="page-head"><div class="grow"><h1>Restock for Amazon</h1><p>Pieces listed on Amazon with ' + c.low + ' or fewer in stock (counting what is on order), topped up to ' + c.target + ' each. X.S goes on the X.S order list; core pieces go on the next Gai or Sandy PO. Both numbers are in Settings.</p></div>' + (sug.length ? '<div class="view-actions"><button type="button" class="btn primary" id="addXs"' + (on.length ? '' : ' disabled') + '>Add ' + on.length + ' (' + n(pcs) + ' pcs)</button></div>' : '') + '</div>', sheetOnly()];
     if (!list.length && !anyAmazon) h.push('<p class="empty">The Amazon listings are not loaded yet. <button type="button" class="linkbtn" style="display:inline" data-goto2="amz-update">Upload the All Listings Report</button>.</p>');
-    else if (!sug.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'Every Amazon listing has enough stock, or its restock is already on a list.') + '</p><p style="text-align:center"><button type="button" class="btn" data-goto2="amz-xs">Open the X.S order list</button></p>');
+    else if (!sug.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : (function () {
+        var xsBy = {}; (D().xs || []).forEach(function (x) { xsBy[x.sku] = x; });
+        var lowL = list.filter(function (a) { return a.inShopify && (a.stock || 0) + (a.incoming || 0) <= c.low; });
+        var onXs = lowL.filter(function (a) { var x = xsBy[a.sku]; return x && x.qty > 0; }).length;
+        var made = lowL.filter(function (a) { var x = xsBy[a.sku]; return x && x.bespoke; }).length;
+        var rest = lowL.length - onXs - made;
+        if (!lowL.length) return 'Every Amazon listing has more than ' + c.low + ' in stock.';
+        return lowL.length + ' Amazon listing' + (lowL.length === 1 ? ' is' : 's are') + ' low, and nothing more needs adding: ' + [onXs ? onXs + ' already on the X.S order list' : '', made ? made + ' made to order' : '', rest > 0 ? rest + ' already waiting on the next Gai or Sandy PO' : ''].filter(Boolean).join(', ') + '.';
+      })()) + '</p><p style="text-align:center"><button type="button" class="btn" data-goto2="amz-xs">Open the X.S order list</button></p>');
     else {
       h.push('<div class="tablewrap"><table class="plain sortable" data-sid="xs-sug"><thead><tr><th class="pk nosort"><input type="checkbox" class="pick" id="xsAll" aria-label="Select all suggestions"' + (on.length === sug.length ? ' checked' : '') + '></th><th>Product</th><th>Goes to</th><th>Factory code</th><th class="r">In stock</th><th class="r">On order</th><th class="r">Amazon shows</th><th class="r">Add (pcs)</th></tr></thead><tbody>');
       sug.forEach(function (sg) {
@@ -1919,15 +1945,16 @@
     var el = $('page-amz-xs'), c = xsSettings(), all = D().xs || [];
     var anyAmazon = all.some(function (x) { return x.onAmazon; });
     var xs = all.filter(function (x) { return (state.xsF === 'all' || !anyAmazon || x.onAmazon) && matchQ(xsName(x) + ' ' + x.sku + ' ' + x.factoryCode); });
+    var xsAmz = anyAmazon && state.xsF !== 'all';
     var h = ['<div class="page-head"><div class="grow"><h1>X.S order list</h1><p>Type how many of each X.S piece to order, or add them from Restock for Amazon. Make X.S PO puts every quantity on one Excel with photos and empties the list; "Last ordered" then shows the PO number.</p></div><div class="view-actions">' + csvBtn('xs') + '</div></div>', sheetOnly(), xsTotalCard()];
     h.push(anyAmazon ? '<div class="controls" style="margin-bottom:8px;border:0"><div class="tools"><div class="seg" role="group" aria-label="Show">' + [['amazon', 'On Amazon'], ['all', 'All X.S']].map(function (o) { return '<button type="button" data-xsf="' + o[0] + '" aria-pressed="' + (state.xsF === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div></div>' : '');
     if (!xs.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'No X.S products yet.') + '</p>');
     else {
-      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="xs"><thead><tr><th>Product</th><th>Factory code</th><th>SKU</th><th>On Amazon</th><th>Stock</th><th class="r">In stock</th><th class="r">On order</th><th>Last ordered</th><th class="r">Qty to order</th></tr></thead><tbody>');
+      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="xs"><thead><tr><th>Product</th><th>Factory code</th><th>SKU</th>' + (xsAmz ? '' : '<th>On Amazon</th>') + '<th>State</th><th class="r">In stock</th><th class="r">On order</th><th>Last ordered</th><th class="r">Qty to order</th></tr></thead><tbody>');
       xs.forEach(function (x) {
         var st = xsState(x, c.low);
         h.push('<tr><td class="p"><div class="pc">' + thumb({ img: x.img, product: x.product, variant: [x.colour, x.size].filter(Boolean).join(' / '), sku: x.sku }) + '<div>' + esc(x.product) + '<div class="v">' + esc([x.colour, x.size].filter(Boolean).join(', ')) + '</div>' + descHtml(x.sku, x.product, '') + '</div></div></td><td>' + esc(x.factoryCode) + '</td><td class="num">' + esc(x.sku) + '</td>' +
-          '<td>' + (x.onAmazon ? 'Yes' : '<span class="dim">–</span>') + '</td><td data-sv="' + st[1] + '">' + (st[1] <= 1 ? '<span class="tag2' + (st[1] === 0 ? ' hot' : '') + '">' + st[0] + '</span>' : '<span class="sub">' + st[0] + '</span>') + '</td>' +
+          (xsAmz ? '' : '<td>' + (x.onAmazon ? 'Yes' : '<span class="dim">–</span>') + '</td>') + '<td data-sv="' + st[1] + '">' + (st[1] <= 1 ? '<span class="tag2' + (st[1] === 0 ? ' hot' : '') + '">' + st[0] + '</span>' : '<span class="sub">' + st[0] + '</span>') + '</td>' +
           '<td class="r num">' + (x.stock == null ? '–' : n(x.stock)) + '</td><td class="r num">' + (x.incoming ? n(x.incoming) : '–') + '</td><td>' + (x.last ? esc(x.last) : '<span class="dim">–</span>') + '</td>' +
           '<td class="r"><input class="cellin xsqty" type="number" min="0" max="9999" step="1" data-sku="' + esc(x.sku) + '" value="' + (x.qty || '') + '" aria-label="Quantity to order"></td></tr>');
       });
@@ -1978,15 +2005,18 @@
     delivery_default: 'Days added to the Shopify lead time for delivery, when a product has no delivery days of its own. 0 means the Shopify lead time already includes delivery.',
     cover: 'How many days of sales one order should last after it arrives, on top of safety stock. Sally\'s guide: Gai 7, Sandy 14, Christmas 12.'
   };
-  var SET_GROUPS = [['Lead times', ['gai_days', 'sandy_days', 'make_default', 'delivery_default']], ['How much to order', ['safety', 'cover', 'warn']], ['Forecast weights (must add up to 1)', ['w7', 'w15', 'w30', 'w60']], ['Amazon', ['xs_low', 'xs_target']], ['Trend', ['rising', 'slowing']], ['Emails', ['email_to', 'email_cc']]];
+  // Everyday settings first; the ones that change how the forecast works sit under Advanced (closed by default).
+  var SET_GROUPS = [['Lead times', ['gai_days', 'sandy_days']], ['How much to order', ['safety', 'cover', 'warn']], ['Amazon', ['xs_low', 'xs_target']], ['Emails', ['email_to', 'email_cc']],
+    ['Default lead time parts', ['make_default', 'delivery_default'], 1], ['Forecast weights (must add up to 1)', ['w7', 'w15', 'w30', 'w60'], 1], ['Trend', ['rising', 'slowing'], 1]];
   function renderSettings() {
     var el = $('page-settings'), d = D(), by = {};
     Object.keys(SET_NEW).forEach(function (k) { by[k] = { key: k, label: SET_NEW[k].label, help: SET_NEW[k].help, value: SET_NEW[k].value }; });
     (d.settings || []).forEach(function (s) { by[s.key] = Object.assign({}, s, SET_HELP[s.key] ? { help: SET_HELP[s.key] } : {}); });
     var w = ['w7', 'w15', 'w30', 'w60'].reduce(function (t, k) { return t + (Number((by[k] || {}).value) || 0); }, 0);
     var h = ['<div class="page-head"><div class="grow"><h1>Settings</h1><p>Changes are saved as soon as you leave a box, and the forecast uses them straight away. To change the lead time of one product, open it under All products.</p></div></div>', sheetOnly()];
-    h.push('<div class="setgrid">');
+    var adv = [], main = [], open = !!state.advOpen || !!state.q || Math.abs(w - 1) > 0.001;
     SET_GROUPS.forEach(function (g) {
+      var h = g[2] ? adv : main;
       var keys = g[1].filter(function (k) { return by[k] && matchQ(by[k].label + ' ' + by[k].help); });
       if (!keys.length) return;
       h.push('<div class="head">' + esc(g[0]) + (g[1][0] === 'w7' && Math.abs(w - 1) > 0.001 ? ' <span class="tag2 hot">Now ' + w.toFixed(2) + '</span>' : '') + '</div><div class="head"></div>');
@@ -1995,7 +2025,9 @@
         h.push('<div class="lbl"><b>' + esc(s.label) + '</b><span>' + esc(s.help) + '</span></div><div class="val"><input class="cellin setin' + (mail ? ' wide' : '') + '" data-key="' + esc(k) + '" value="' + esc(s.value) + '"' + (mail ? '' : ' inputmode="decimal"') + ' aria-label="' + esc(s.label) + '"></div>');
       });
     });
-    h.push('</div><p class="foot">The sheet behind the dashboard: <a href="' + esc(d.sheetUrl || '#') + '" target="_blank" rel="noopener">open the Google Sheet</a>. Everything on it can be changed here, so you only need it as a backup.</p>');
+    h.push('<div class="setgrid">' + main.join('') + '</div>');
+    if (adv.length) h.push('<details class="adv"' + (open ? ' open' : '') + '><summary>Advanced: how the forecast is worked out' + (Math.abs(w - 1) > 0.001 ? ' <span class="tag2 hot">Weights add up to ' + w.toFixed(2) + '</span>' : '') + '</summary><p class="foot" style="margin:8px 0 14px">Change these only if the suggested quantities look wrong across many products.</p><div class="setgrid">' + adv.join('') + '</div></details>');
+    h.push('<p class="foot">The sheet behind the dashboard: <a href="' + esc(d.sheetUrl || '#') + '" target="_blank" rel="noopener">open the Google Sheet</a>. Everything on it can be changed here, so you only need it as a backup.</p>');
     el.innerHTML = h.join('');
   }
 
@@ -2365,11 +2397,20 @@
   });
   $('thead').addEventListener('keydown', function (e) { var th = e.target.closest('th[data-k]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); th.click(); } });
   $('thead').addEventListener('click', function (e) { var th = e.target.closest('th[data-k]'); if (!th) return; var k = th.getAttribute('data-k'); if (state.sort === k) state.dir = -state.dir; else { state.sort = k; state.dir = (k === 'status' || k === 'orderBy' || k === 'daysLeft' || k === 'product') ? 1 : -1; } renderTable(); });
-  $('tbody').addEventListener('click', function (e) { if (e.target.closest('a') || e.target.closest('.pick')) return; var sk = e.target.closest('.skip'); if (sk) { setNoRestock([sk.getAttribute('data-skip')], sk.getAttribute('data-on') === '1'); return; } var th = e.target.closest('.thumb[data-img]'); if (th) { showPeek(th, true); return; } var tr = e.target.closest('tr.row'); if (tr) toggle(tr); });
+  $('tbody').addEventListener('click', function (e) { if (e.target.closest('a') || e.target.closest('.pick') || e.target.closest('td.pk')) return; var sk = e.target.closest('.skip'); if (sk) { setNoRestock([sk.getAttribute('data-skip')], sk.getAttribute('data-on') === '1'); return; } var th = e.target.closest('.thumb[data-img]'); if (th) { showPeek(th, true); return; } var tr = e.target.closest('tr.row'); if (tr) toggle(tr); });
   $('tbody').addEventListener('keydown', function (e) { if (e.target.closest('a') || e.target.closest('button') || e.target.closest('input')) return; var th = e.target.closest('.thumb[data-img]'); if (th) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPeek(th, true); } return; } var tr = e.target.closest('tr.row'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } });
 
   var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (state.pace) lollipop(state.pace, state.pace60); inkTo($('tabs').querySelector('[aria-selected=true]')); }, 150); });
   $('signout2').addEventListener('click', function () { $('signout').click(); });
+  document.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('adv')) state.advOpen = e.target.open; }, true);
+  function setDensity(on) { state.compact = !!on; document.body.classList.toggle('compact', !!on); $('density').setAttribute('aria-pressed', String(!!on)); }
+  setDensity(state.compact);
+  $('density').addEventListener('click', function () { setDensity(!state.compact); savePrefs(); Array.prototype.forEach.call(document.querySelectorAll('.page:not(.hidden) table.sortable'), function (t) { stickCols(t); }); floatHeads(); });
+  // A click anywhere in a tick-box cell ticks it, so the target is the whole cell, not the 18px box.
+  document.addEventListener('click', function (e) {
+    var td = e.target.closest && e.target.closest('td.pk, th.pk'); if (!td || e.target.closest('input, label, a, button')) return;
+    var box = td.querySelector('input[type=checkbox]'); if (box && !box.disabled) box.click();
+  });
   $('pages').addEventListener('click', function (e) { if (e.target.closest('[data-signout]')) { e.stopPropagation(); $('signout').click(); } }, true);
   if (getPw()) { showApp(); load(); } else showSignin('');
 })();
