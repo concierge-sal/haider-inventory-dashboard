@@ -360,6 +360,21 @@
   .actbar .sub2 { color: var(--g2); font-size: 13px; }
   .actbar .btn { margin-left: auto; }
   .btn.confirm { background: #fff; color: #000; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
+  .controls.groups { margin-bottom: 10px; border: 0; }
+  table[data-sid="amz-check"] td.p, table[data-sid="xs"] td.p { min-width: 250px; }
+  .controls.groups .tools { flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+  .controls.groups .hint { margin: 8px 0 0; color: var(--g3t); font-size: 12.5px; }
+  .seg .cnt { margin-left: 4px; color: var(--g3t); font-variant-numeric: tabular-nums; }
+  .seg button[aria-pressed="true"] .cnt { color: inherit; opacity: .6; }
+  .famsel { display: inline-flex; align-items: center; gap: 8px; color: var(--g2); font-size: 13px; }
+  .famsel select { min-width: 220px; }
+  .bulkbar .setq { display: inline-flex; align-items: center; gap: 6px; color: var(--g2); font-size: 13px; }
+  .bulkbar .setq input { width: 72px; }
+  .bulkbar .btn { margin-left: 0; }
+  .bulkbar .sum { margin-right: auto; }
+  .bulkbar .sub2 { flex: 1 1 260px; }
+  .controls.groups .seg { flex-wrap: wrap; }
+  .controls.groups .seg button { white-space: nowrap; }
   .numbers { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 14px; color: var(--g2); font-size: 14px; }
   .numbers b { color: var(--white); font-weight: 600; }
   .tablewrap th.pk + th, .tablewrap td.pk + td { border-left: 0; }
@@ -476,6 +491,9 @@
   .bot-panel header div { flex: 1; }
   .bot-panel header b { display: block; font-weight: 500; color: var(--white); }
   .bot-panel header span { display: block; color: var(--g3t); font-size: 12px; margin-top: 2px; }
+  .bot-reset { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 1px solid var(--g4); border-radius: 7px; background: transparent; color: var(--g2); font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+  .bot-reset[hidden] { display: none; }
+  .bot-reset:hover { background: rgba(255,255,255,.06); color: var(--white); border-color: var(--g3); }
   .bot-x { width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--g2); font-size: 20px; line-height: 1; cursor: pointer; }
   .bot-x:hover { background: rgba(255,255,255,.06); color: var(--white); }
   .bot-log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
@@ -617,7 +635,7 @@
             </div>
             <div class="hero-img reveal d2" aria-hidden="true">
               <img src="/assets/hero-rings.jpg" alt="" decoding="async">
-              <span class="tag"><img src="/assets/logomark-white.png" alt="">SALLY SKOUFIS campaign</span>
+              <span class="tag"><img src="/assets/logomark-white.png" alt="">SALLY SKOUFIS</span>
             </div>
           </div>
           <h2 class="todo-title reveal d3">To do</h2>
@@ -1443,8 +1461,8 @@
   });
   // Remember the page and the filters on this device (if the browser allows it).
   var PREF = 'ss-dash-prefs';
-  function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify({ v: 2, compact: !!state.compact, psize: state.psize, posF: state.posF, poF: state.poF, ordF: state.ordF, ordFac: state.ordFac, xsF: state.xsF, amzF: state.amzF, oFac: state.oFac, oSt: state.oSt, tsort: state.tsort })); } catch (e) {} }
-  (function () { try { var p = JSON.parse(localStorage.getItem(PREF) || '{}'); ['poF', 'posF', 'ordF', 'ordFac', 'xsF', 'amzF', 'oFac', 'oSt'].forEach(function (k) { if (p[k] != null) state[k] = p[k]; }); if (p.v === 2 && p.tsort) state.tsort = p.tsort; if (p.compact) state.compact = true; if (PSIZES.indexOf(p.psize) > -1) state.psize = p.psize; } catch (e) {} })();
+  function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify({ v: 2, compact: !!state.compact, psize: state.psize, posF: state.posF, poF: state.poF, ordF: state.ordF, ordFac: state.ordFac, xsF: state.xsF, xsG: state.xsG, xsFam: state.xsFam, amzR: state.amzR, amzF: state.amzF, oFac: state.oFac, oSt: state.oSt, tsort: state.tsort })); } catch (e) {} }
+  (function () { try { var p = JSON.parse(localStorage.getItem(PREF) || '{}'); ['poF', 'posF', 'ordF', 'ordFac', 'xsF', 'xsG', 'xsFam', 'amzR', 'amzF', 'oFac', 'oSt'].forEach(function (k) { if (p[k] != null) state[k] = p[k]; }); if (p.v === 2 && p.tsort) state.tsort = p.tsort; if (p.compact) state.compact = true; if (PSIZES.indexOf(p.psize) > -1) state.psize = p.psize; } catch (e) {} })();
 
   function navCurrent(it) {
     if (it.id !== state.page) return false;
@@ -1802,7 +1820,7 @@
   // ---------- X.S Amazon ----------
   // Suggestions: pieces listed on Amazon (Shopify collection "AMAZON/TIK TOK - Initial X.S Capsule Release",
   // marked every morning) that are sold out or low, topped up to the X.S target. Bespoke sizes are left out.
-  state.xsF = state.xsF || 'amazon'; state.xsOff = {}; state.xsQty = {};
+  state.xsF = state.xsF || 'amazon'; state.xsG = state.xsG || 'all'; state.amzR = state.amzR || 'all'; state.xsOff = {}; state.xsQty = {};
   function xsSettings() {
     var by = {}; (D().settings || []).forEach(function (s) { by[s.key] = s.value; });
     var low = Number(by.xs_low), target = Number(by.xs_target);
@@ -1869,7 +1887,7 @@
     return out;
   }
   state.amzF = state.amzF || 'attention';
-  if (!state.tsort['amz-check']) state.tsort['amz-check'] = { i: 8, dir: 1 }; // most urgent first (column 8: Check)
+  if (!state.tsort['amz-check'] || !state.tsort['amz-check'].v) state.tsort['amz-check'] = { i: 8, dir: 1, v: 2 }; // most urgent first (column 8: Check, after the tick column)
   function amzStamp() {
     var l = amzList(); if (!l.length) return 'Amazon quantities are not loaded yet.';
     var a = ageDays(l[0].checked);
@@ -1880,31 +1898,115 @@
     return '<div class="total"><span class="big num">' + n(pieces(tot)) + '</span><span class="lab">pieces on the X.S order list</span><span class="split">' + n(tot.length) + ' products</span><span class="act"><label class="chk"><input type="checkbox" id="poTest"' + (state.test ? ' checked' : '') + '> Test run (email to concierge@ only, nothing saved)</label><button type="button" class="btn primary" id="makeXs"' + (tot.length ? '' : ' disabled') + '>Make X.S PO</button></span></div>';
   }
 
+  // A row of filter buttons with counts. opts: [[value, label, count]]
+  function segRow(attr, cur, opts, label) {
+    return '<div class="seg" role="group" aria-label="' + label + '">' + opts.map(function (o) { return '<button type="button" data-' + attr + '="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + (o[2] != null ? ' <span class="cnt">' + n(o[2]) + '</span>' : '') + '</button>'; }).join('') + '</div>';
+  }
+  function selKeys(sid) { return Object.keys(state.dsel[sid] || {}); }
+  // The bar under a table that acts on the ticked rows. It is filled in by bulkBar() whenever ticks change.
+  function bulkBarHtml(sid) { return '<div class="actbar bulkbar" id="bulk-' + sid + '" hidden></div>'; }
+  function bulkBar(sid) {
+    var el = $('bulk-' + sid); if (!el) return;
+    var keys = selKeys(sid), c = xsSettings();
+    if (!keys.length) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    if (sid === 'xs') {
+      el.innerHTML = '<span class="sum"><b>' + keys.length + '</b> ticked</span>' +
+        '<button type="button" class="btn" data-bulk="xs-top">Top up to ' + c.target + '</button>' +
+        '<span class="setq"><label for="bulkQty">Set to</label><input id="bulkQty" class="cellin" type="number" min="1" max="9999" step="1" value="' + c.target + '"><button type="button" class="btn" data-bulk="xs-set">Set</button></span>' +
+        '<button type="button" class="btn" data-bulk="xs-off">Take off the list</button>' +
+        '<button type="button" class="linkbtn" data-bulk="clear">Clear ticks</button>';
+    } else if (sid === 'amz-check') {
+      el.innerHTML = '<span class="sum"><b>' + keys.length + '</b> ticked</span>' +
+        '<span class="sub2">X.S goes on the X.S order list, core pieces on the next Gai or Sandy PO, topped up to ' + c.target + '.</span>' +
+        '<button type="button" class="btn primary" data-bulk="amz-add">Add to restock</button>' +
+        '<button type="button" class="btn" data-bulk="amz-off">Take X.S off the list</button>' +
+        '<button type="button" class="linkbtn" data-bulk="clear">Clear ticks</button>';
+    }
+  }
+  // Puts Amazon restock where it belongs: X.S on the X.S order list, core pieces on the next Gai / Sandy PO.
+  function addAmazonRestock(items, btn) {
+    items = items.filter(function (sg) { return sg.qty > 0; });
+    if (!items.length) { showToast('Nothing to add: every ticked piece already has enough stock or is on a list.'); return Promise.resolve(); }
+    if (btn) btn.disabled = true;
+    var jobs = [], done = [];
+    var xsItems = items.filter(function (sg) { return sg.kind === 'xs'; }).map(function (sg) { return { sku: sg.sku, qty: sg.qty }; });
+    if (xsItems.length) jobs.push(post('/api/update', { action: 'xsQtyMany', items: xsItems }).then(function (r) { if (!r.ok) throw new Error((r.b && r.b.error) || 'Not saved.'); done.push(r.b.updated + ' X.S on the X.S order list'); }));
+    ['Gai', 'Sandy'].forEach(function (f) {
+      var it = items.filter(function (sg) { return sg.kind === 'core' && sg.factory === f; }).map(function (sg) { return { product: sg.name, size: sg.variant || '', factoryCode: sg.code || '', colour: '', qty: sg.qty, photo: sg.img }; });
+      if (it.length) jobs.push(post('/api/update', { action: 'addRestock', factory: f, items: it }).then(function (r) { if (!r.ok) throw new Error((r.b && r.b.error) || 'Not saved.'); done.push(r.b.added + ' on the next ' + f + ' PO'); }));
+    });
+    var skipped = items.filter(function (sg) { return sg.kind === 'core' && !sg.factory; }).length;
+    return Promise.all(jobs).then(function () { showToast('Added: ' + (done.join(', ') || 'nothing') + '.' + (skipped ? ' ' + skipped + ' core piece' + (skipped === 1 ? ' has' : 's have') + ' no factory yet: set Gai or Sandy under All products first.' : '')); quietRefresh(); })
+      .catch(function (e) { showToast(e.message + (done.length ? ' (' + done.join(', ') + ' were saved)' : ''), null, true); quietRefresh(); })
+      .then(function () { if (btn) btn.disabled = false; });
+  }
+  function setXsMany(items, msg) {
+    return post('/api/update', { action: 'xsQtyMany', items: items }).then(function (r) {
+      if (!r.ok) throw new Error((r.b && r.b.error) || 'Not saved.');
+      showToast(msg); quietRefresh();
+    }).catch(function (e) { showToast(e.message, null, true); });
+  }
+  // What is already planned for an Amazon listing: on the X.S list, waiting for the next PO, or on its way.
+  function amzPlan(a, xsBy, wk) {
+    var x = xsBy[a.sku], k = low(amzName(a)).trim();
+    if (x && x.qty > 0) return ['On X.S list: ' + x.qty, 'list'];
+    if (x && x.bespoke) return ['Made to order', 'made'];
+    if (!isXS(a) && wk[k]) return ['On next PO: ' + wk[k], 'list'];
+    if (a.incoming) return ['On order: ' + a.incoming, 'order'];
+    return ['', ''];
+  }
+
   // Amazon › Stock check
   function renderAmzCheck() {
     var el = $('page-amz-check'), c = xsSettings(), list = amzList();
     var h = ['<div class="page-head"><div class="grow"><h1>Amazon stock check</h1><p>Every Amazon AU listing, X.S and core pieces, compared with the stock you really have. ' + amzStamp() + '</p></div><div class="view-actions">' + csvBtn('amz-check', 'Download') + '<button type="button" class="btn" data-goto2="amz-update">Update quantities</button></div></div>', sheetOnly()];
     if (!list.length) { h.push('<p class="empty">The Amazon listings are not loaded yet. <button type="button" class="linkbtn" style="display:inline" data-goto2="amz-update">Upload the All Listings Report</button>.</p>'); el.innerHTML = h.join(''); return; }
-    var rows = list.map(function (a) { return { a: a, ck: amzCheck(a, c.low) }; });
-    var bad = rows.filter(function (r) { return r.ck[1] <= 2; });
+    var xsBy = {}; (D().xs || []).forEach(function (x) { xsBy[x.sku] = x; });
+    var wk = waitingKeys();
+    var rows = list.map(function (a) {
+      var have = (a.stock || 0) + (a.incoming || 0), plan = amzPlan(a, xsBy, wk);
+      var need = a.inShopify && have <= c.low && plan[1] !== 'made';
+      return { a: a, ck: amzCheck(a, c.low), plan: plan, need: need, open: need && plan[1] !== 'list' && plan[1] !== 'order' };
+    });
+    var R = state.amzR || 'all', inRange = function (r) { return R === 'all' || (R === 'xs') === isXS(r.a); };
+    var ranged = rows.filter(inRange);
+    var GROUPS = {
+      attention: function (r) { return r.ck[1] <= 2; },
+      open: function (r) { return r.open; },
+      need: function (r) { return r.need; },
+      over: function (r) { return r.ck[1] === 0; },
+      off: function (r) { return /^Not for sale/.test(r.ck[0]); },
+      ok: function (r) { return !r.need && r.ck[1] >= 5; },
+      all: function () { return true; }
+    };
+    var F = GROUPS[state.amzF] ? state.amzF : 'attention';
+    var bad = rows.filter(GROUPS.attention);
     var oversell = rows.filter(function (r) { return r.ck[1] === 0; }).length, lowN = rows.filter(function (r) { return /^Low/.test(r.ck[0]); }).length;
-    var shown = (state.amzF === 'all' ? rows : bad).filter(function (r) { return matchQ(amzName(r.a) + ' ' + r.a.sku + ' ' + r.a.asin); });
+    var shown = ranged.filter(GROUPS[F]).filter(function (r) { return matchQ(amzName(r.a) + ' ' + r.a.sku + ' ' + r.a.asin); });
     h.push('<div class="total"><span class="big num">' + oversell + '</span><span class="lab">show more on Amazon than you have</span><span class="split">' + lowN + ' low · ' + n(rows.length) + ' listings (' + n(rows.filter(function (r) { return isXS(r.a); }).length) + ' X.S, ' + n(rows.filter(function (r) { return !isXS(r.a); }).length) + ' core)</span><span class="act">' + (oversell ? '<span class="sub">Lower those in Seller Central, or restock</span>' : '') + '<button type="button" class="btn" data-goto2="amz-restock">Restock for Amazon</button></span></div>');
-    h.push('<div class="controls" style="margin-bottom:8px;border:0"><div class="tools"><div class="seg" role="group" aria-label="Show">' + [['attention', 'Needs attention (' + bad.length + ')'], ['all', 'All listings (' + rows.length + ')']].map(function (o) { return '<button type="button" data-amzf="' + o[0] + '" aria-pressed="' + (state.amzF === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div></div>');
-    if (!shown.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'Every Amazon listing matches your stock.') + '</p>');
+    var cnt = function (k) { return ranged.filter(GROUPS[k]).length; };
+    h.push('<div class="controls groups"><div class="tools">' +
+      segRow('amzf', F, [['attention', 'Needs attention', cnt('attention')], ['open', 'Needs stock, not planned', cnt('open')], ['need', 'Needs stock', cnt('need')], ['over', 'Amazon shows too many', cnt('over')], ['off', 'Not for sale on Amazon', cnt('off')], ['ok', 'Enough stock', cnt('ok')], ['all', 'All listings', ranged.length]], 'Show') +
+      segRow('amzr', R, [['all', 'X.S and core'], ['xs', 'X.S', rows.filter(function (r) { return isXS(r.a); }).length], ['core', 'Core', rows.filter(function (r) { return !isXS(r.a); }).length]], 'Range') +
+      '</div><p class="hint">Tick listings to add them to restock (X.S list or next PO) or take X.S off the list.</p></div>');
+    if (!shown.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : F === 'open' ? 'Every listing that needs stock is already on a list or on its way.' : 'No listings in this group.') + '</p>');
     else {
-      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="amz-check"><thead><tr><th>Product</th><th>Range</th><th>SKU</th><th>ASIN</th><th class="r">In stock</th><th class="r">On order</th><th class="r">Amazon shows</th><th>Check</th><th class="r" title="Sold in the last 30 days">Sold 30d</th></tr></thead><tbody>');
+      var selA = state.dsel['amz-check'] || (state.dsel['amz-check'] = {});
+      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="amz-check"><thead><tr><th class="pk nosort"><input type="checkbox" class="pick dlall" aria-label="Tick every listing on this page"></th><th>Product</th><th>Range</th><th>SKU</th><th>ASIN</th><th class="r">In stock</th><th class="r">On order</th><th class="r">Amazon shows</th><th>Check</th><th>Restock</th><th class="r" title="Sold in the last 30 days">Sold 30d</th></tr></thead><tbody>');
       shown.forEach(function (r) {
-        var a = r.a;
-        h.push('<tr><td class="p"><div class="pc">' + thumb({ img: a.img, product: a.product || a.title, variant: a.variant, sku: a.sku }) + '<div>' + esc(a.product || a.title) + (a.variant ? '<div class="v">' + esc(a.variant) + '</div>' : '') + (a.product ? '' : '<div class="v">Amazon title (not found in Shopify)</div>') + descHtml(a.sku, a.product, a.variant) + '</div></div></td>' +
+        var a = r.a, pl = r.plan;
+        var restock = pl[0] ? '<span class="sub">' + esc(pl[0]) + '</span>' : (r.need ? '<span class="tag2 hot">Needs stock</span>' : '<span class="dim">–</span>');
+        h.push('<tr' + (selA[a.sku] ? ' class="sel"' : '') + '><td class="pk"><input type="checkbox" class="pick dlpick" data-key="' + esc(a.sku) + '"' + (selA[a.sku] ? ' checked' : '') + ' aria-label="Tick ' + esc(amzName(a)) + '"></td><td class="p"><div class="pc">' + thumb({ img: a.img, product: a.product || a.title, variant: a.variant, sku: a.sku }) + '<div>' + esc(a.product || a.title) + (a.variant ? '<div class="v">' + esc(a.variant) + '</div>' : '') + (a.product ? '' : '<div class="v">Amazon title (not found in Shopify)</div>') + descHtml(a.sku, a.product, a.variant) + '</div></div></td>' +
           '<td>' + (isXS(a) ? 'X.S' : 'Core' + (a.factory ? '<div class="sub">' + esc(a.factory) + '</div>' : '')) + '</td><td class="num">' + esc(a.sku) + (a.sameSku && a.sameSku.length ? '<div class="sub" title="' + esc('Also used by: ' + a.sameSku.join(', ')) + '">Same SKU on another Shopify product</div>' : '') + '</td><td>' + esc(a.asin) + '</td>' +
           '<td class="r num">' + (a.stock == null ? '–' : n(a.stock)) + '</td><td class="r num">' + (a.incoming ? n(a.incoming) : '–') + '</td><td class="r num">' + (a.amazonQty == null ? '–' : n(a.amazonQty)) + '</td>' +
-          '<td data-sv="' + r.ck[1] + '"><span class="tag2' + (r.ck[2] ? ' ' + r.ck[2] : '') + '">' + esc(r.ck[0]) + '</span></td><td class="r num">' + (a.sold30 == null ? '–' : n(a.sold30)) + '</td></tr>');
+          '<td data-sv="' + r.ck[1] + '"><span class="tag2' + (r.ck[2] ? ' ' + r.ck[2] : '') + '">' + esc(r.ck[0]) + '</span></td><td data-sv="' + (pl[1] ? 2 : r.need ? 0 : 3) + '">' + restock + '</td><td class="r num">' + (a.sold30 == null ? '–' : n(a.sold30)) + '</td></tr>');
       });
-      h.push('</tbody></table></div><p class="count-line">' + n(shown.length) + ' listing' + (shown.length === 1 ? '' : 's') + '</p>');
+      h.push('</tbody></table></div><p class="count-line">' + n(shown.length) + ' listing' + (shown.length === 1 ? '' : 's') + '</p>' + bulkBarHtml('amz-check'));
     }
     el.innerHTML = h.join('');
     sortTables(el);
+    bulkBar('amz-check');
   }
 
   // Amazon › Restock for Amazon
@@ -1945,24 +2047,47 @@
   function renderAmzXs() {
     var el = $('page-amz-xs'), c = xsSettings(), all = D().xs || [];
     var anyAmazon = all.some(function (x) { return x.onAmazon; });
-    var xs = all.filter(function (x) { return (state.xsF === 'all' || !anyAmazon || x.onAmazon) && matchQ(xsName(x) + ' ' + x.sku + ' ' + x.factoryCode); });
+    var listed = all.filter(function (x) { return state.xsF === 'all' || !anyAmazon || x.onAmazon; });
+    // Groups: what each piece needs. "Needs stock" = in stock plus on order is at or below the Amazon low level (Settings).
+    var have = function (x) { return (x.stock || 0) + (x.incoming || 0); };
+    var XG = {
+      all: function () { return true; },
+      need: function (x) { return !x.bespoke && have(x) <= c.low; },
+      open: function (x) { return !x.bespoke && have(x) <= c.low && !(x.qty > 0); },
+      list: function (x) { return x.qty > 0; },
+      ok: function (x) { return !x.bespoke && have(x) > c.low && !(x.qty > 0); },
+      made: function (x) { return !!x.bespoke; }
+    };
+    var G = XG[state.xsG] ? state.xsG : 'all';
+    var fams = {}; listed.forEach(function (x) { fams[x.product] = (fams[x.product] || 0) + 1; });
+    var famNames = Object.keys(fams).sort();
+    var fam = famNames.indexOf(state.xsFam) > -1 ? state.xsFam : '';
+    var xs = listed.filter(function (x) { return XG[G](x) && (!fam || x.product === fam) && matchQ(xsName(x) + ' ' + x.sku + ' ' + x.factoryCode); });
     var xsAmz = anyAmazon && state.xsF !== 'all';
     var h = ['<div class="page-head"><div class="grow"><h1>X.S order list</h1><p>Type how many of each X.S piece to order, or add them from Restock for Amazon. Make X.S PO puts every quantity on one Excel with photos and empties the list; "Last ordered" then shows the PO number.</p></div><div class="view-actions">' + csvBtn('xs') + '</div></div>', sheetOnly(), xsTotalCard()];
-    h.push(anyAmazon ? '<div class="controls" style="margin-bottom:8px;border:0"><div class="tools"><div class="seg" role="group" aria-label="Show">' + [['amazon', 'On Amazon'], ['all', 'All X.S']].map(function (o) { return '<button type="button" data-xsf="' + o[0] + '" aria-pressed="' + (state.xsF === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div></div>' : '');
-    if (!xs.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'No X.S products yet.') + '</p>');
+    var inFam = listed.filter(function (x) { return !fam || x.product === fam; });
+    var cntX = function (k) { return inFam.filter(XG[k]).length; };
+    h.push('<div class="controls groups"><div class="tools">' +
+      segRow('xsg', G, [['all', 'All', inFam.length], ['open', 'Needs stock, not on list', cntX('open')], ['need', 'Needs stock', cntX('need')], ['list', 'On the order list', cntX('list')], ['ok', 'Enough stock', cntX('ok')], ['made', 'Made to order', cntX('made')]], 'Show') +
+      (anyAmazon ? segRow('xsf', state.xsF, [['amazon', 'On Amazon', all.filter(function (x) { return x.onAmazon; }).length], ['all', 'All X.S', all.length]], 'Listed') : '') +
+      '<label class="famsel">Product <select id="xsFam" class="cellsel"><option value="">All products (' + famNames.length + ')</option>' + famNames.map(function (f) { return '<option value="' + esc(f) + '"' + (f === fam ? ' selected' : '') + '>' + esc(f) + ' (' + fams[f] + ')</option>'; }).join('') + '</select></label>' +
+      '</div><p class="hint">Tick pieces to top them up to ' + c.target + ', set one quantity for all of them, or take them off the list. "Needs stock" means ' + c.low + ' or fewer in stock and on order (Settings).</p></div>');
+    if (!xs.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : G === 'open' ? 'Every X.S piece that needs stock is already on the order list.' : all.length ? 'No X.S pieces in this group.' : 'No X.S products yet.') + '</p>');
     else {
-      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="xs"><thead><tr><th>Product</th><th>Factory code</th><th>SKU</th>' + (xsAmz ? '' : '<th>On Amazon</th>') + '<th>State</th><th class="r">In stock</th><th class="r">On order</th><th>Last ordered</th><th class="r">Qty to order</th></tr></thead><tbody>');
+      var selX = state.dsel.xs || (state.dsel.xs = {});
+      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="xs"><thead><tr><th class="pk nosort"><input type="checkbox" class="pick dlall" aria-label="Tick every piece on this page"></th><th>Product</th><th>Factory code</th><th>SKU</th>' + (xsAmz ? '' : '<th>On Amazon</th>') + '<th>State</th><th class="r">In stock</th><th class="r">On order</th><th>Last ordered</th><th class="r">Qty to order</th></tr></thead><tbody>');
       xs.forEach(function (x) {
         var st = xsState(x, c.low);
-        h.push('<tr><td class="p"><div class="pc">' + thumb({ img: x.img, product: x.product, variant: [x.colour, x.size].filter(Boolean).join(' / '), sku: x.sku }) + '<div>' + esc(x.product) + '<div class="v">' + esc([x.colour, x.size].filter(Boolean).join(', ')) + '</div>' + descHtml(x.sku, x.product, '') + '</div></div></td><td>' + esc(x.factoryCode) + '</td><td class="num">' + esc(x.sku) + '</td>' +
+        h.push('<tr' + (selX[x.sku] ? ' class="sel"' : '') + '><td class="pk"><input type="checkbox" class="pick dlpick" data-key="' + esc(x.sku) + '"' + (selX[x.sku] ? ' checked' : '') + ' aria-label="Tick ' + esc(xsName(x)) + '"></td><td class="p"><div class="pc">' + thumb({ img: x.img, product: x.product, variant: [x.colour, x.size].filter(Boolean).join(' / '), sku: x.sku }) + '<div>' + esc(x.product) + '<div class="v">' + esc([x.colour, x.size].filter(Boolean).join(', ')) + '</div>' + descHtml(x.sku, x.product, '') + '</div></div></td><td>' + esc(x.factoryCode) + '</td><td class="num">' + esc(x.sku) + '</td>' +
           (xsAmz ? '' : '<td>' + (x.onAmazon ? 'Yes' : '<span class="dim">–</span>') + '</td>') + '<td data-sv="' + st[1] + '">' + (st[1] <= 1 ? '<span class="tag2' + (st[1] === 0 ? ' hot' : '') + '">' + st[0] + '</span>' : '<span class="sub">' + st[0] + '</span>') + '</td>' +
           '<td class="r num">' + (x.stock == null ? '–' : n(x.stock)) + '</td><td class="r num">' + (x.incoming ? n(x.incoming) : '–') + '</td><td>' + (x.last ? esc(x.last) : '<span class="dim">–</span>') + '</td>' +
           '<td class="r"><input class="cellin xsqty" type="number" min="0" max="9999" step="1" data-sku="' + esc(x.sku) + '" value="' + (x.qty || '') + '" aria-label="Quantity to order"></td></tr>');
       });
-      h.push('</tbody></table></div><p class="count-line">' + n(xs.length) + ' piece' + (xs.length === 1 ? '' : 's') + '</p>');
+      h.push('</tbody></table></div><p class="count-line">' + n(xs.length) + ' piece' + (xs.length === 1 ? '' : 's') + '</p>' + bulkBarHtml('xs'));
     }
     el.innerHTML = h.join('');
     sortTables(el);
+    bulkBar('xs');
   }
 
   // Amazon › Update quantities
@@ -2072,20 +2197,65 @@
     if ((b = t.closest('[data-xsf]'))) { state.xsF = b.getAttribute('data-xsf'); renderXS(); return; }
     if ((b = t.closest('[data-posf]'))) { state.posF = b.getAttribute('data-posf'); renderPage(); return; }
     if ((b = t.closest('[data-amzf]'))) { state.amzF = b.getAttribute('data-amzf'); renderXS(); return; }
+    if ((b = t.closest('[data-amzr]'))) { state.amzR = b.getAttribute('data-amzr'); renderXS(); return; }
+    if ((b = t.closest('[data-xsg]'))) { state.xsG = b.getAttribute('data-xsg'); renderXS(); return; }
+    if ((b = t.closest('[data-bulk]'))) {
+      var act = b.getAttribute('data-bulk'), cS = xsSettings();
+      if (act === 'clear') { state.dsel.xs = {}; state.dsel['amz-check'] = {}; renderXS(); return; }
+      if (act.indexOf('xs-') === 0) {
+        var xsBy2 = {}; (D().xs || []).forEach(function (x) { xsBy2[x.sku] = x; });
+        var picked = selKeys('xs').map(function (k) { return xsBy2[k]; }).filter(Boolean);
+        if (!picked.length) return;
+        var items2, msg;
+        if (act === 'xs-top') {
+          items2 = picked.map(function (x) { return { sku: x.sku, qty: Math.max(0, cS.target - (x.stock || 0) - (x.incoming || 0)) }; }).filter(function (i) { return i.qty > 0; });
+          var full = picked.length - items2.length;
+          if (!items2.length) { showToast('All ' + picked.length + ' ticked pieces already have ' + cS.target + ' or more in stock and on order.'); return; }
+          msg = items2.length + ' piece' + (items2.length === 1 ? '' : 's') + ' topped up to ' + cS.target + ' on the X.S order list.' + (full ? ' ' + full + ' already had enough.' : '');
+        } else if (act === 'xs-set') {
+          var q = Number(($('bulkQty') || {}).value);
+          if (!Number.isInteger(q) || q < 1 || q > 9999) { showToast('Type a whole number from 1 to 9999.', null, true); return; }
+          items2 = picked.map(function (x) { return { sku: x.sku, qty: q }; }); msg = picked.length + ' piece' + (picked.length === 1 ? '' : 's') + ' set to ' + q + '.';
+        } else {
+          items2 = picked.filter(function (x) { return x.qty > 0; }).map(function (x) { return { sku: x.sku, qty: 0 }; });
+          if (!items2.length) { showToast('None of the ticked pieces are on the list.'); return; }
+          msg = items2.length + ' piece' + (items2.length === 1 ? '' : 's') + ' taken off the X.S order list.';
+        }
+        b.disabled = true; setXsMany(items2, msg).then(function () { state.dsel.xs = {}; b.disabled = false; });
+        return;
+      }
+      if (act === 'amz-add' || act === 'amz-off') {
+        var aBy = {}; amzList().forEach(function (a) { aBy[a.sku] = a; });
+        var xsBy3 = {}; (D().xs || []).forEach(function (x) { xsBy3[x.sku] = x; });
+        var pickedA = selKeys('amz-check').map(function (k) { return aBy[k]; }).filter(Boolean);
+        if (!pickedA.length) return;
+        if (act === 'amz-off') {
+          var offI = pickedA.filter(function (a) { var x = xsBy3[a.sku]; return x && x.qty > 0; }).map(function (a) { return { sku: a.sku, qty: 0 }; });
+          if (!offI.length) { showToast('None of the ticked listings are on the X.S order list.'); return; }
+          b.disabled = true; setXsMany(offI, offI.length + ' taken off the X.S order list.').then(function () { state.dsel['amz-check'] = {}; b.disabled = false; });
+          return;
+        }
+        var wk3 = waitingKeys(), codes3 = {};
+        allLines().forEach(function (l) { if (l.factoryCode && !/missing/i.test(l.factoryCode)) codes3[low(l.product).trim()] = l.factoryCode; });
+        var notShop = 0, planned = 0;
+        var itemsA = pickedA.map(function (a) {
+          if (!a.inShopify) { notShop++; return null; }
+          var x = xsBy3[a.sku], k = low(amzName(a)).trim(), qty = Math.max(0, cS.target - (a.stock || 0) - (a.incoming || 0));
+          if (isXS(a)) { if (!x || x.bespoke) return null; if (x.qty > 0) { planned++; return null; } return { kind: 'xs', sku: a.sku, qty: qty }; }
+          if (wk3[k]) { planned++; return null; }
+          var f = a.factory === 'Gai' || a.factory === 'Sandy' ? a.factory : '';
+          return { kind: 'core', sku: a.sku, factory: f, name: amzName(a), variant: a.variant, code: codes3[k] || '', img: a.img, qty: qty };
+        }).filter(Boolean);
+        if (planned || notShop) showToast([planned ? planned + ' already on a list' : '', notShop ? notShop + ' not found in Shopify' : ''].filter(Boolean).join(', ') + '; left out.');
+        addAmazonRestock(itemsA, b).then(function () { state.dsel['amz-check'] = {}; });
+        return;
+      }
+    }
     if (t.id === 'addXs') {
       var chosen = amzSuggestions().filter(function (sg) { return !state.xsOff[sg.key] && !(sg.kind === 'core' && !sg.factory); })
         .map(function (sg) { return Object.assign({}, sg, { qty: Number(state.xsQty[sg.key] != null ? state.xsQty[sg.key] : sg.need) }); }).filter(function (sg) { return sg.qty > 0; });
       if (!chosen.length) return;
-      t.disabled = true;
-      var jobs = [], done = [];
-      var xsItems = chosen.filter(function (sg) { return sg.kind === 'xs'; }).map(function (sg) { return { sku: sg.sku, qty: sg.qty }; });
-      if (xsItems.length) jobs.push(post('/api/update', { action: 'xsQtyMany', items: xsItems }).then(function (r) { if (!r.ok) throw new Error((r.b && r.b.error) || 'Not saved.'); done.push(r.b.updated + ' X.S on the X.S order list'); }));
-      ['Gai', 'Sandy'].forEach(function (f) {
-        var items = chosen.filter(function (sg) { return sg.kind === 'core' && sg.factory === f; }).map(function (sg) { return { product: sg.name, size: sg.variant || '', factoryCode: sg.code || '', colour: '', qty: sg.qty, photo: sg.img }; });
-        if (items.length) jobs.push(post('/api/update', { action: 'addRestock', factory: f, items: items }).then(function (r) { if (!r.ok) throw new Error((r.b && r.b.error) || 'Not saved.'); done.push(r.b.added + ' on the next ' + f + ' PO'); }));
-      });
-      Promise.all(jobs).then(function () { state.xsQty = {}; state.xsOff = {}; showToast('Added: ' + done.join(', ') + '.'); quietRefresh(); })
-        .catch(function (e) { showToast(e.message + (done.length ? ' (' + done.join(', ') + ' were saved)' : ''), null, true); quietRefresh(); t.disabled = false; });
+      addAmazonRestock(chosen, t).then(function () { state.xsQty = {}; state.xsOff = {}; });
       return;
     }
     if (t.id === 'addSug') {
@@ -2193,14 +2363,16 @@
     if (t.classList.contains('dlall')) {
       var tb2 = t.closest('table'), sel2 = state.dsel[tb2.getAttribute('data-sid')] || {};
       dataRows(tb2).filter(function (r) { return !r.classList.contains('pg-hide'); }).forEach(function (r) { var c3 = r.querySelector('.dlpick'); if (!c3) return; c3.checked = t.checked; r.classList.toggle('sel', t.checked); if (t.checked) sel2[c3.getAttribute('data-key')] = 1; else delete sel2[c3.getAttribute('data-key')]; });
+      bulkBar(tb2.getAttribute('data-sid'));
       return;
     }
     if (t.classList.contains('dlpick')) {
       var tb3 = t.closest('table'), sel3 = state.dsel[tb3.getAttribute('data-sid')] || (state.dsel[tb3.getAttribute('data-sid')] = {});
       if (t.checked) sel3[t.getAttribute('data-key')] = 1; else delete sel3[t.getAttribute('data-key')];
-      t.closest('tr').classList.toggle('sel', t.checked); paginate(tb3);
+      t.closest('tr').classList.toggle('sel', t.checked); paginate(tb3); bulkBar(tb3.getAttribute('data-sid'));
       return;
     }
+    if (t.id === 'xsFam') { state.xsFam = t.value; renderXS(); return; }
     if (t.id === 'xsAll') { amzSuggestions().forEach(function (sg) { if (t.checked) delete state.xsOff[sg.key]; else state.xsOff[sg.key] = 1; }); renderXS(); return; }
     if (t.id === 'amzFile' && t.files && t.files[0]) {
       var file = t.files[0];
@@ -2235,7 +2407,7 @@
   botEl.innerHTML =
     '<button type="button" class="bot-launch" id="botLaunch" aria-expanded="false" aria-controls="botPanel" title="Ask the helper"><img src="/assets/logomark-white.png" alt=""><span class="sr">Ask the helper</span></button>' +
     '<section class="bot-panel" id="botPanel" role="dialog" aria-label="Dashboard helper" aria-hidden="true">' +
-      '<header><div><b>Helper</b><span id="botSub">Ask about the dashboard, your stock or how to do something.</span></div><button type="button" class="bot-x" id="botClose" aria-label="Close the helper">×</button></header>' +
+      '<header><div><b>Helper</b><span id="botSub">Ask about the dashboard, your stock or how to do something.</span></div><button type="button" class="bot-reset" id="botReset" title="Clear this chat and start again" hidden><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2 1.8v3.4h3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>New chat</button><button type="button" class="bot-x" id="botClose" aria-label="Close the helper">×</button></header>' +
       '<div class="bot-log" id="botLog" aria-live="polite"></div>' +
       '<div class="bot-chips" id="botChips"></div>' +
       '<form class="bot-form" id="botForm"><input id="botIn" type="text" autocomplete="off" placeholder="Ask a question…" aria-label="Your question"><button type="submit" class="btn primary" aria-label="Send">↑</button></form>' +
@@ -2321,6 +2493,7 @@
       }).join('') + '</div>' : '') + '</div>';
     }).join('') + (bot.busy ? '<div class="msg typing" aria-label="The helper is typing"><i></i><i></i><i></i></div>' : '');
     $('botLog').scrollTop = $('botLog').scrollHeight;
+    $('botReset').hidden = bot.msgs.length < 2;
     $('botChips').innerHTML = bot.msgs.length > 2 ? '' : CHIPS.map(function (c) { return '<button type="button" class="chip">' + esc(c) + '</button>'; }).join('');
   }
   function pulse(el) {
@@ -2365,6 +2538,12 @@
       finish(guideAnswer(q), b.note || '');
     }).catch(function () { finish(guideAnswer(q)); });
   }
+  var BOT_SUB = 'Ask about the dashboard, your stock or how to do something.';
+  function resetBot() {
+    if (bot.busy) return;
+    bot.msgs = []; $('botSub').textContent = BOT_SUB; $('botIn').value = '';
+    openBot();
+  }
   function openBot() {
     bot.open = true; botEl.classList.add('on'); $('botLaunch').setAttribute('aria-expanded', 'true'); $('botPanel').setAttribute('aria-hidden', 'false');
     if (!bot.msgs.length) { bot.msgs.push({ role: 'assistant', local: true, content: 'Hi! I can explain anything on this dashboard, tell you what needs ordering, and walk you through making a PO or checking Amazon. What would you like to do?' }); }
@@ -2373,6 +2552,7 @@
   function closeBot() { bot.open = false; botEl.classList.remove('on'); $('botLaunch').setAttribute('aria-expanded', 'false'); $('botPanel').setAttribute('aria-hidden', 'true'); }
   $('botLaunch').addEventListener('click', function () { if (bot.open) closeBot(); else openBot(); });
   $('botClose').addEventListener('click', function () { closeBot(); $('botLaunch').focus(); });
+  $('botReset').addEventListener('click', resetBot);
   $('botForm').addEventListener('submit', function (e) { e.preventDefault(); var v = $('botIn').value; $('botIn').value = ''; ask(v); });
   $('botChips').addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (c) ask(c.textContent); });
   $('botLog').addEventListener('click', function (e) {

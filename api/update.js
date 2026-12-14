@@ -9,7 +9,7 @@
 //   moveLine   { lineId, to: 'Gai'|'Sandy', factoryCode? }              a Check orders line goes to a factory tab
 //   addRestock { factory: 'Gai'|'Sandy', items: [{ product, size, factoryCode, colour, qty, photo }] }
 //   xsQty      { sku, qty }                                              XS Amazon > Qty to order (Sally)
-//   xsQtyMany  { items: [{ sku, qty }] }                                 several X.S quantities at once
+//   xsQtyMany  { items: [{ sku, qty }] }                                 several X.S quantities at once (0 = off the list)
 //   amazonListings { rows: [{ sku, asin, title, qty, price, status }], source }   replaces the Amazon listings tab
 //   setting    { key, value }                                            Settings > Value
 //   markSent   { po }                                                    PO log Sent + its lines To order -> Ordered
@@ -200,11 +200,12 @@ async function xsQty(b) {
 async function xsQtyMany(b) {
   const items = (Array.isArray(b.items) ? b.items : []).map(i => ({ sku: str(i && i.sku), qty: Number(i && i.qty) }));
   if (!items.length || items.length > 300) bad('Choose between 1 and 300 X.S pieces.');
-  if (items.some(i => !i.sku || !Number.isInteger(i.qty) || i.qty < 1 || i.qty > 9999)) bad('Each quantity must be a whole number from 1 to 9999.');
+  if (items.some(i => !i.sku || !Number.isInteger(i.qty) || i.qty < 0 || i.qty > 9999)) bad('Each quantity must be a whole number from 0 to 9999.');
   const name = 'XS Amazon';
   const t = await tab(name);
   const want = new Map(items.map(i => [i.sku, i.qty]));
-  const data = t.rows.filter(r => want.has(str(r['SKU / barcode']))).map(r => ({ range: cell(name, t, 'Qty to order (Sally)', r._row), values: [[want.get(str(r['SKU / barcode']))]] }));
+  // 0 takes the piece off the X.S order list (the cell is emptied).
+  const data = t.rows.filter(r => want.has(str(r['SKU / barcode']))).map(r => { const q = want.get(str(r['SKU / barcode'])); return { range: cell(name, t, 'Qty to order (Sally)', r._row), values: [[q === 0 ? '' : q]] }; });
   await writeCells(data);
   return { updated: data.length };
 }
