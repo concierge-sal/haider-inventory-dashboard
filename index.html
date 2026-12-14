@@ -1581,7 +1581,7 @@
           '<td class="p"><div class="pc">' + thumb(r) + '<div>' + esc(r.product) + (r.variant ? '<div class="v">' + esc(r.variant) + '</div>' : '') + (x.added ? '<div class="v">' + x.added + ' already added today</div>' : '') + descHtml(r.sku, r.product, r.variant) + '</div></div></td>' +
           '<td data-sv="' + (STATUS[r.status] || { rank: 9 }).rank + '">' + statusCell(r) + '</td><td data-sv="' + esc(x.factory || 'zz') + '">' + fac + '</td>' +
           '<td class="r num">' + n(r.stock) + '</td><td class="r num">' + n((r.incomingFactory || 0) + (r.incomingManual || 0)) + '</td><td class="r num">' + n(r.sold30) + '</td>' +
-          '<td data-sv="' + esc(r.orderBy === 'ASAP' ? '0000' : r.orderBy) + '">' + esc(r.orderBy || '–') + (r.daysLeft == null ? '' : '<div class="sub">' + n(r.daysLeft) + ' day' + (r.daysLeft === 1 ? '' : 's') + ' of stock left</div>') + '</td>' +
+          '<td data-sv="' + esc(r.orderBy === 'ASAP' ? '0000' : r.orderBy) + '">' + esc(r.orderBy || '–') + (r.daysLeft == null ? '' : '<div class="sub">' + n(r.daysLeft) + ' day' + (r.daysLeft === 1 ? '' : 's') + ' left</div>') + '</td>' +
           '<td>' + (x.code ? esc(x.code) : '<input class="cellin wide sugcode" data-k="' + esc(x.k) + '" placeholder="Type code" value="' + esc(state.sugQty['code|' + x.k] || '') + '" aria-label="Factory code">') + '</td>' +
           '<td class="r str"><input class="cellin sugqty" type="number" min="1" max="999" step="1" data-k="' + esc(x.k) + '" value="' + q + '" aria-label="Pieces to order"></td>' +
           '<td class="str">' + skipBtn(r, false) + '</td></tr>');
