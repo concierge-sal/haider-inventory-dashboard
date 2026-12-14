@@ -118,13 +118,15 @@
   .lolli .avgl { fill: var(--g3); font-size: 11px; }
   .lolli g.hit { cursor: default; }
   .lolli g.hit:hover circle { stroke: var(--white); }
-  .ch { display: grid; grid-template-columns: 80px 1fr 64px; align-items: center; gap: 12px; height: 34px; }
+  .ch { display: grid; grid-template-columns: 80px 1fr 64px; align-items: center; gap: 0 12px; min-height: 34px; }
   .ch .n { color: var(--g2); }
   .ch .t { height: 10px; background: #1f1f1f; border-radius: 0 4px 4px 0; overflow: hidden; }
   .ch .f { display: block; height: 100%; background: var(--g1); border-radius: 0 4px 4px 0; transition: background-color .15s ease; }
   .ch:hover .f { background: var(--white); }
   .ch .v { text-align: right; color: var(--g1); }
   .ch .v small { color: var(--g3t); font-size: 12px; margin-left: 4px; }
+  .pacebars .ch { grid-template-columns: 104px 1fr 112px; }
+  .ch .note { grid-column: 2 / 4; margin-top: -8px; color: var(--g3t); font-size: 12px; }
   .tip { position: fixed; z-index: 50; pointer-events: none; background: #f2f2f2; color: #000; padding: 6px 9px; border-radius: 6px; font-size: 12px; max-width: 260px; }
 
   /* ---------- list controls ---------- */
@@ -325,7 +327,9 @@
   .kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid var(--g4); border-radius: 4px; font-size: 11px; color: var(--g3t); text-align: center; }
   .page-head .tools { padding: 0; }
   /* ---------- tables: framed, scroll inside the frame, header stays on top ---------- */
-  .tablewrap { overflow: auto; border: 1px solid var(--g4); border-radius: 12px; background: #080808; max-height: calc(100vh - 200px); scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; overscroll-behavior: contain; }
+  .tablewrap { overflow-x: auto; overflow-y: hidden; border: 1px solid var(--g4); border-radius: 12px; background: #080808; scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; }
+  .tablewrap thead th { will-change: transform; }
+  .tablewrap thead.float th { box-shadow: 0 8px 14px -10px rgba(0,0,0,.9); }
   .tablewrap::-webkit-scrollbar { width: 10px; height: 10px; }
   .tablewrap::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; border: 2px solid #080808; }
   .tablewrap::-webkit-scrollbar-corner { background: transparent; }
@@ -361,7 +365,7 @@
   .note-in:focus { outline: none; border-color: var(--g2); }
   .note-in::placeholder { color: var(--g3t); }
   .pager { padding-top: 12px; }
-  @media (max-width: 1000px) { .tablewrap { max-height: calc(100vh - 150px); } }
+
   .ltwrap { margin-top: 26px; max-width: 760px; }
   .ltwrap h3 { margin: 0 0 10px; font-size: 13px; font-weight: 500; color: var(--g2); }
   .ltform { display: grid; grid-template-columns: repeat(3, minmax(120px, 1fr)); gap: 12px 14px; margin-top: 4px; }
@@ -399,7 +403,12 @@
   .nav[aria-current=page] .c { background: #e6e6e6; color: #333; }
   .nav[aria-current=page] .c.hot { background: var(--black); color: var(--white); }
   .side .stamp2 { margin: 22px 10px 0; font-size: 12px; color: var(--g3t); line-height: 1.5; }
-  .bar .where { color: var(--g2); margin-right: auto; white-space: nowrap; }
+  .bar .where { color: var(--g2); margin-right: 0; white-space: nowrap; }
+  .bar .fresh { margin-right: auto; padding: 3px 9px; border: 1px solid var(--g4); border-radius: 999px; color: var(--g3t); font-size: 12px; white-space: nowrap; }
+  .setgrid .cellin.wide { width: 300px; max-width: 100%; }
+  @media (max-width: 900px) { .bar .fresh { display: none; } }
+  .bar .fresh.old { color: #ffd479; border-color: rgba(255,212,121,.45); }
+  .stale { color: #ffd479; }
   .menu-btn { display: none; width: 36px; height: 36px; border: 1px solid var(--g4); border-radius: 8px; background: transparent; cursor: pointer; flex-direction: column; justify-content: center; align-items: center; gap: 4px; }
   .menu-btn span { width: 16px; height: 1.5px; background: var(--g1); display: block; }
   /* Today: what needs doing, at a glance */
@@ -568,6 +577,7 @@
       <span class="brand"><img class="mark" src="/assets/logomark-white.png" alt=""><img class="word" src="/assets/wordmark-white.png" alt="SALLY SKOUFIS"></span>
       <span class="sep" aria-hidden="true"></span>
       <span class="where" id="where">Today</span>
+      <span class="fresh" id="fresh" aria-live="polite"></span>
       <input class="search" id="search" type="search" placeholder="Search product, colour, SKU or order" aria-label="Search (press / to jump here)" title="Press / to search, Esc to clear">
       <button class="btn" id="reload" type="button">Reload</button>
       <button class="btn" id="signout" type="button">Sign out</button>
@@ -596,8 +606,8 @@
           <div class="todo reveal d3" id="todo"></div>
           <div class="charts reveal d4">
             <section class="panel" aria-labelledby="paceTitle">
-              <h2 id="paceTitle">Pieces sold per day</h2>
-              <p>All products and channels. The dashed line is the 60-day average.</p>
+              <h2 id="paceTitle">How fast it is selling</h2>
+              <p>Average pieces sold a day over each period, all products and channels, compared with the 60-day average.</p>
               <div id="pace"></div>
             </section>
             <section class="panel" aria-labelledby="chTitle">
@@ -837,10 +847,10 @@
 
     state.pace = [
       { name: 'Yesterday', v: sum(rows, 'sold1') },
-      { name: '7 days', v: sum(rows, 'sold7') / 7 },
-      { name: '15 days', v: sum(rows, 'sold15') / 15 },
-      { name: '30 days', v: sum(rows, 'sold30') / 30 },
-      { name: '60 days', v: pace60 }
+      { name: 'Last 7 days', v: sum(rows, 'sold7') / 7 },
+      { name: 'Last 15 days', v: sum(rows, 'sold15') / 15 },
+      { name: 'Last 30 days', v: sum(rows, 'sold30') / 30 },
+      { name: 'Last 60 days', v: pace60 }
     ];
     state.pace60 = pace60;
     state.animCharts = true;
@@ -857,7 +867,8 @@
     var tot = ch.reduce(function (t, c) { return t + c.v; }, 0), max = Math.max.apply(null, ch.map(function (c) { return c.v; }).concat([1]));
     $('channels').innerHTML = ch.map(function (c, i) {
       var pct = tot ? Math.round(c.v / tot * 100) : 0;
-      return '<div class="ch" data-i="' + i + '"><span class="n">' + c.name + '</span><span class="t"><span class="f" style="width:' + (c.v / max * 100).toFixed(2) + '%;animation-delay:' + (0.55 + i * 0.09).toFixed(2) + 's"></span></span><span class="v num"><span data-count="' + c.v + '">0</span><small>' + pct + '%</small></span></div>';
+      var why = !c.v && c.name === 'In-store' ? 'No sales rung through Shopify POS' : !c.v && c.name === 'Amazon' ? 'No Amazon orders in ShipStation' : '';
+      return '<div class="ch" data-i="' + i + '"><span class="n">' + c.name + '</span><span class="t"><span class="f" style="width:' + (c.v / max * 100).toFixed(2) + '%;animation-delay:' + (0.55 + i * 0.09).toFixed(2) + 's"></span></span><span class="v num"><span data-count="' + c.v + '">0</span><small>' + pct + '%</small></span>' + (why ? '<span class="note">' + why + '</span>' : '') + '</div>';
     }).join('');
     countUp($('channels'));
     Array.prototype.forEach.call($('channels').querySelectorAll('.ch'), function (el) {
@@ -870,7 +881,20 @@
     renderPages(); if (state.page !== 'products') renderPage();
   }
 
+  // One bar per period: the average a day over that period. The small figure says how it compares with the 60-day average.
   function lollipop(pts, avg) {
+    var max = Math.max.apply(null, pts.map(function (p) { return p.v; }).concat([1]));
+    $('pace').innerHTML = '<div class="pacebars">' + pts.map(function (p, i) {
+      var d = avg ? Math.round((p.v / avg - 1) * 100) : 0, cmp = i === pts.length - 1 ? 'usual' : (Math.abs(d) < 5 ? 'as usual' : (d > 0 ? '+' : '−') + Math.abs(d) + '%');
+      return '<div class="ch" data-i="' + i + '"><span class="n">' + p.name + '</span><span class="t"><span class="f" style="width:' + (p.v / max * 100).toFixed(2) + '%;animation-delay:' + (0.5 + i * 0.09).toFixed(2) + 's"></span></span><span class="v num">' + p.v.toFixed(1) + '<small>' + cmp + '</small></span></div>';
+    }).join('') + '</div>';
+    Array.prototype.forEach.call($('pace').querySelectorAll('.ch'), function (el) {
+      var p = pts[Number(el.getAttribute('data-i'))];
+      el.addEventListener('mousemove', function (e) { tip(p.name + ': ' + p.v.toFixed(1) + ' pieces a day', e); });
+      el.addEventListener('mouseleave', hideTip);
+    });
+  }
+  function lollipopOld(pts, avg) {
     var box = $('pace'); var W = Math.max(300, Math.round(box.clientWidth || 560)), H = W < 480 ? 190 : 210, L = 8, R = 8, T = 26, B = 30;
     var max = Math.max.apply(null, pts.map(function (p) { return p.v; }).concat([avg, 1])) * 1.12;
     var y = function (v) { return T + (H - T - B) * (1 - v / max); };
@@ -956,7 +980,7 @@
       if (state.open[id]) h.push(more(r));
     });
     $('tbody').innerHTML = h.join('');
-    var ptab = $('tbody').closest('table'); labelCells(ptab); stickCols(ptab);
+    var ptab = $('tbody').closest('table'); labelCells(ptab); stickCols(ptab); floatHeads();
     state.animRows = false;
     syncPickAll(all);
     pagerFor($('tbody').closest('.tablewrap'), 'products', all.length, pi);
@@ -1177,6 +1201,14 @@
   function unsentPOs() { return (D().pos || []).filter(function (p) { return !p.sent && p.file; }); }
   state.page = 'today'; state.poF = 'Gai'; state.ordF = 'open'; state.ordFac = ''; state.sugQty = {}; state.sugOff = {}; state.test = false;
   var LINE_STATUSES = ['To order', 'Ordered', 'Arrived', 'On hold', 'Cancelled'];
+  // What a status looks like on screen: "CHECK - no orange tag" reads "Check: no orange tag". The sheet value is unchanged.
+  function statusLabel(v) {
+    var t = String(v || '');
+    var m = t.match(/^CHECK\s*[-:–]\s*(.+)$/i); if (m) return 'Check: ' + m[1].charAt(0).toLowerCase() + m[1].slice(1);
+    if (/^CHECK FACTORY$/i.test(t)) return 'Choose a factory';
+    if (/^[A-Z][A-Z ]+$/.test(t) && t.length > 3) return t.charAt(0) + t.slice(1).toLowerCase();
+    return t;
+  }
   function D() { return state.data || {}; }
   function L() { return (D().lines) || { Gai: [], Sandy: [], Check: [] }; }
   function allLines() { var l = L(); return [].concat(l.Gai || [], l.Sandy || [], l.Check || []); }
@@ -1230,6 +1262,7 @@
       paginate(t);
       labelCells(t); stickCols(t);
     });
+    floatHeads();
   }
   // Each cell carries its column name, so on a phone a row can show as a card ("In stock  3").
   function labelCells(t) {
@@ -1257,6 +1290,20 @@
       });
     });
   }
+  function barH() { var b = document.querySelector('.bar'); return b ? b.getBoundingClientRect().bottom : 0; }
+  function floatHeads() {
+    var top = barH();
+    Array.prototype.forEach.call(document.querySelectorAll('.tablewrap thead'), function (th) {
+      if (!th.offsetParent) return;
+      var w = th.closest('.tablewrap').getBoundingClientRect(), hh = th.getBoundingClientRect().height;
+      var off = Math.max(0, Math.min(top - w.top, w.height - hh - 60));
+      if (window.matchMedia && window.matchMedia('(max-width: 700px)').matches) off = 0;
+      if (th._off === off) return;
+      th._off = off; th.classList.toggle('float', off > 0);
+      Array.prototype.forEach.call(th.querySelectorAll('th'), function (c) { c.style.transform = off ? 'translateY(' + off + 'px)' : ''; });
+    });
+  }
+  var fhq; window.addEventListener('scroll', function () { if (!fhq) fhq = requestAnimationFrame(function () { fhq = 0; floatHeads(); }); }, { passive: true });
   var pinTimer; window.addEventListener('resize', function () { clearTimeout(pinTimer); pinTimer = setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll('.page:not(.hidden) table, #tbody'), function (t) { t = t.tagName === 'TABLE' ? t : t.closest('table'); if (t && t.tBodies[0]) { Array.prototype.forEach.call(t.querySelectorAll('.stl, .str'), function (c) { c.classList.remove('stl', 'edge'); c.style.left = ''; c.style.right = ''; }); stickCols(t); } }); }, 150); });
   function clickSort(th) {
     var t = th.closest('table'), sid = t.getAttribute('data-sid'), i = Number(th.getAttribute('data-ci')), st = state.tsort[sid];
@@ -1295,7 +1342,8 @@
     if (state.pgSig[sid] !== total) { state.pgSig[sid] = total; state.pg[sid] = 0; }
     var pi = Math.min(state.pg[sid] || 0, pages - 1); state.pg[sid] = pi;
     rows.forEach(function (r, i) { r.classList.toggle('pg-hide', i < pi * size || i >= (pi + 1) * size); });
-    var wrap = t.closest('.tablewrap'); if (wrap && state.pgShown && state.pgShown[sid] !== pi) wrap.scrollTop = 0;
+    var wrap = t.closest('.tablewrap');
+    if (wrap && state.pgShown && state.pgShown[sid] !== undefined && state.pgShown[sid] !== pi) { var top = wrap.getBoundingClientRect().top - barH() - 12; if (top < 0) window.scrollBy(0, top); }
     (state.pgShown = state.pgShown || {})[sid] = pi;
     pagerFor(wrap, sid, total, pi);
     growNotes(t);
@@ -1419,9 +1467,25 @@
     if (id === 'products') { renderTabs(); syncBulk(); }
     $('search').placeholder = id === 'orders' ? 'Search order, customer or product' : id === 'settings' ? 'Search settings' : 'Search product, colour or SKU';
   }
+  // How old a date like "2026-12-14 10:38", "2026-12-11" or "14 Dec 2026, 10:38" is, in whole days (null if unreadable).
+  function parseWhen(v) {
+    var t = String(v || '').trim(), m = t.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+    var d = Date.parse(t.replace(',', '')); return isNaN(d) ? null : new Date(d);
+  }
+  function ageDays(v) { var d = parseWhen(v); if (!d) return 0; return Math.max(0, Math.floor((Date.now() - d.getTime()) / 864e5)); }
+  function freshChip() {
+    var el = $('fresh'); if (!el || !state.data) return;
+    var u = D().updated, d = parseWhen(u); if (!d) { el.textContent = ''; return; }
+    var hrs = (Date.now() - d.getTime()) / 36e5, today = new Date().toDateString() === d.toDateString();
+    var hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    el.textContent = 'Data from ' + (today ? hm + ' today' : d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + ', ' + hm) + (hrs > 26 ? ' · the morning update did not run' : '');
+    el.classList.toggle('old', hrs > 26);
+  }
   function renderPage() {
     savePrefs();
     if (!state.data) return;
+    freshChip();
     var p = state.page;
     if (p === 'today') renderToday();
     else if (p === 'order') renderOrder();
@@ -1676,13 +1740,13 @@
       var fname = l.tab.replace(' orders', '');
       var opts = LINE_STATUSES.indexOf(l.status) < 0 ? [l.status].concat(LINE_STATUSES) : LINE_STATUSES;
       var status = l.tab === 'Check orders'
-        ? (/^moved/i.test(l.status) ? '<span class="tag2 done">' + esc(l.status) + '</span>' : '<span class="tag2 hot">' + esc(l.status || 'Check') + '</span><div style="margin-top:6px;display:flex;gap:6px"><button type="button" class="mini lmove" data-to="Gai" data-id="' + esc(l.lineId) + '">To Gai</button><button type="button" class="mini lmove" data-to="Sandy" data-id="' + esc(l.lineId) + '">To Sandy</button></div>')
-        : '<select class="cellsel lstatus" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '" aria-label="Status">' + opts.map(function (o) { return '<option' + (o === l.status ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
+        ? (/^moved/i.test(l.status) ? '<span class="tag2 done">' + esc(l.status) + '</span>' : '<span class="tag2 hot">' + esc(statusLabel(l.status) || 'Check') + '</span><div style="margin-top:6px;display:flex;gap:6px"><button type="button" class="mini lmove" data-to="Gai" data-id="' + esc(l.lineId) + '">To Gai</button><button type="button" class="mini lmove" data-to="Sandy" data-id="' + esc(l.lineId) + '">To Sandy</button></div>')
+        : '<select class="cellsel lstatus" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '" aria-label="Status">' + opts.map(function (o) { return '<option value="' + esc(o) + '"' + (o === l.status ? ' selected' : '') + '>' + esc(statusLabel(o)) + '</option>'; }).join('') + '</select>';
       var pick = l.tab === 'Check orders' ? '' : '<input type="checkbox" class="pick lpick" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '"' + (state.lsel[l.lineId] ? ' checked' : '') + ' aria-label="Select ' + esc(l.orderNo + ' ' + l.product) + '">';
       h.push('<tr' + (state.lsel[l.lineId] ? ' class="sel"' : '') + '><td class="pk">' + pick + '</td><td data-sv="' + esc(l.orderDate + ' ' + l.orderNo) + '">' + (l.restock ? '<span class="tag2">Restock</span>' : esc(l.orderNo)) + '<div class="sub">' + esc(l.orderDate) + '</div></td><td class="wrap">' + (l.restock ? '<span class="dim">–</span>' : esc(l.customer)) + '</td>' +
         '<td class="p"><div class="pc">' + lineThumb(l) + '<div>' + esc(l.product) + (l.size && low(l.product).indexOf(low(l.size)) < 0 ? '<div class="v">' + esc(l.size) + '</div>' : '') + (l.factoryCode ? '<div class="v">' + esc(l.factoryCode) + '</div>' : '') + lineDesc(l) + '</div></div></td>' +
         '<td>' + esc(fname) + '</td><td class="r num">' + n(l.qty) + '</td><td>' + esc(l.due) + '</td><td data-sv="' + esc(l.status) + '">' + status + '</td><td>' + (l.po ? esc(l.po) : '<span class="dim">–</span>') + '</td>' +
-        '<td class="notes"><textarea class="note-in lnote" rows="1" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '" placeholder="Add a note" aria-label="Notes">' + esc(l.notes) + '</textarea></td></tr>');
+        '<td class="notes str"><textarea class="note-in lnote" rows="1" data-tab="' + esc(l.tab) + '" data-id="' + esc(l.lineId) + '" placeholder="Add a note" aria-label="Notes">' + esc(l.notes) + '</textarea></td></tr>');
     });
     h.push('</tbody></table></div>');
     h.push('<p class="count-line">' + (lines.length > shown.length ? 'Showing the newest ' + n(shown.length) + ' of ' + n(lines.length) + ' lines. Search to find older ones.' : n(lines.length) + ' line' + (lines.length === 1 ? '' : 's') + ', ' + n(pieces(lines)) + ' pieces') + '</p>');
@@ -1787,7 +1851,11 @@
   }
   state.amzF = state.amzF || 'attention';
   if (!state.tsort['amz-check']) state.tsort['amz-check'] = { i: 8, dir: 1 }; // most urgent first (column 8: Check)
-  function amzStamp() { var l = amzList(); return l.length ? 'Amazon quantities from Seller Central, checked ' + esc(l[0].checked) + '.' : 'Amazon quantities are not loaded yet.'; }
+  function amzStamp() {
+    var l = amzList(); if (!l.length) return 'Amazon quantities are not loaded yet.';
+    var a = ageDays(l[0].checked);
+    return 'Amazon quantities from Seller Central, checked ' + esc(l[0].checked) + (a >= 1 ? '. <span class="stale">' + a + ' day' + (a === 1 ? '' : 's') + ' old: upload a new All Listings Report under Update quantities.</span>' : '.');
+  }
   function xsTotalCard() {
     var tot = (D().xs || []).filter(function (x) { return x.qty > 0; });
     return '<div class="total"><span class="big num">' + n(pieces(tot)) + '</span><span class="lab">pieces on the X.S order list</span><span class="split">' + n(tot.length) + ' products</span><span class="act"><label class="chk"><input type="checkbox" id="poTest"' + (state.test ? ' checked' : '') + '> Test run (email to concierge@ only, nothing saved)</label><button type="button" class="btn primary" id="makeXs"' + (tot.length ? '' : ' disabled') + '>Make X.S PO</button></span></div>';
@@ -1902,13 +1970,21 @@
   // ---------- Settings ----------
   var SET_NEW = { xs_low: { label: 'Amazon: low when stock is at most', help: 'A piece listed on Amazon is suggested for restock when its stock (plus what is on order) is this or less.', value: '2' }, xs_target: { label: 'Amazon: top up to (pcs)', help: 'Suggested restock brings each piece listed on Amazon back up to this many in stock.', value: '4' } };
   var SET_OK = { xs_low: 1, xs_target: 1, w7: 1, w15: 1, w30: 1, w60: 1, safety: 1, cover: 1, warn: 1, make_default: 1, delivery_default: 1, rising: 1, slowing: 1, gai_days: 1, sandy_days: 1, email_to: 1, email_cc: 1 };
+  // Plain help for settings whose sheet text talks about tabs and columns.
+  var SET_HELP = {
+    gai_days: 'Days from ordering to arrival for every Gai product (5 weeks is 35). A product with its own lead time under All products uses that instead.',
+    sandy_days: 'Days from ordering to arrival for every Sandy product (12 weeks is 84). A product with its own lead time under All products uses that instead.',
+    make_default: 'Days to make a product that has no lead time of its own and none in Shopify.',
+    delivery_default: 'Days added to the Shopify lead time for delivery, when a product has no delivery days of its own. 0 means the Shopify lead time already includes delivery.',
+    cover: 'How many days of sales one order should last after it arrives, on top of safety stock. Sally\'s guide: Gai 7, Sandy 14, Christmas 12.'
+  };
   var SET_GROUPS = [['Lead times', ['gai_days', 'sandy_days', 'make_default', 'delivery_default']], ['How much to order', ['safety', 'cover', 'warn']], ['Forecast weights (must add up to 1)', ['w7', 'w15', 'w30', 'w60']], ['Amazon', ['xs_low', 'xs_target']], ['Trend', ['rising', 'slowing']], ['Emails', ['email_to', 'email_cc']]];
   function renderSettings() {
     var el = $('page-settings'), d = D(), by = {};
     Object.keys(SET_NEW).forEach(function (k) { by[k] = { key: k, label: SET_NEW[k].label, help: SET_NEW[k].help, value: SET_NEW[k].value }; });
-    (d.settings || []).forEach(function (s) { by[s.key] = s; });
+    (d.settings || []).forEach(function (s) { by[s.key] = Object.assign({}, s, SET_HELP[s.key] ? { help: SET_HELP[s.key] } : {}); });
     var w = ['w7', 'w15', 'w30', 'w60'].reduce(function (t, k) { return t + (Number((by[k] || {}).value) || 0); }, 0);
-    var h = ['<div class="page-head"><div class="grow"><h1>Settings</h1><p>Changes are saved as soon as you leave a box, and the forecast uses them straight away. Lead times for one product are changed on the Forecast page: select the product.</p></div></div>', sheetOnly()];
+    var h = ['<div class="page-head"><div class="grow"><h1>Settings</h1><p>Changes are saved as soon as you leave a box, and the forecast uses them straight away. To change the lead time of one product, open it under All products.</p></div></div>', sheetOnly()];
     h.push('<div class="setgrid">');
     SET_GROUPS.forEach(function (g) {
       var keys = g[1].filter(function (k) { return by[k] && matchQ(by[k].label + ' ' + by[k].help); });
