@@ -20,6 +20,7 @@
     --g2: #a3a3a3;   /* secondary text */
     --g3: #6e6e6e;   /* tertiary text, axes */
     --g4: #2a2a2a;   /* rules */
+    --g3t: #8a8a8a;  /* grey for small text: 5:1 or better on every background here (WCAG AA) */
     --g5: #161616;   /* raised surface */
     --glass: rgba(22, 22, 22, 0.62);
     --glass-line: rgba(255, 255, 255, 0.09);
@@ -98,13 +99,13 @@
   .headline { margin: 0 0 6px; font-weight: 400; font-size: clamp(28px, 4.2vw, 46px); letter-spacing: -0.03em; line-height: 1.08; color: var(--white); max-width: 22ch; }
   .headline b { font-weight: 600; }
   .context { color: var(--g2); font-size: 15px; margin: 0 0 8px; max-width: 75ch; }
-  .stamp { color: var(--g3); font-size: 13px; margin: 0; }
+  .stamp { color: var(--g3t); font-size: 13px; margin: 0; }
 
   /* ---------- charts ---------- */
   .charts { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; margin-bottom: 32px; }
   .panel { background: var(--g5); border: 1px solid var(--g4); border-radius: 12px; padding: 20px; }
   .panel h2 { margin: 0; font-size: 15px; font-weight: 500; color: var(--white); }
-  .panel p { margin: 2px 0 16px; font-size: 13px; color: var(--g3); }
+  .panel p { margin: 2px 0 16px; font-size: 13px; color: var(--g3t); }
   svg text { font-family: var(--font); }
   .lolli line.stem { stroke: #4a4a4a; stroke-width: 2; }
   .lolli line.stem.hot { stroke: var(--g1); }
@@ -123,7 +124,7 @@
   .ch .f { display: block; height: 100%; background: var(--g1); border-radius: 0 4px 4px 0; transition: background-color .15s ease; }
   .ch:hover .f { background: var(--white); }
   .ch .v { text-align: right; color: var(--g1); }
-  .ch .v small { color: var(--g3); font-size: 12px; margin-left: 4px; }
+  .ch .v small { color: var(--g3t); font-size: 12px; margin-left: 4px; }
   .tip { position: fixed; z-index: 50; pointer-events: none; background: #f2f2f2; color: #000; padding: 6px 9px; border-radius: 6px; font-size: 12px; max-width: 260px; }
 
   /* ---------- list controls ---------- */
@@ -132,7 +133,7 @@
   .tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 10px 11px; cursor: pointer; color: var(--g2); white-space: nowrap; transition: color .15s ease, border-color .15s ease; }
   .tab:hover { color: var(--g1); }
   .tab[aria-selected=true] { color: var(--white); border-bottom-color: var(--white); }
-  .tab .c { color: var(--g3); margin-left: 6px; }
+  .tab .c { color: var(--g3t); margin-left: 6px; }
   .tab[aria-selected=true] .c { color: var(--g2); }
   .tools { display: flex; gap: 8px; padding-bottom: 8px; }
   .tools select { height: 36px; padding: 0 10px; background: #0d0d0d; border: 1px solid var(--g4); border-radius: 8px; }
@@ -140,7 +141,7 @@
   /* ---------- table ---------- */
   .tablewrap { overflow-x: auto; position: relative; }
   table { width: 100%; border-collapse: collapse; min-width: 980px; }
-  th { text-align: left; font-weight: 400; font-size: 12px; color: var(--g3); padding: 12px 9px; border-bottom: 1px solid var(--g4); cursor: pointer; user-select: none; white-space: nowrap; }
+  th { text-align: left; font-weight: 400; font-size: 12px; color: var(--g3t); padding: 12px 9px; border-bottom: 1px solid var(--g4); cursor: pointer; user-select: none; white-space: nowrap; }
   th:hover { color: var(--g1); }
   th.r, td.r { text-align: right; }
   th .s { color: var(--g1); margin-left: 4px; }
@@ -149,7 +150,7 @@
   tr.row:hover { background: rgba(255,255,255,.03); }
   td.p { white-space: normal; min-width: 230px; }
   th.r { white-space: normal; min-width: 52px; line-height: 1.25; vertical-align: bottom; }
-  td.p .v { color: var(--g3); font-size: 13px; }
+  td.p .v { color: var(--g3t); font-size: 13px; }
   td.pk, th.pk { width: 1%; padding-right: 0; }
   .pick { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; margin: 2px 0 0; border: 1px solid var(--g3); border-radius: 5px; background: transparent; cursor: pointer; display: inline-grid; place-content: center; transition: background-color .12s ease, border-color .12s ease; }
   .pick::after { content: ''; width: 9px; height: 5px; border: solid var(--black); border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px, -1px) scale(0); transition: transform .15s cubic-bezier(.2,.7,.2,1); }
@@ -216,29 +217,29 @@
   .view:hover { background: var(--white); border-color: var(--white); color: var(--black); }
   .view:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
   .view svg { width: 12px; height: 12px; }
-  .view.off { color: var(--g3); border-style: dashed; pointer-events: none; }
+  .view.off { color: var(--g3t); border-style: dashed; pointer-events: none; }
   .more-hero { display: flex; gap: 20px; align-items: center; margin-bottom: 22px; }
   .more-hero .big { width: 132px; height: 132px; border-radius: 12px; background: #f4f4f4; overflow: hidden; flex: none; }
   .more-hero .big img { width: 100%; height: 100%; object-fit: contain; }
   .more-hero h4 { margin: 0 0 4px; font-size: 18px; font-weight: 500; }
-  .more-hero p { margin: 0 0 14px; color: var(--g3); }
+  .more-hero p { margin: 0 0 14px; color: var(--g3t); }
   .st { display: inline-flex; gap: 7px; align-items: baseline; }
   .st i { font-style: normal; width: 12px; text-align: center; }
   .st-now { color: var(--white); font-weight: 600; }
   .st-soon { color: var(--g1); }
   .st-ok, .st-check { color: var(--g2); }
-  .st-none { color: var(--g3); }
+  .st-none { color: var(--g3t); }
   .neg { color: var(--white); font-weight: 600; }
   .qty { color: var(--white); font-weight: 600; }
-  .dim { color: var(--g3); }
+  .dim { color: var(--g3t); }
   tr.more td { background: #0c0c0c; white-space: normal; padding: 18px 12px 22px; }
   .more-grid { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 28px; }
   .more-grid h3 { margin: 0 0 10px; font-size: 13px; font-weight: 500; color: var(--g2); }
   .kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; }
-  .kv dt { color: var(--g3); } .kv dd { margin: 0; text-align: right; }
+  .kv dt { color: var(--g3t); } .kv dd { margin: 0; text-align: right; }
   .note { margin: 12px 0 0; color: var(--g2); font-size: 13px; }
-  .empty { padding: 48px 12px; color: var(--g3); text-align: center; }
-  .foot { color: var(--g3); font-size: 13px; margin-top: 24px; max-width: 80ch; }
+  .empty { padding: 48px 12px; color: var(--g3t); text-align: center; }
+  .foot { color: var(--g3t); font-size: 13px; margin-top: 24px; max-width: 80ch; }
   .state { padding: 80px 0; color: var(--g2); }
   .linkbtn { background: none; border: 0; padding: 0; color: var(--g2); text-decoration: underline; cursor: pointer; display: none; }
 
@@ -275,7 +276,7 @@
   .pg { height: 32px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: var(--g2); cursor: pointer; white-space: nowrap; transition: background-color .15s ease, color .15s ease; }
   .pg:hover { color: var(--white); background: rgba(255,255,255,.05); }
   .pg[aria-current=page] { color: var(--black); background: var(--white); }
-  .pg .c { margin-left: 6px; color: var(--g3); font-variant-numeric: tabular-nums; }
+  .pg .c { margin-left: 6px; color: var(--g3t); font-variant-numeric: tabular-nums; }
   .pg[aria-current=page] .c { color: #555; }
   .page-head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
   .page-head h1 { margin: 0; font-weight: 400; font-size: clamp(26px, 3.4vw, 38px); letter-spacing: -0.03em; line-height: 1.1; color: var(--white); }
@@ -286,11 +287,11 @@
   .seg button[aria-pressed=true] { background: var(--white); color: var(--black); }
   .block { margin: 0 0 34px; }
   .block h2 { margin: 0 0 4px; font-size: 16px; font-weight: 500; color: var(--white); }
-  .block > p { margin: 0 0 14px; color: var(--g3); font-size: 13px; max-width: 80ch; }
+  .block > p { margin: 0 0 14px; color: var(--g3t); font-size: 13px; max-width: 80ch; }
   .total { display: flex; align-items: baseline; gap: 22px; flex-wrap: wrap; padding: 18px 20px; margin-bottom: 26px; border: 1px solid var(--g4); border-radius: 12px; background: var(--g5); }
   .total .big { font-size: 34px; letter-spacing: -0.03em; color: var(--white); }
   .total .lab { color: var(--g2); }
-  .total .split { color: var(--g3); }
+  .total .split { color: var(--g3t); }
   .total .act { margin-left: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .chk { display: inline-flex; align-items: center; gap: 8px; color: var(--g2); font-size: 13px; cursor: pointer; }
   .cellin { width: 64px; height: 32px; padding: 0 8px; background: #0d0d0d; border: 1px solid var(--g4); border-radius: 7px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -303,15 +304,15 @@
   .mini:disabled { opacity: .4; cursor: default; }
   .tag2 { display: inline-block; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--g4); color: var(--g2); font-size: 12px; white-space: nowrap; }
   .tag2.hot { border-color: var(--white); color: var(--white); }
-  .tag2.done { color: var(--g3); border-style: dashed; }
+  .tag2.done { color: var(--g3t); border-style: dashed; }
   .plain td { cursor: default; }
   .plain tr:hover { background: transparent; }
   td.wrap { white-space: normal; }
-  .sub { color: var(--g3); font-size: 13px; }
+  .sub { color: var(--g3t); font-size: 13px; }
   .setgrid { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 0; border-top: 1px solid var(--g4); max-width: 860px; }
   .setgrid > div { padding: 14px 4px; border-bottom: 1px solid #1a1a1a; }
   .setgrid .lbl b { display: block; font-weight: 500; color: var(--g1); }
-  .setgrid .lbl span { color: var(--g3); font-size: 13px; }
+  .setgrid .lbl span { color: var(--g3t); font-size: 13px; }
   .setgrid .val { display: flex; align-items: center; justify-content: flex-end; }
   .setgrid .val .cellin { width: 120px; }
   .setgrid .val .cellin.wide { width: 100%; }
@@ -319,9 +320,9 @@
   table.sortable th[data-ci] { cursor: pointer; }
   table.sortable th.nosort { cursor: default; }
   th .s.off { color: var(--g4); }
-  th:hover .s.off { color: var(--g3); }
-  .count-line { color: var(--g3); font-size: 13px; margin: 10px 0 0; }
-  .kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid var(--g4); border-radius: 4px; font-size: 11px; color: var(--g3); text-align: center; }
+  th:hover .s.off { color: var(--g3t); }
+  .count-line { color: var(--g3t); font-size: 13px; margin: 10px 0 0; }
+  .kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid var(--g4); border-radius: 4px; font-size: 11px; color: var(--g3t); text-align: center; }
   .page-head .tools { padding: 0; }
   /* ---------- tables: framed, scroll inside the frame, header stays on top ---------- */
   .tablewrap { overflow: auto; border: 1px solid var(--g4); border-radius: 12px; background: #080808; max-height: calc(100vh - 200px); scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; overscroll-behavior: contain; }
@@ -333,6 +334,21 @@
   .tablewrap td { padding: 12px 12px; vertical-align: middle; border-bottom: 1px solid #1c1c1c; }
   .tablewrap th + th, .tablewrap td + td { border-left: 1px solid #161616; }
   .tablewrap th.pk, .tablewrap td.pk { width: 44px; padding-right: 6px; text-align: center; }
+  /* Pinned columns: tick box + product stay on the left, the number you type stays on the right */
+  .tablewrap .stl, .tablewrap .str { position: sticky; z-index: 2; background: #080808; }
+  .tablewrap thead th.stl, .tablewrap thead th.str { z-index: 6; background: #121212; }
+  .tablewrap tr.sel .stl, .tablewrap tr.sel .str { background: #141414; }
+  .tablewrap .stl.edge { box-shadow: 8px 0 12px -8px rgba(0,0,0,.9); border-right: 1px solid var(--g4); }
+  .tablewrap .str.edge { box-shadow: -8px 0 12px -8px rgba(0,0,0,.9); border-left: 1px solid var(--g4) !important; }
+  /* Action bar that stays on screen while rows are ticked */
+  .actbar { position: sticky; bottom: 0; z-index: 20; margin-top: 14px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 88px 12px 16px; background: rgba(18,18,18,.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--g4); border-radius: 12px; box-shadow: 0 -12px 30px rgba(0,0,0,.5); }
+  .actbar .sum { color: var(--g1); }
+  .actbar .sum b { color: var(--white); font-weight: 600; }
+  .actbar .sub2 { color: var(--g2); font-size: 13px; }
+  .actbar .btn { margin-left: auto; }
+  .btn.confirm { background: #fff; color: #000; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
+  .numbers { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 14px; color: var(--g2); font-size: 14px; }
+  .numbers b { color: var(--white); font-weight: 600; }
   .tablewrap th.pk + th, .tablewrap td.pk + td { border-left: 0; }
   .tablewrap tbody tr:last-child td { border-bottom: 0; }
   .tablewrap tr.more td { border-left: 0; }
@@ -343,13 +359,13 @@
   td.notes { min-width: 200px; white-space: normal; }
   .note-in { color: var(--g1); font-family: var(--font); display: block; width: 100%; min-width: 180px; min-height: 34px; padding: 7px 10px; background: #0d0d0d; border: 1px solid var(--g4); border-radius: 7px; resize: none; overflow: hidden; line-height: 1.45; font-size: 13px; }
   .note-in:focus { outline: none; border-color: var(--g2); }
-  .note-in::placeholder { color: var(--g3); }
+  .note-in::placeholder { color: var(--g3t); }
   .pager { padding-top: 12px; }
   @media (max-width: 1000px) { .tablewrap { max-height: calc(100vh - 150px); } }
   .ltwrap { margin-top: 26px; max-width: 760px; }
   .ltwrap h3 { margin: 0 0 10px; font-size: 13px; font-weight: 500; color: var(--g2); }
   .ltform { display: grid; grid-template-columns: repeat(3, minmax(120px, 1fr)); gap: 12px 14px; margin-top: 4px; }
-  .ltform label { margin-bottom: 4px; font-size: 12px; color: var(--g3); }
+  .ltform label { margin-bottom: 4px; font-size: 12px; color: var(--g3t); }
   .ltform .cellin, .ltform .cellsel { width: 100%; text-align: left; }
   .ltform .full { grid-column: 1 / -1; }
   .modal-shade { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.6); display: grid; place-items: center; padding: 16px; opacity: 0; pointer-events: none; transition: opacity .2s ease; }
@@ -372,7 +388,7 @@
   .shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: calc(100vh - 56px); }
   .shell main { max-width: 1440px; width: 100%; margin: 0; padding: 28px 32px 56px; }
   .side { position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto; padding: 18px 12px 24px; border-right: 1px solid var(--g4); background: rgba(0,0,0,.25); scrollbar-width: thin; }
-  .side .grp { margin: 18px 10px 6px; font-size: 12px; color: var(--g3); }
+  .side .grp { margin: 18px 10px 6px; font-size: 12px; color: var(--g3t); }
   .side .grp:first-child { margin-top: 2px; }
   .nav { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--g2); text-align: left; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
   .nav:hover { background: rgba(255,255,255,.05); color: var(--white); }
@@ -382,7 +398,7 @@
   .nav .c.hot { background: var(--white); color: var(--black); font-weight: 600; }
   .nav[aria-current=page] .c { background: #e6e6e6; color: #333; }
   .nav[aria-current=page] .c.hot { background: var(--black); color: var(--white); }
-  .side .stamp2 { margin: 22px 10px 0; font-size: 12px; color: var(--g3); line-height: 1.5; }
+  .side .stamp2 { margin: 22px 10px 0; font-size: 12px; color: var(--g3t); line-height: 1.5; }
   .bar .where { color: var(--g2); margin-right: auto; white-space: nowrap; }
   .menu-btn { display: none; width: 36px; height: 36px; border: 1px solid var(--g4); border-radius: 8px; background: transparent; cursor: pointer; flex-direction: column; justify-content: center; align-items: center; gap: 4px; }
   .menu-btn span { width: 16px; height: 1.5px; background: var(--g1); display: block; }
@@ -394,10 +410,10 @@
   .card:hover { border-color: var(--g3); transform: translateY(-2px); }
   .card .k { font-size: 13px; color: var(--g2); }
   .card .v2 { font-size: 30px; letter-spacing: -0.03em; color: var(--white); line-height: 1.15; font-variant-numeric: tabular-nums; }
-  .card .s2 { font-size: 13px; color: var(--g3); min-height: 19px; }
+  .card .s2 { font-size: 13px; color: var(--g3t); min-height: 19px; }
   .card .go2 { margin-top: 8px; font-size: 13px; color: var(--g1); }
   .card.hot { border-color: rgba(255,255,255,.55); background: #1b1b1b; }
-  .card.clear .v2 { color: var(--g3); }
+  .card.clear .v2 { color: var(--g3t); }
   .view-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   @media (max-width: 1000px) {
     .shell { grid-template-columns: 1fr; }
@@ -421,7 +437,7 @@
   .dl.open .dl-menu { display: block; animation: open .18s ease-out both; }
   .dl-menu button { display: block; width: 100%; text-align: left; height: 34px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--g1); cursor: pointer; white-space: nowrap; }
   .dl-menu button:hover:not(:disabled) { background: rgba(255,255,255,.07); color: var(--white); }
-  .dl-menu button:disabled { color: var(--g3); cursor: default; }
+  .dl-menu button:disabled { color: var(--g3t); cursor: default; }
   .plain tr.sel { background: rgba(255,255,255,.05); }
   /* ---------- helper (chat bubble) ---------- */
   .bot { position: fixed; right: 24px; bottom: 24px; z-index: 65; }
@@ -436,7 +452,7 @@
   .bot-panel header { display: flex; align-items: flex-start; gap: 10px; padding: 14px 14px 12px 16px; border-bottom: 1px solid var(--g4); }
   .bot-panel header div { flex: 1; }
   .bot-panel header b { display: block; font-weight: 500; color: var(--white); }
-  .bot-panel header span { display: block; color: var(--g3); font-size: 12px; margin-top: 2px; }
+  .bot-panel header span { display: block; color: var(--g3t); font-size: 12px; margin-top: 2px; }
   .bot-x { width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--g2); font-size: 20px; line-height: 1; cursor: pointer; }
   .bot-x:hover { background: rgba(255,255,255,.06); color: var(--white); }
   .bot-log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
@@ -457,7 +473,42 @@
   .bot-form .btn { width: 38px; height: 38px; padding: 0; font-size: 16px; }
   .pulse { position: relative; animation: pulse 1s ease-out 3 !important; }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.75); } 100% { box-shadow: 0 0 0 14px rgba(255,255,255,0); } }
+  .side-out { display: none; }
+  /* ---------- phones: every table row becomes a card, nothing scrolls sideways ---------- */
   @media (max-width: 700px) {
+    .side-out { display: flex; margin-top: 10px; }
+    html, body { overflow-x: hidden; }
+    .page-head { flex-wrap: wrap; }
+    .page-head p { max-width: 100%; }
+    .controls .tools, .tools { flex-wrap: wrap; }
+    .seg { flex-wrap: wrap; }
+    .tablewrap { overflow: visible; max-height: none; border: 0; background: transparent; border-radius: 0; }
+    .tablewrap table, .tablewrap tbody, .tablewrap tr, .tablewrap td { display: block; width: 100%; min-width: 0 !important; }
+    .tablewrap thead { display: none; }
+    .tablewrap tbody tr { position: relative; margin: 0 0 10px; padding: 12px 14px; border: 1px solid var(--g4); border-radius: 12px; background: #0b0b0b; }
+    .tablewrap tbody tr.pg-hide { display: none; }
+    .tablewrap tbody tr.more { padding: 0; border: 0; background: none; }
+    .tablewrap td, .tablewrap th + th, .tablewrap td + td { border: 0 !important; }
+    .tablewrap tbody tr:has(td.pk) { padding-right: 50px; }
+    .tablewrap td { display: block; padding: 5px 0 !important; text-align: right; white-space: normal; }
+    .tablewrap td::after { content: ""; display: block; clear: both; }
+    .tablewrap td::before { content: attr(data-th); float: left; margin-right: 14px; color: var(--g2); font-size: 13px; text-align: left; }
+    .tablewrap td .sub, .tablewrap td .v { text-align: right; }
+    .tablewrap td.p .v, .tablewrap td.p .sub { text-align: left; }
+    .tablewrap td.p, .tablewrap td.notes { display: block; text-align: left; padding: 0 0 8px !important; }
+    .tablewrap td.p::before, .tablewrap td.pk::before, .tablewrap td[data-th=""]::before { display: none; }
+    .tablewrap td.notes { padding-right: 0 !important; }
+    .tablewrap td.notes::before { display: block; margin-bottom: 6px; }
+    .tablewrap td.pk { position: absolute; top: 12px; right: 14px; width: auto; padding: 0 !important; }
+    .tablewrap td.pk::after { display: none; }
+    .tablewrap td:empty { display: none; }
+    .tablewrap .stl, .tablewrap .str { position: static; box-shadow: none; background: none; }
+    .tablewrap .desc { max-width: 100%; }
+    .pick { width: 22px; height: 22px; }
+    .actbar { padding: 10px 12px; margin: 14px -4px 0; }
+    .actbar .btn { margin-left: 0; width: 100%; justify-content: center; }
+    .numbers { font-size: 13px; }
+    .hero-img, .today-hero .art { display: none; }
     .bot { right: 14px; bottom: 14px; }
     .bot-panel { position: fixed; left: 10px; right: 10px; bottom: 76px; width: auto; height: calc(100vh - 110px); }
   }
@@ -759,19 +810,19 @@
   }
 
   function headline(anim) {
-    var rows = state.rows;
-    var now = rows.filter(function (r) { return r.status === 'ORDER NOW'; });
-    var soon = rows.filter(function (r) { return r.status === 'ORDER SOON'; });
-    var pieces = sum(now, 'orderQty');
+    var rows = state.rows, on = orderNumbers();
+    var pieces = on.nowPcs;
     var pace7 = sum(rows, 'sold7') / 7, pace60 = sum(rows, 'sold60') / 60;
     var ratio = pace60 ? pace7 / pace60 : 0;
-    $('headline').innerHTML = now.length
-      ? 'Order <b>' + (anim ? cnt(pieces) : n(pieces)) + ' pieces</b> across ' + (anim ? cnt(now.length) : n(now.length)) + ' products now.'
+    $('headline').innerHTML = on.now
+      ? 'Order <b>' + (anim ? cnt(pieces) : n(pieces)) + ' pieces</b> across ' + (anim ? cnt(on.now) : n(on.now)) + ' products now.'
       : 'Nothing needs ordering today.';
     if (anim) countUp($('headline'));
     var bits = [];
-    if (soon.length) bits.push(n(soon.length) + (soon.length === 1 ? ' more product needs' : ' more products need') + ' ordering in the next two weeks (' + n(sum(soon, 'orderQty')) + ' pieces).');
-    bits.push(n(sum(rows, 'sold7')) + ' pieces sold in the last 7 days' + (ratio ? ', ' + ratio.toFixed(1) + ' times the 60-day pace.' : '.'));
+    if (on.soon) bits.push(n(on.soon) + (on.soon === 1 ? ' more product needs' : ' more products need') + ' ordering in the next two weeks (' + n(on.soonPcs) + ' pieces).');
+    var pct = Math.round(Math.abs(ratio - 1) * 100);
+    bits.push(n(sum(rows, 'sold7')) + ' pieces sold in the last 7 days' + (ratio ? (pct < 10 ? ', about the usual pace.' : ', ' + pct + '% ' + (ratio < 1 ? 'slower' : 'faster') + ' than the 60-day average.') : '.'));
+    bits.push('X.S pieces are counted on the X.S order list.');
     $('context').textContent = bits.join(' ');
   }
 
@@ -905,6 +956,7 @@
       if (state.open[id]) h.push(more(r));
     });
     $('tbody').innerHTML = h.join('');
+    var ptab = $('tbody').closest('table'); labelCells(ptab); stickCols(ptab);
     state.animRows = false;
     syncPickAll(all);
     pagerFor($('tbody').closest('.tablewrap'), 'products', all.length, pi);
@@ -1100,13 +1152,13 @@
   var NAV = [
     { items: [{ id: 'today', label: 'Today' }] },
     { grp: 'Ordering', items: [
-      { id: 'order', label: 'What to order', c: function () { return orderSuggestions().length; }, hot: true },
+      { id: 'order', label: 'What to order', c: function () { return orderNumbers().now; }, hot: true },
       { id: 'po', label: 'Next PO', c: function () { return pieces(waiting('Gai')) + pieces(waiting('Sandy')); } },
       { id: 'pos', label: 'POs to send', c: function () { return unsentPOs().length; }, hot: true }
     ] },
     { grp: 'Customers', items: [
       { id: 'orders', label: 'Customer orders', opt: 'open', c: function () { return allLines().filter(isOpen).length; } },
-      { id: 'orders', label: 'Needs checking', opt: 'check', c: function () { return allLines().filter(needsCheck).length; }, hot: true }
+      { id: 'orders', label: 'Orders to check', opt: 'check', c: function () { return allLines().filter(needsCheck).length; }, hot: true }
     ] },
     { grp: 'Amazon', items: [
       { id: 'amz-check', label: 'Stock check', c: function () { var c = xsSettings(); return amzList().filter(function (a) { return amzCheck(a, c.low)[1] === 0; }).length; }, hot: true },
@@ -1176,8 +1228,36 @@
         rows.forEach(function (r) { tb.appendChild(r); });
       }
       paginate(t);
+      labelCells(t); stickCols(t);
     });
   }
+  // Each cell carries its column name, so on a phone a row can show as a card ("In stock  3").
+  function labelCells(t) {
+    var heads = Array.prototype.map.call(t.tHead.rows[0].cells, function (th) { return th.textContent.replace(/[↑↓↕]/g, '').trim(); });
+    Array.prototype.forEach.call(t.tBodies[0].rows, function (r) { Array.prototype.forEach.call(r.cells, function (td, i) { if (heads[i] && !td.hasAttribute('data-th')) td.setAttribute('data-th', heads[i]); }); });
+  }
+  // Tick box + product stay pinned on the left; cells marked "str" (the number you type) stay pinned on the right.
+  function stickCols(t) {
+    if (window.matchMedia && window.matchMedia('(max-width: 700px)').matches) return;
+    var first = Array.prototype.find.call(t.tBodies[0].rows, function (r) { return r.cells.length > 2 && !r.classList.contains('pg-hide'); });
+    if (!first) return;
+    var cells = Array.prototype.slice.call(first.cells), left = [], right = [];
+    for (var i = 0; i < cells.length; i++) { if (cells[i].classList.contains('pk') || cells[i].classList.contains('p')) left.push(i); else break; }
+    cells.forEach(function (c, i) { if (c.classList.contains('str')) right.push(i); });
+    var wrap = t.closest('.tablewrap');
+    if (!wrap || wrap.scrollWidth <= wrap.clientWidth + 2) { left = []; right = []; } // fits: nothing to pin
+    var lpos = {}, x = 0; left.forEach(function (i) { lpos[i] = x; x += cells[i].offsetWidth; });
+    var rpos = {}, y = 0; right.slice().reverse().forEach(function (i) { rpos[i] = y; y += cells[i].offsetWidth; });
+    var lastL = left[left.length - 1], firstR = right[0];
+    Array.prototype.forEach.call(t.rows, function (r) {
+      if (r.cells.length < cells.length) return;
+      Array.prototype.forEach.call(r.cells, function (c, i) {
+        if (i in lpos) { c.classList.add('stl'); c.classList.toggle('edge', i === lastL); c.style.left = lpos[i] + 'px'; }
+        else if (i in rpos) { c.classList.add('str'); c.classList.toggle('edge', i === firstR); c.style.right = rpos[i] + 'px'; }
+      });
+    });
+  }
+  var pinTimer; window.addEventListener('resize', function () { clearTimeout(pinTimer); pinTimer = setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll('.page:not(.hidden) table, #tbody'), function (t) { t = t.tagName === 'TABLE' ? t : t.closest('table'); if (t && t.tBodies[0]) { Array.prototype.forEach.call(t.querySelectorAll('.stl, .str'), function (c) { c.classList.remove('stl', 'edge'); c.style.left = ''; c.style.right = ''; }); stickCols(t); } }); }, 150); });
   function clickSort(th) {
     var t = th.closest('table'), sid = t.getAttribute('data-sid'), i = Number(th.getAttribute('data-ci')), st = state.tsort[sid];
     if (st && st.i === i) st.dir = -st.dir;
@@ -1296,8 +1376,8 @@
   });
   // Remember the page and the filters on this device (if the browser allows it).
   var PREF = 'ss-dash-prefs';
-  function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify({ v: 2, psize: state.psize, poF: state.poF, ordF: state.ordF, ordFac: state.ordFac, xsF: state.xsF, amzF: state.amzF, oFac: state.oFac, oSt: state.oSt, tsort: state.tsort })); } catch (e) {} }
-  (function () { try { var p = JSON.parse(localStorage.getItem(PREF) || '{}'); ['poF', 'ordF', 'ordFac', 'xsF', 'amzF', 'oFac', 'oSt'].forEach(function (k) { if (p[k] != null) state[k] = p[k]; }); if (p.v === 2 && p.tsort) state.tsort = p.tsort; if (PSIZES.indexOf(p.psize) > -1) state.psize = p.psize; } catch (e) {} })();
+  function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify({ v: 2, psize: state.psize, posF: state.posF, poF: state.poF, ordF: state.ordF, ordFac: state.ordFac, xsF: state.xsF, amzF: state.amzF, oFac: state.oFac, oSt: state.oSt, tsort: state.tsort })); } catch (e) {} }
+  (function () { try { var p = JSON.parse(localStorage.getItem(PREF) || '{}'); ['poF', 'posF', 'ordF', 'ordFac', 'xsF', 'amzF', 'oFac', 'oSt'].forEach(function (k) { if (p[k] != null) state[k] = p[k]; }); if (p.v === 2 && p.tsort) state.tsort = p.tsort; if (PSIZES.indexOf(p.psize) > -1) state.psize = p.psize; } catch (e) {} })();
 
   function navCurrent(it) {
     if (it.id !== state.page) return false;
@@ -1314,6 +1394,7 @@
       });
     });
     if (state.data) h.push('<p class="stamp2">Updated ' + esc(D().updated || '') + '<br>Next update 7:00am Perth</p>');
+    h.push('<button type="button" class="nav side-out" data-signout="1"><span class="t">Sign out</span></button>');
     $('pages').innerHTML = h.join('');
   }
   // Old addresses still work.
@@ -1323,13 +1404,16 @@
     if (id === 'orders' && !opt) opt = 'open'; // #orders = the full list; #orders/check = needs checking
     if (!PAGES.some(function (p) { return p.id === id; })) id = 'today';
     if (id === 'orders' && opt) { state.ordF = opt === 'check' ? 'check' : (state.ordF === 'check' ? 'open' : state.ordF); if (opt === 'check') state.ordFac = ''; }
-    state.page = id;
+    var changed = state.page !== id || state.pageOpt !== opt;
+    state.page = id; state.pageOpt = opt;
+    if (changed) window.scrollTo(0, 0);
     if (!fromHash) { try { history.replaceState(null, '', id === 'today' ? location.pathname : '#' + id + (id === 'orders' && state.ordF === 'check' ? '/check' : '')); } catch (e) {} }
     if (id !== 'orders') { state.lsel = {}; syncLbulk(); }
     if (id !== 'products') { bulk.classList.remove('on'); }
     Array.prototype.forEach.call(document.querySelectorAll('.page'), function (el) { el.classList.toggle('hidden', el.id !== 'page-' + id); });
-    $('where').textContent = TITLES[id] || '';
-    document.title = (TITLES[id] || 'Stock') + ' · SALLY SKOUFIS';
+    var ttl = id === 'orders' && state.ordF === 'check' ? 'Orders to check' : (TITLES[id] || '');
+    $('where').textContent = ttl;
+    document.title = (ttl || 'Stock') + ' · SALLY SKOUFIS';
     closeSide();
     renderPages(); renderPage();
     if (id === 'products') { renderTabs(); syncBulk(); }
@@ -1359,7 +1443,7 @@
   function renderToday() {
     var rows = state.rows || [], c = xsSettings();
     var now = rows.filter(function (r) { return r.status === 'ORDER NOW'; });
-    var sug = orderSuggestions(), g = waiting('Gai'), sa = waiting('Sandy'), un = unsentPOs();
+    var onum = orderNumbers(), g = waiting('Gai'), sa = waiting('Sandy'), un = unsentPOs();
     var chk = allLines().filter(needsCheck), am = amzList();
     var over = am.filter(function (a) { return amzCheck(a, c.low)[1] === 0; }), ar = amzSuggestions();
     var xsl = (D().xs || []).filter(function (x) { return x.qty > 0; });
@@ -1367,7 +1451,7 @@
       return '<button type="button" class="card' + (hot && v ? ' hot' : '') + (!v ? ' clear' : '') + '" data-goto="' + go + '"><span class="k">' + k + '</span><span class="v2">' + (v ? n(v) : '0') + '</span><span class="s2">' + sub + '</span><span class="go2">' + action + ' →</span></button>';
     };
     var cards = [
-      card('order', 'Products to order', sug.length, sug.length ? n(sum(now, 'orderQty')) + ' pieces need ordering now' : 'Nothing needs ordering', 'See what to order', true),
+      card('order', 'Products to order now', onum.now, onum.now ? n(onum.nowPcs) + ' pcs now' + (onum.soon ? ', ' + n(onum.soon) + ' more products soon' : '') : (onum.soon ? n(onum.soon) + ' products to order soon' : 'Nothing needs ordering'), 'See what to order', true),
       card('po|Gai', 'Next Gai PO (pieces)', pieces(g), g.length ? pieces(g.filter(function (l) { return !l.restock; })) + ' for customers, ' + pieces(g.filter(function (l) { return l.restock; })) + ' restock' : 'Nothing waiting', 'Open the Gai PO'),
       card('po|Sandy', 'Next Sandy PO (pieces)', pieces(sa), sa.length ? pieces(sa.filter(function (l) { return !l.restock; })) + ' for customers, ' + pieces(sa.filter(function (l) { return l.restock; })) + ' restock' : 'Nothing waiting', 'Open the Sandy PO'),
       card('pos', 'POs not marked as sent', un.length, un.length ? 'Mark them once they are on WhatsApp' : 'All POs are marked', 'Open POs', true),
@@ -1457,6 +1541,13 @@
       })
       .filter(function (x) { return x.need > 0; });
   }
+  // The one set of numbers used everywhere (Today, the sidebar, What to order): products still to order
+  // from Gai/Sandy after restock already added today, split into Order now and Order soon.
+  function orderNumbers() {
+    var all = orderSuggestions(), now = all.filter(function (x) { return x.r.status === 'ORDER NOW'; }), soon = all.filter(function (x) { return x.r.status === 'ORDER SOON'; });
+    var p = function (l) { return l.reduce(function (t, x) { return t + x.need; }, 0); };
+    return { now: now.length, nowPcs: p(now), soon: soon.length, soonPcs: p(soon), noFactory: now.filter(function (x) { return !x.factory; }).length };
+  }
   state.sugOn = {};
   function sugIsOn(x) { if (!x.factory) return false; return x.r.status === 'ORDER SOON' ? !!state.sugOn[x.k] : !state.sugOff[x.k]; }
   function sugSet(x, on) { if (x.r.status === 'ORDER SOON') { if (on) state.sugOn[x.k] = 1; else delete state.sugOn[x.k]; } else { if (on) delete state.sugOff[x.k]; else state.sugOff[x.k] = 1; } }
@@ -1472,30 +1563,36 @@
     var pcs = on.reduce(function (t, x) { return t + Number(state.sugQty[x.k] != null ? state.sugQty[x.k] : x.need); }, 0);
     var cnt = function (f) { return all.filter(function (x) { return f === '-' ? !x.factory : (!f || x.factory === f); }).length; };
     var h = [];
-    h.push('<div class="page-head"><div class="grow"><h1>What to order</h1><p>Products that will run out before a new order could arrive. "Order now" products are ticked; tick any "Order soon" ones you want too, change quantities, and add them to the next PO. Each one goes to its own factory. X.S pieces are ordered from Amazon › X.S order list.</p></div>' +
-      '<div class="view-actions"><button type="button" class="btn primary" id="addSug"' + (on.length ? '' : ' disabled') + '>Add ' + on.length + ' to the next PO (' + n(pcs) + ' pcs)</button></div></div>');
+    var on2 = orderNumbers();
+    h.push('<div class="page-head"><div class="grow"><h1>What to order</h1><p>Products that will run out before a new order could arrive. "Order now" products are ticked; tick any "Order soon" ones you want too, change quantities, and add them to the next PO. Each one goes to its own factory. X.S pieces are ordered from Amazon › X.S order list.</p></div></div>');
     h.push(sheetOnly());
+    h.push('<p class="numbers"><span>Order now: <b>' + n(on2.now) + ' products, ' + n(on2.nowPcs) + ' pcs</b></span><span>Order soon: <b>' + n(on2.soon) + ' products, ' + n(on2.soonPcs) + ' pcs</b></span>' + (on2.noFactory ? '<span>' + n(on2.noFactory) + ' “order now” product' + (on2.noFactory === 1 ? ' has' : 's have') + ' no factory yet, so ' + (on2.noFactory === 1 ? 'it is' : 'they are') + ' not ticked</span>' : '') + '</p>');
     h.push('<div class="controls" style="margin-bottom:8px;border:0"><div class="tools" style="flex-wrap:wrap">' +
       '<div class="seg" role="group" aria-label="When">' + [['both', 'Now and soon'], ['now', 'Order now'], ['soon', 'Order soon']].map(function (o) { return '<button type="button" data-ost="' + o[0] + '" aria-pressed="' + (state.oSt === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
       '<div class="seg" role="group" aria-label="Factory">' + [['', 'All'], ['Gai', 'Gai'], ['Sandy', 'Sandy'], ['-', 'No factory']].map(function (o) { var c2 = cnt(o[0]); return '<button type="button" data-ofac="' + o[0] + '" aria-pressed="' + (state.oFac === o[0]) + '">' + o[1] + ' (' + c2 + ')</button>'; }).join('') + '</div>' +
       csvBtn('order') + '</div></div>');
     if (!sug.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : all.length ? 'Nothing in this filter.' : 'Nothing needs ordering right now.') + '</p>');
     else {
-      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="order"><thead><tr><th class="pk nosort"><input type="checkbox" class="pick" id="sugAll" aria-label="Select all"' + (on.length && on.length === sug.filter(function (x) { return x.factory; }).length ? ' checked' : '') + '></th><th>Product</th><th>Status</th><th>Factory</th><th class="r">In stock</th><th class="r">On order</th><th class="r">Sold 30 days</th><th class="r">Days left</th><th>Order by</th><th>Factory code</th><th class="r">Order (pcs)</th><th class="nosort"></th></tr></thead><tbody>');
+      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="order"><thead><tr><th class="pk nosort"><input type="checkbox" class="pick" id="sugAll" aria-label="Select all"' + (on.length && on.length === sug.filter(function (x) { return x.factory; }).length ? ' checked' : '') + '></th><th>Product</th><th>Status</th><th>Factory</th><th class="r">In stock</th><th class="r">On order</th><th class="r">Sold 30 days</th><th>Order by</th><th>Factory code</th><th class="r">Order (pcs)</th><th class="nosort"></th></tr></thead><tbody>');
       sug.forEach(function (x) {
         var r = x.r, q = state.sugQty[x.k] != null ? state.sugQty[x.k] : x.need;
         var fac = x.factory ? esc(x.factory) : '<select class="cellsel setfac" data-sku="' + esc(r.sku) + '" aria-label="Choose the factory"' + (r.sku ? '' : ' disabled') + '><option value="">Choose…</option><option>Gai</option><option>Sandy</option></select>';
         h.push('<tr><td class="pk"><input type="checkbox" class="pick sugpick" data-k="' + esc(x.k) + '"' + (sugIsOn(x) ? ' checked' : '') + (x.factory ? '' : ' disabled title="Choose the factory first"') + ' aria-label="Order ' + esc(r.product) + '"></td>' +
           '<td class="p"><div class="pc">' + thumb(r) + '<div>' + esc(r.product) + (r.variant ? '<div class="v">' + esc(r.variant) + '</div>' : '') + (x.added ? '<div class="v">' + x.added + ' already added today</div>' : '') + descHtml(r.sku, r.product, r.variant) + '</div></div></td>' +
           '<td data-sv="' + (STATUS[r.status] || { rank: 9 }).rank + '">' + statusCell(r) + '</td><td data-sv="' + esc(x.factory || 'zz') + '">' + fac + '</td>' +
-          '<td class="r num">' + n(r.stock) + '</td><td class="r num">' + n((r.incomingFactory || 0) + (r.incomingManual || 0)) + '</td><td class="r num">' + n(r.sold30) + '</td><td class="r num">' + (r.daysLeft == null ? '–' : n(r.daysLeft)) + '</td>' +
-          '<td data-sv="' + esc(r.orderBy === 'ASAP' ? '0000' : r.orderBy) + '">' + esc(r.orderBy || '–') + '</td>' +
+          '<td class="r num">' + n(r.stock) + '</td><td class="r num">' + n((r.incomingFactory || 0) + (r.incomingManual || 0)) + '</td><td class="r num">' + n(r.sold30) + '</td>' +
+          '<td data-sv="' + esc(r.orderBy === 'ASAP' ? '0000' : r.orderBy) + '">' + esc(r.orderBy || '–') + (r.daysLeft == null ? '' : '<div class="sub">' + n(r.daysLeft) + ' day' + (r.daysLeft === 1 ? '' : 's') + ' of stock left</div>') + '</td>' +
           '<td>' + (x.code ? esc(x.code) : '<input class="cellin wide sugcode" data-k="' + esc(x.k) + '" placeholder="Type code" value="' + esc(state.sugQty['code|' + x.k] || '') + '" aria-label="Factory code">') + '</td>' +
-          '<td class="r"><input class="cellin sugqty" type="number" min="1" max="999" step="1" data-k="' + esc(x.k) + '" value="' + q + '" aria-label="Pieces to order"></td>' +
-          '<td>' + skipBtn(r, false) + '</td></tr>');
+          '<td class="r str"><input class="cellin sugqty" type="number" min="1" max="999" step="1" data-k="' + esc(x.k) + '" value="' + q + '" aria-label="Pieces to order"></td>' +
+          '<td class="str">' + skipBtn(r, false) + '</td></tr>');
       });
-      h.push('</tbody></table></div><p class="count-line">' + n(sug.length) + ' product' + (sug.length === 1 ? '' : 's') + ' · ' + n(sug.reduce(function (t, x) { return t + x.need; }, 0)) + ' pieces suggested</p>');
+      h.push('</tbody></table></div><p class="count-line">' + n(sug.length) + ' product' + (sug.length === 1 ? '' : 's') + ' in this view</p>');
     }
+    // Stays on screen while scrolling: what is ticked, and the button that adds it.
+    var byF = function (f) { var l = on.filter(function (x) { return x.factory === f; }); return l.reduce(function (t, x) { return t + Number(state.sugQty[x.k] != null ? state.sugQty[x.k] : x.need); }, 0); };
+    if (all.length) h.push('<div class="actbar" role="region" aria-label="Ticked products"><span class="sum"><b>' + n(on.length) + '</b> ticked · <b>' + n(pcs) + ' pcs</b></span>' +
+      (on.length ? '<span class="sub2">Gai ' + n(byF('Gai')) + ' · Sandy ' + n(byF('Sandy')) + '</span>' : '<span class="sub2">Tick products to add them to the next PO</span>') +
+      '<button type="button" class="btn primary" id="addSug"' + (on.length ? '' : ' disabled') + '>Add to the next PO</button></div>');
     el.innerHTML = h.join('');
     el._sug = sug;
     sortTables(el);
@@ -1554,6 +1651,7 @@
   // ---------- Customer orders ----------
   function renderOrders() {
     var el = $('page-orders'), F = state.ordF, fac = state.ordFac;
+    if (state.page === 'orders') { $('where').textContent = F === 'check' ? 'Orders to check' : 'Customer orders'; document.title = $('where').textContent + ' · SALLY SKOUFIS'; }
     var lines = allLines().filter(function (l) {
       if (fac && l.tab !== fac + ' orders') return false;
       if (F === 'open' && !isOpen(l)) return false;
@@ -1567,7 +1665,7 @@
     h.push('<div class="page-head"><div class="grow"><h1>' + (F === 'check' ? 'Orders to check' : 'Customer orders') + '</h1><p>Every piece being made for a customer or for stock, from the Gai, Sandy and Check orders. New orders and status changes come in every morning; change a status or note here and it is saved straight away. Tick several lines to change their status together.</p></div>' + (lines.length ? csvBtn('orders') : '') + '</div>');
     h.push(sheetOnly());
     h.push('<div class="controls" style="margin-bottom:8px"><div class="tools" style="padding-bottom:8px;flex-wrap:wrap">' +
-      '<div class="seg" role="group" aria-label="Show">' + [['open', 'Open'], ['check', 'Needs checking'], ['arrived', 'Arrived'], ['all', 'All']].map(function (x) { return '<button type="button" data-ordf="' + x[0] + '" aria-pressed="' + (F === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="seg" role="group" aria-label="Show">' + [['open', 'Open'], ['check', 'To check'], ['arrived', 'Arrived'], ['all', 'All']].map(function (x) { return '<button type="button" data-ordf="' + x[0] + '" aria-pressed="' + (F === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<div class="seg" role="group" aria-label="Factory">' + [['', 'All'], ['Gai', 'Gai'], ['Sandy', 'Sandy'], ['Check', 'Check']].map(function (x) { return '<button type="button" data-ordfac="' + x[0] + '" aria-pressed="' + (fac === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '</div></div>');
     if (!lines.length) { h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : F === 'check' ? 'Nothing needs checking.' : 'No lines here.') + '</p>'); el.innerHTML = h.join(''); return; }
@@ -1597,9 +1695,12 @@
     var el = $('page-pos'), d = D();
     var byPo = {};
     allLines().forEach(function (l) { if (l.po) { var b = byPo[l.po] || (byPo[l.po] = { pcs: 0, open: 0 }); b.pcs += l.qty || 0; if (low(l.status) === 'to order') b.open++; } });
-    var pos = (d.pos || []).filter(function (p) { return matchQ(p.po + ' ' + p.factory + ' ' + p.note); }).slice().reverse();
-    var h = ['<div class="page-head"><div class="grow"><h1>POs to send</h1><p>Every PO made, newest first. After you send a PO to the factory on WhatsApp, press Mark as sent: its lines then show as Ordered and count as on the way.</p></div>' + csvBtn('pos') + '</div>', sheetOnly()];
-    if (!pos.length) h.push('<p class="empty">No POs yet.</p>');
+    var F = state.posF || 'send', toSend = function (p) { return !p.sent && p.file; };
+    var everyPo = d.pos || [], waitingPos = everyPo.filter(toSend);
+    var pos = everyPo.filter(function (p) { return (F === 'all' || toSend(p)) && matchQ(p.po + ' ' + p.factory + ' ' + p.note); }).slice().reverse();
+    var h = ['<div class="page-head"><div class="grow"><h1>POs to send</h1><p>POs made but not yet marked as sent, newest first. After you send a PO to the factory on WhatsApp, press Mark as sent: its lines then show as Ordered and count as on the way.</p></div>' + csvBtn('pos') + '</div>', sheetOnly()];
+    h.push('<div class="controls" style="margin-bottom:8px;border:0"><div class="tools"><div class="seg" role="group" aria-label="Show">' + [['send', 'To send (' + waitingPos.length + ')'], ['all', 'All POs (' + everyPo.length + ')']].map(function (o) { return '<button type="button" data-posf="' + o[0] + '" aria-pressed="' + (F === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div></div>');
+    if (!pos.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : F === 'send' ? 'Every PO is marked as sent. <button type="button" class="linkbtn" style="display:inline" data-posf="all">See all POs</button>' : 'No POs yet.') + '</p>');
     else {
       h.push('<div class="tablewrap"><table class="plain sortable" data-sid="pos"><thead><tr><th>PO</th><th>Factory</th><th>Made on</th><th class="r">Lines</th><th class="r">Pieces</th><th class="nosort">Excel</th><th>Sent to factory</th></tr></thead><tbody>');
       pos.forEach(function (p) {
@@ -1860,6 +1961,7 @@
     if (t.id === 'makePo') { makePO(state.poF); return; }
     if (t.id === 'makeXs') { makePO('XS'); return; }
     if ((b = t.closest('[data-xsf]'))) { state.xsF = b.getAttribute('data-xsf'); renderXS(); return; }
+    if ((b = t.closest('[data-posf]'))) { state.posF = b.getAttribute('data-posf'); renderPage(); return; }
     if ((b = t.closest('[data-amzf]'))) { state.amzF = b.getAttribute('data-amzf'); renderXS(); return; }
     if (t.id === 'addXs') {
       var chosen = amzSuggestions().filter(function (sg) { return !state.xsOff[sg.key] && !(sg.kind === 'core' && !sg.factory); })
@@ -1880,6 +1982,12 @@
     if (t.id === 'addSug') {
       var chosen = ($('page-order')._sug || []).filter(sugIsOn);
       if (!chosen.length) return;
+      // A big add needs a second click, so 100+ lines are never added by accident.
+      if (chosen.length > 50 && !t.classList.contains('confirm')) {
+        t.classList.add('confirm'); t.textContent = 'Click again to add ' + chosen.length + ' products';
+        clearTimeout(t._ct); t._ct = setTimeout(function () { t.classList.remove('confirm'); t.textContent = 'Add to the next PO'; }, 5000);
+        return;
+      }
       t.disabled = true;
       var jobs = [], done = [];
       ['Gai', 'Sandy'].forEach(function (f) {
@@ -2068,7 +2176,7 @@
     if (has('x.s', 'xs ', 'xs?', 'xsolid', 'xsculpt', 'xstyle', 'xsavage')) return 'X.S quantities live on Amazon › X.S order list. Type a quantity, or add the suggested ones, then press Make X.S PO (ORDER NOW password). The quantities empty and "Last ordered" shows the PO number.\n[[show:makeXs]]\n[[go:amz-restock]]';
     if (has('lead time', 'leadtime', 'make days', 'delivery days', 'incoming', 'factory for', 'wrong factory', 'change factory')) return 'Open All products (or search for the product) and click its row. Under "Change lead time or incoming" set the factory, make days, delivery days, incoming pieces and date, then Save. The forecast for that product updates straight away. The lead time for all Gai or all Sandy products is in Settings (Gai 35 days, Sandy 84 days).\n[[go:products]]\n[[go:settings]]';
     if (has('no restock', 'stop', 'discontinu', "don't order", 'dont order')) return 'Press "No restock" on the product in What to order or All products (or tick several in All products and choose "No restock needed"). They move to the No restock tab and stop being suggested. "Put back on restock list" undoes it.\n[[go:products]]';
-    if (has('check', 'orange', 'bespoke', 'factory unknown')) return 'Customers › Needs checking lists orders where the factory is unknown or something did not add up. Press "To Gai" or "To Sandy" to put a line on that factory\'s next PO. Orange-tagged orders in ShipStation are already with the factory, so they are marked Ordered and never go on a PO twice.\n[[go:orders|check]]';
+    if (has('check', 'orange', 'bespoke', 'factory unknown')) return 'Customers › Orders to check lists orders where the factory is unknown or something did not add up. Press "To Gai" or "To Sandy" to put a line on that factory\'s next PO. Orange-tagged orders in ShipStation are already with the factory, so they are marked Ordered and never go on a PO twice.\n[[go:orders|check]]';
     if (has('status', 'customer', 'arrived', 'cancel', 'on hold')) return 'On Customer orders, change a line\'s Status or Notes and it saves straight away. To change several, tick them and use "Set status" at the bottom. New orders and shipped orders are picked up every morning.\n[[go:orders]]';
     if (has('mean', 'calculat', 'work out', 'how is', 'formula', 'order qty', 'days left', 'safety', 'cover')) return 'Order now: the piece runs out before a new order could arrive (days left ≤ lead time + safety days). Order soon: it will be Order now within the "warn early" days. Order qty: enough for the lead time + safety + cover days, minus what you have and what is already on order. Sales per day mix the last 7, 15, 30 and 60 days. All of these numbers can be changed in Settings.\n[[go:settings]]';
     if (has('setting', 'weight', 'email address', 'who gets')) return 'Settings has the lead times, safety and cover days, warn early days, forecast weights, Amazon low and top-up, and the email addresses. Changes save when you leave the box.\n[[go:settings]]';
@@ -2186,6 +2294,7 @@
 
   var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (state.pace) lollipop(state.pace, state.pace60); inkTo($('tabs').querySelector('[aria-selected=true]')); }, 150); });
   $('signout2').addEventListener('click', function () { $('signout').click(); });
+  $('pages').addEventListener('click', function (e) { if (e.target.closest('[data-signout]')) { e.stopPropagation(); $('signout').click(); } }, true);
   if (getPw()) { showApp(); load(); } else showSignin('');
 })();
 </script>
