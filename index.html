@@ -1319,7 +1319,7 @@
   function L() { return (D().lines) || { Gai: [], Sandy: [], Check: [] }; }
   function allLines() { var l = L(); return [].concat(l.Gai || [], l.Sandy || [], l.Check || []); }
   function low(s) { return String(s || '').toLowerCase(); }
-  function waiting(f) { return (L()[f] || []).filter(function (l) { return low(l.status) === 'to order' && !l.po; }); }
+  function waiting(f) { if (f === 'All') return waiting('Gai').concat(waiting('Sandy')); return (L()[f] || []).filter(function (l) { return low(l.status) === 'to order' && !l.po; }); }
   function isOpen(l) { var s = low(l.status); return !(s === 'arrived' || s === 'cancelled' || s === 'shipped' || /^moved/.test(s)); }
   function needsCheck(l) { return /^check/i.test(l.status) || (l.tab === 'Check orders' && !/^moved/i.test(l.status)); }
   function matchQ(text) { var q = state.q.trim().toLowerCase(); return !q || low(text).indexOf(q) > -1; }
@@ -1786,18 +1786,19 @@
     wait.sort(function (a, b) { return a.product.localeCompare(b.product) || a.size.localeCompare(b.size); });
     var all = waiting(f), cust = all.filter(function (l) { return !l.restock; }), rest = all.filter(function (l) { return l.restock; });
     var noCode = all.filter(function (l) { return !l.factoryCode || /missing/i.test(l.factoryCode); }).length;
-    var h = [];
-    h.push('<div class="page-head"><div class="grow"><h1>Next ' + f + ' PO</h1><p>Everything that goes on the next ' + f + ' PO: customer pieces from Shopify and ShipStation, plus restock added from What to order or Amazon. Make PO builds one Excel with photos and emails it to you; nothing is sent to the factory.</p></div>' +
-      '<div class="seg" role="group" aria-label="Factory">' + ['Gai', 'Sandy'].map(function (x) { return '<button type="button" data-pof="' + x + '" aria-pressed="' + (x === f) + '">' + x + ' (' + n(pieces(waiting(x))) + ')</button>'; }).join('') + '</div></div>');
+    var h = [], both = f === 'All';
+    h.push('<div class="page-head"><div class="grow"><h1>' + (both ? 'Next POs · Gai and Sandy' : 'Next ' + f + ' PO') + '</h1><p>Everything that goes on the next ' + (both ? 'Gai and Sandy POs' : f + ' PO') + ': customer pieces from Shopify and ShipStation, plus restock added from What to order or Amazon. Make PO builds one Excel with photos and emails it to you; nothing is sent to the factory.</p></div>' +
+      '<div class="seg" role="group" aria-label="Factory">' + ['All', 'Gai', 'Sandy'].map(function (x) { return '<button type="button" data-pof="' + x + '" aria-pressed="' + (x === f) + '">' + x + ' (' + n(pieces(waiting(x))) + ')</button>'; }).join('') + '</div></div>');
     h.push(sheetOnly());
     h.push('<div class="total"><span class="big num">' + n(pieces(all)) + '</span><span class="lab">pieces</span><span class="split">' + n(pieces(cust)) + ' for customers, ' + n(pieces(rest)) + ' restock' + (noCode ? ' · <b style="color:var(--white)">' + noCode + ' without factory code</b>' : '') + '</span>' +
-      '<span class="act"><label class="chk"><input type="checkbox" id="poTest"' + (state.test ? ' checked' : '') + '> Test run (email to concierge@ only, nothing saved)</label><button type="button" class="btn primary" id="makePo"' + (all.length ? '' : ' disabled') + '>Make ' + f + ' PO</button></span></div>');
+      '<span class="act"><label class="chk"><input type="checkbox" id="poTest"' + (state.test ? ' checked' : '') + '> Test run (email to concierge@ only, nothing saved)</label>' + (both ? ['Gai', 'Sandy'].map(function (x) { var c = waiting(x).length; return '<button type="button" class="btn primary" data-makepo="' + x + '"' + (c ? '' : ' disabled') + '>Make ' + x + ' PO</button>'; }).join('') : '<button type="button" class="btn primary" id="makePo"' + (all.length ? '' : ' disabled') + '>Make ' + f + ' PO</button>') + '</span></div>');
     h.push('<div class="page-head" style="margin-bottom:10px"><div class="grow"><h2 style="margin:0;font-size:16px;font-weight:500;color:var(--white)">Lines on this PO</h2></div><button type="button" class="btn" data-goto2="order">Add restock</button>' + (wait.length ? csvBtn('po-wait') : '') + '</div>');
-    if (!wait.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'Nothing is waiting for a ' + f + ' PO. Add restock from What to order.') + '</p>');
+    if (!wait.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'Nothing is waiting for a ' + (both ? 'Gai or Sandy' : f) + ' PO. Add restock from What to order.') + '</p>');
     else {
-      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="po-wait"><thead><tr><th>Product</th><th>Factory code</th><th>For</th><th>Needed by</th><th class="r">Qty</th><th class="nosort"></th></tr></thead><tbody>');
+      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="po-wait"><thead><tr><th>Product</th>' + (both ? '<th>Factory</th>' : '') + '<th>Factory code</th><th>For</th><th>Needed by</th><th class="r">Qty</th><th class="nosort"></th></tr></thead><tbody>');
       wait.forEach(function (l) {
         h.push('<tr><td class="p"><div class="pc">' + lineThumb(l) + '<div>' + esc(l.product) + (l.size && low(l.product).indexOf(low(l.size)) < 0 ? '<div class="v">' + esc(l.size) + '</div>' : '') + lineDesc(l) + '</div></div></td>' +
+          (both ? '<td>' + esc(String(l.tab || '').replace(/ orders$/, '')) + '</td>' : '') +
           '<td>' + (l.factoryCode ? esc(l.factoryCode) : '<span class="tag2 hot">No code</span>') + '</td>' +
           '<td data-sv="' + esc(l.restock ? 'Restock' : l.orderNo) + '">' + (l.restock ? '<span class="tag2">Restock</span>' : esc(l.orderNo) + '<div class="sub">' + esc(l.customer) + '</div>') + '</td>' +
           '<td>' + esc(l.due) + '</td>' +
@@ -2669,6 +2670,7 @@
     if ((b = t.closest('[data-ordf]'))) { state.ordF = b.getAttribute('data-ordf'); renderOrders(); renderPages(); return; }
     if ((b = t.closest('[data-ordfac]'))) { state.ordFac = b.getAttribute('data-ordfac'); renderOrders(); return; }
     if (t.id === 'makePo') { makePO(state.poF); return; }
+    var mp = t.closest('[data-makepo]'); if (mp) { makePO(mp.getAttribute('data-makepo')); return; }
     if (t.id === 'makeXs') { makePO('XS'); return; }
     if ((b = t.closest('[data-xsf]'))) { state.xsF = b.getAttribute('data-xsf'); renderXS(); return; }
     if ((b = t.closest('[data-posf]'))) { state.posF = b.getAttribute('data-posf'); renderPage(); return; }
@@ -2984,7 +2986,7 @@
     var k = a[0], v = a[1];
     if (k === 'go') {
       var parts = v.split('|'), pg = { amazon: 'amz-check', xs: 'amz-xs', forecast: 'products' }[parts[0]] || parts[0], opt = parts[1];
-      if (pg === 'po' && opt) state.poF = opt === 'Sandy' ? 'Sandy' : 'Gai';
+      if (pg === 'po' && opt) state.poF = opt === 'Sandy' ? 'Sandy' : /^all$/i.test(opt) ? 'All' : 'Gai';
       if (pg === 'amz-check' && opt) state.amzF = opt === 'all' ? 'all' : 'attention';
       showPage(pg, false, pg === 'orders' ? (opt || 'open') : opt); window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
       if (innerWidth < 700) closeBot();
