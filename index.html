@@ -243,7 +243,9 @@
   .empty { padding: 48px 12px; color: var(--g3t); text-align: center; }
   .foot { color: var(--g3t); font-size: 13px; margin-top: 24px; max-width: 80ch; }
   .state { padding: 80px 0; color: var(--g2); }
-  .linkbtn { background: none; border: 0; padding: 0; color: var(--g2); text-decoration: underline; cursor: pointer; display: none; }
+  .linkbtn { background: none; border: 0; padding: 0; color: var(--g2); text-decoration: underline; cursor: pointer; }
+  .linkbtn:hover { color: var(--white); }
+  #signout2 { display: none; }
 
   @media (max-width: 900px) {
     .charts { grid-template-columns: 1fr; }
@@ -253,7 +255,7 @@
     .bar .brand { margin-right: auto; }
     .bar .search { order: 5; }
     .bar #signout { display: none; }
-    .linkbtn { display: inline; }
+    #signout2 { display: inline; }
     .bar .btn { height: 32px; padding: 0 10px; }
     main { padding: 24px 16px 40px; }
     .more-grid { grid-template-columns: 1fr; }
@@ -389,6 +391,18 @@
   tr.unclear td { background: rgba(255, 196, 0, .05); }
   tr.rowlink { cursor: pointer; }
   .sub.late { color: #ff8a80; }
+  details.shiphelp { margin: 0 0 18px; border: 1px solid var(--g4); border-radius: 12px; padding: 12px 16px; max-width: 880px; }
+  details.shiphelp > summary { cursor: pointer; color: var(--white); font-weight: 500; list-style: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  details.shiphelp > summary::before { content: "›"; display: inline-block; transition: transform .2s ease; color: var(--g2); font-size: 18px; }
+  details.shiphelp[open] > summary::before { transform: rotate(90deg); }
+  details.shiphelp > summary::-webkit-details-marker { display: none; }
+  details.shiphelp > summary:focus-visible { outline: 2px solid var(--white); outline-offset: 3px; border-radius: 4px; }
+  .shiphelp h3 { font-size: 14px; margin: 18px 0 6px; color: var(--white); }
+  .shiphelp ol { margin: 0; padding-left: 20px; color: var(--g1); font-size: 13px; line-height: 1.6; }
+  .shiphelp ol li + li { margin-top: 3px; }
+  .shiphelp code { font-size: 12px; background: rgba(255,255,255,.06); padding: 1px 5px; border-radius: 4px; }
+  .shiphelp .say { display: block; margin: 4px 0; padding: 6px 10px; border-left: 2px solid var(--g3); color: var(--white); }
+  .setstate { display: flex; gap: 8px; flex-wrap: wrap; font-weight: 400; }
   .notice { padding: 10px 14px; border: 1px solid rgba(255,196,0,.35); border-radius: 10px; color: var(--g1); font-size: 13px; }
   .chips { margin: 12px 0 0; }
   .plainlist { margin: 6px 0 0; padding-left: 18px; color: var(--g2); font-size: 13px; }
@@ -1907,8 +1921,46 @@
     return '<span class="tag2 ' + cls + '">' + esc(t || '–') + '</span>';
   }
 
+  // How-to on the Shipments page. Reading PIs here needs ANTHROPIC_API_KEY; adding stock needs the Shopify inventory permission.
+  function shipCanAdd() { return ((state.ship || {}).access || {}).canAddStock === true; }
+  function shipHand() { var S = state.ship; return S.handAdded == null ? !shipCanAdd() : !!S.handAdded; }
+  function shipAccess() {
+    var S = state.ship;
+    if (S.access || S.accessAsked) return;
+    S.accessAsked = true;
+    shipPost({ action: 'access' }).then(function (a) { S.access = a; if (state.page === 'ship') renderShip(); }).catch(function () { S.accessAsked = false; });
+  }
+  function shipHelp(open) {
+    var key = !!D().canReadPi, add = shipCanAdd(), known = !!state.ship.access;
+    var st = '<span class="setstate">' + (key ? '<span class="tag2 done">Reads PIs here</span>' : '<span class="tag2 wait">PIs: send to Claude in chat</span>') +
+      (!known ? '' : add ? '<span class="tag2 done">Adds stock to Shopify</span>' : '<span class="tag2 wait">Shopify stock: add by hand</span>') + '</span>';
+    var h = ['<details class="shiphelp"' + (open ? ' open' : '') + '><summary>How to add a PI and receive a shipment ' + st + '</summary>'];
+    if (!key) h.push('<h3>Add a PI or invoice (for now, through Claude in chat)</h3><ol>' +
+      '<li>When the factory sends a PI or invoice, send every page of it to Claude in chat: screenshots, photos, the PDF or the Excel. Say which factory it is from and, if you know, the due date.<span class="say">“New Sandy PI, due 20 Jan. Add it to Shipments.”</span></li>' +
+      '<li>Claude reads every line and checks it against your open orders. You get a list back: what matches, what is short or missing, what is extra, and any factory codes that differ. Nothing is saved yet.</li>' +
+      '<li>Tell Claude what to do with the extras (on order as restock, or leave them out). When you say yes, the shipment appears here and its arrival date goes on those order lines, so nothing is ordered twice.</li>' +
+      '<li>If the factory sends a new date, change “Arrives at HQ (ETA)” on the shipment here and press Save dates. Every order line in it gets the new date.</li></ol>');
+    else h.push('<h3>Add a PI or invoice</h3><ol><li>Press “Add a PI or invoice”, choose the factory and add every page.</li><li>Check the lines, fix any match, and press Keep. The arrival date goes on those order lines.</li><li>Sending the PI to Claude in chat still works too.</li></ol>');
+    h.push('<h3>When the parcel arrives</h3><ol>' +
+      '<li>Open the shipment and enter how many pieces of each line arrived. Customer pieces are listed at the top.</li>' +
+      (add ? '<li>Press “Add … to Shopify stock”. The pieces go into Shopify at Fremantle and the order lines turn Arrived.</li>'
+           : '<li>Add the pieces to stock in Shopify yourself, then press “Mark … as arrived” here. “Already added in Shopify by hand” is ticked for you until Shopify lets the dashboard add stock (see below).</li>') +
+      '<li>Ship the customer orders in ShipStation. Or send the packing list to Claude in chat and say it arrived.</li></ol>');
+    if (!key) h.push('<h3>Later: read PIs here without the chat</h3><ol>' +
+      '<li>At <b>console.anthropic.com</b>, open API keys and create a key. The account needs billing set up.</li>' +
+      '<li>In Vercel, open the <b>sally-skoufis-inventory-dashboard</b> project, then Settings, then Environment Variables. Add <code>ANTHROPIC_API_KEY</code> with the key as its value, for Production. Keep the key to yourself: do not send it to Claude or anyone.</li>' +
+      '<li>Redeploy: Deployments, the latest one, the ⋯ menu, Redeploy. Or ask Claude to redeploy. After that, “Add a PI or invoice” reads files on this page, and the Helper chat gets smarter too.</li></ol>');
+    if (known && !add) h.push('<h3>Later: let the dashboard add stock in Shopify</h3><ol>' +
+      '<li>In Shopify, open the app <b>n8n order alerts</b> (Settings, Apps, Develop apps, or the Shopify Dev Dashboard if it lives there). Under Admin API access, add <code>read_inventory</code> and <code>write_inventory</code>, then save or release the new version.</li>' +
+      '<li>In n8n, open Credentials, then <b>Shopify account</b>, and reconnect it so it picks up the new permission.</li>' +
+      '<li>Ask Claude to check. Once it works, this page says “Adds stock to Shopify” and Receive adds the pieces for you.</li></ol>');
+    h.push('</details>');
+    return h.join('');
+  }
+
   function renderShip() {
     var el = $('page-ship'), S = state.ship;
+    shipAccess();
     if (S.view === 'add') return renderShipAdd(el);
     if (S.view === 'open') { var s = shipments().filter(function (x) { return x.id === S.id; })[0]; if (s) return renderShipOpen(el, s); S.view = 'list'; }
     var all = shipments(), F = S.f;
@@ -1916,7 +1968,8 @@
       .sort(function (a, b) { return (shipWhen(a) || '9999').localeCompare(shipWhen(b) || '9999'); });
     var coming = all.filter(function (s) { return SH_COMING.test(s.status); });
     var h = ['<div class="page-head"><div class="grow"><h1>Shipments</h1><p>Factory PIs and invoices, from the PI to the shelf. Add a PI when the factory sends it: it is checked against your POs and its arrival date goes on those lines. When the parcel arrives, press Receive: the pieces go into Shopify stock and the lines turn Arrived.</p></div><button type="button" class="btn primary" data-ship="add">Add a PI or invoice</button></div>', sheetOnly()];
-    if (!D().canReadPi) h.push('<p class="notice">To read photos, screenshots and PDFs, the Anthropic API key has to be added in Vercel (ANTHROPIC_API_KEY). Until then, shipments can still be opened and received.</p>');
+    shipAccess();
+    h.push(shipHelp(!all.length));
     h.push('<div class="controls groups"><div class="tools">' + segRow('shipf', F, [['coming', 'On the way', coming.length], ['done', 'Arrived', all.length - coming.length], ['all', 'All', all.length]], 'Show') + '</div></div>');
     if (!list.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : F === 'coming' ? 'Nothing on the way yet. Press “Add a PI or invoice” when a factory sends one.' : 'No shipments here yet.') + '</p>');
     else {
@@ -1961,11 +2014,12 @@
     h.push('</tbody></table></div>');
     if (open) h.push('<datalist id="shipCatAll">' + (state.rows || []).filter(function (r) { return r.sku; }).map(function (r) { return '<option value="' + esc(r.product + (r.variant && r.variant !== 'Default Title' ? ' - ' + r.variant : '')) + '">'; }).join('') + '</datalist>');
     if (open && anyLeft) {
-      var tot = (s.items || []).reduce(function (t, it) { var v = rv[it.ln] != null ? rv[it.ln] : left(it); return t + (it.product ? Math.max(0, Number(v) || 0) : 0); }, 0);
-      var noProd = (s.items || []).filter(function (it) { return !it.product && left(it) > 0; }).length;
+      var tot = (s.items || []).reduce(function (t, it) { var v = rv[it.ln] != null ? rv[it.ln] : left(it); return t + (it.product || shipHand() ? Math.max(0, Number(v) || 0) : 0); }, 0);
+      var noProd = shipHand() ? 0 : (s.items || []).filter(function (it) { return !it.product && left(it) > 0; }).length;
       h.push('<div class="actbar recvbar"><span class="sum"><b>' + n(tot) + '</b> pieces to receive' + (noProd ? ' · ' + noProd + ' line' + (noProd === 1 ? ' has' : 's have') + ' no Shopify product and are left out' : '') + '</span>' +
-        '<label class="chk"><input type="checkbox" id="handAdded"' + (S.handAdded ? ' checked' : '') + '> Already added in Shopify by hand (only mark them arrived)</label>' +
-        '<button type="button" class="btn primary" data-shipreceive="' + esc(s.id) + '"' + (tot ? '' : ' disabled') + '>' + (S.handAdded ? 'Mark ' + n(tot) + ' as arrived' : 'Add ' + n(tot) + ' to Shopify stock') + '</button></div>');
+        '<label class="chk"><input type="checkbox" id="handAdded"' + (shipHand() ? ' checked' : '') + '> Already added in Shopify by hand (only mark them arrived)</label>' +
+        '<button type="button" class="btn primary" data-shipreceive="' + esc(s.id) + '"' + (tot ? '' : ' disabled') + '>' + (shipHand() ? 'Mark ' + n(tot) + ' as arrived' : 'Add ' + n(tot) + ' to Shopify stock') + '</button></div>' +
+        (shipHand() && state.ship.access && !shipCanAdd() ? '<p class="hint">Shopify does not let the dashboard add stock yet, so add these pieces in Shopify yourself, then press the button to mark them arrived.</p>' : ''));
     }
     el.innerHTML = h.join('');
   }
@@ -1976,7 +2030,12 @@
   // ----- adding a PI -----
   function renderShipAdd(el) {
     var d = state.ship.draft || (state.ship.draft = { factory: 'Sandy', files: [], pi: {}, lines: [], step: 'files', busy: '' });
-    var h = ['<div class="page-head"><div class="grow"><p class="crumb"><button type="button" class="linkbtn" data-ship="list">← Shipments</button></p><h1>Add a PI or invoice</h1><p>Add every page of it: screenshots, photos, a PDF, Excel or CSV. It is read, then checked line by line against your open ' + esc(d.factory) + ' orders. Nothing is saved until you press Keep.</p></div></div>'];
+    var h = ['<div class="page-head"><div class="grow"><p class="crumb"><button type="button" class="linkbtn" data-ship="list">← Shipments</button></p><h1>Add a PI or invoice</h1><p>' + (!D().canReadPi ? 'For now, PIs are added through Claude in chat. The steps are below.' : 'Add every page of it: screenshots, photos, a PDF, Excel or CSV. It is read, then checked line by line against your open ' + esc(d.factory) + ' orders. Nothing is saved until you press Keep.') + '</p></div></div>'];
+    if (!D().canReadPi) {
+      h.push(shipHelp(true));
+      el.innerHTML = h.join('');
+      return;
+    }
     if (d.step === 'files' || d.step === 'reading') {
       h.push('<section class="panel shipform"><div class="fgrid"><label>Factory<select class="cellsel" id="shipFactory"' + (d.busy ? ' disabled' : '') + '><option' + (d.factory === 'Sandy' ? ' selected' : '') + '>Sandy</option><option' + (d.factory === 'Gai' ? ' selected' : '') + '>Gai</option></select></label></div>' +
         '<label class="drop' + (d.busy ? ' busy' : '') + '" id="shipDrop"><input type="file" id="shipFiles" multiple accept="image/*,application/pdf,.pdf,.xlsx,.xls,.csv"' + (d.busy ? ' disabled' : '') + '><b>Choose files</b> or drop them here<span class="sub">' + (d.files.length ? d.files.map(function (f) { return esc(f.name); }).join(', ') : 'Every page of the PI, in any order') + '</span></label>' +
@@ -2121,7 +2180,7 @@
     shipPost({ action: 'save', shipment: { factory: d.factory, pi: d.pi.pi, piDate: d.pi.piDate, due: d.pi.due, shipDate: d.pi.shipDate, eta: d.pi.eta, tracking: d.pi.tracking }, lines: lines }).then(function (r) {
       showToast('Kept as ' + r.id + ' (' + r.pieces + ' pieces). Arrival date set on ' + r.matchedLines + ' order line' + (r.matchedLines === 1 ? '' : 's') + (r.added ? '; ' + r.added + ' line' + (r.added === 1 ? '' : 's') + ' not on your POs added as on order' : '') + '.');
       var files = d.payloads || [], urls = [];
-      state.ship = { view: 'open', id: r.id, f: 'coming', draft: null };
+      state.ship = { view: 'open', id: r.id, f: 'coming', draft: null, access: state.ship.access, accessAsked: state.ship.accessAsked, handAdded: null };
       quietRefresh();
       // The original files go to Drive > Purchase Orders afterwards; the shipment keeps their links.
       var up = function (k) {
@@ -2135,8 +2194,8 @@
   }
   function shipReceive(id) {
     var s = shipments().filter(function (x) { return x.id === id; })[0]; if (!s) return;
-    var rv = state.ship.recv || {}, hand = !!state.ship.handAdded;
-    var items = (s.items || []).map(function (it) { var left = Math.max(0, (it.qty || 0) - (it.received || 0)); var v = rv[it.ln] != null ? Number(rv[it.ln]) : left; return { ln: it.ln, received: it.product ? Math.max(0, Math.round(v || 0)) : 0 }; }).filter(function (x) { return x.received > 0; });
+    var rv = state.ship.recv || {}, hand = shipHand();
+    var items = (s.items || []).map(function (it) { var left = Math.max(0, (it.qty || 0) - (it.received || 0)); var v = rv[it.ln] != null ? Number(rv[it.ln]) : left; return { ln: it.ln, received: it.product || hand ? Math.max(0, Math.round(v || 0)) : 0 }; }).filter(function (x) { return x.received > 0; });
     if (!items.length) return;
     var btn = document.querySelector('[data-shipreceive]'); if (btn) { btn.disabled = true; btn.textContent = hand ? 'Saving…' : 'Adding to Shopify…'; }
     shipPost({ action: 'receive', id: id, items: items, handAdded: hand }).then(function (r) {
@@ -2152,7 +2211,7 @@
     var t = e.target, b, S = state.ship;
     if ((b = t.closest('[data-shipf]'))) { S.f = b.getAttribute('data-shipf'); renderShip(); return; }
     if ((b = t.closest('[data-ship]'))) { var v = b.getAttribute('data-ship'); S.view = v; if (v === 'add' && !S.draft) S.draft = null; renderShip(); window.scrollTo(0, 0); return; }
-    if ((b = t.closest('[data-shipopen]'))) { S.view = 'open'; S.id = b.getAttribute('data-shipopen'); S.recv = {}; S.handAdded = false; renderShip(); window.scrollTo(0, 0); return; }
+    if ((b = t.closest('[data-shipopen]'))) { S.view = 'open'; S.id = b.getAttribute('data-shipopen'); S.recv = {}; S.handAdded = null; renderShip(); window.scrollTo(0, 0); return; }
     if (t.closest('[data-shipread]')) { shipRead(); return; }
     if (t.closest('[data-shipclear]')) { S.draft = null; renderShip(); return; }
     if (t.closest('[data-shipkeep]')) { shipKeep(); return; }
@@ -2849,7 +2908,7 @@
       var big = now.slice().sort(function (a, b) { return (b.orderQty || 0) - (a.orderQty || 0); }).slice(0, 5).map(function (r) { return '• ' + r.product + (r.variant ? ' (' + r.variant + ')' : '') + ': ' + r.orderQty + ' pcs, ' + (r.factory || 'no factory'); });
       return (now.length ? now.length + ' products need ordering now (' + n(sum(now, 'orderQty')) + ' pieces) and ' + soon.length + ' soon.\nThe biggest:\n' + big.join('\n') : 'Nothing needs ordering right now.') + '\nTick them on What to order and add them to the next PO.\n[[go:order]]\n[[show:addSug]]';
     }
-    if (has('shipment', 'invoice', ' pi', 'proforma', 'arriv', 'receive', 'tracking', 'eta', 'delivery')) return 'Shipments tracks each factory PI or invoice until the pieces are on the shelf:\n1. Add a PI or invoice: choose Gai or Sandy and add every page (screenshots, PDF, Excel or CSV), then Read and check.\n2. Check the matches and choose the Shopify product where it is missing, then Keep this shipment. The arrival date goes on those order lines.\n3. Open it to add the ship date, ETA and tracking.\n4. When it arrives, type how many came and press Add to Shopify stock. The lines turn Arrived.\n[[go:ship]]';
+    if (has('shipment', 'invoice', ' pi', 'proforma', 'arriv', 'receive', 'tracking', 'eta', 'delivery')) return 'Shipments tracks each factory PI or invoice until the pieces are on the shelf:\n1. For now, send every page of the PI (screenshots, photos, PDF or Excel) to Claude in chat and say which factory. Claude checks each line against your open orders and adds it to Shipments once you say yes. The arrival date goes on those order lines.\n2. Open the shipment here to change the ship date, ETA or tracking.\n3. When it arrives, add the pieces in Shopify, then open the shipment, type how many came and press Mark as arrived. The lines turn Arrived.\nThe full steps, and how to set it up so PIs are read on the page itself, are in “How to add a PI” on the Shipments page.\n[[go:ship]]';
     if (has('mark', 'sent', 'whatsapp')) return 'After you send a PO to the factory:\n1. Open POs to send.\n2. Press "Mark as sent" next to it and type the ORDER NOW password.\nIts lines change from To order to Ordered and count as on the way.\n[[go:pos]]';
     if (has('make', 'create', 'new po', 'purchase order', 'how do i order', 'place an order') && !has('x.s', 'xs ', 'amazon')) return 'To make a PO:\n1. Optional: on What to order, tick the restock you want and press "Add to the next PO".\n2. Open Next PO and choose Gai or Sandy.\n3. Press Make PO and type the ORDER NOW password. Tick "Test run" first if you only want to check it.\n4. The Excel with photos arrives by email and is saved in Drive > Purchase Orders. Send it to the factory on WhatsApp.\n5. Then press "Mark as sent" on POs to send.\n[[show:makePo]]\n[[go:order]]';
     if (has('test')) return 'Tick "Test run" next to Make PO (or Make X.S PO). The Excel is emailed to concierge@ only, named TEST RUN, and nothing is saved on the lists.\n[[show:poTest]]';

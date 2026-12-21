@@ -32,6 +32,13 @@ No costs or prices from Shopify are shown. Amazon prices come from Seller Centra
 - **Customer orders / Orders to check**: statuses and notes are saved straight into the sheet.
 - **Amazon**: Stock check, Restock for Amazon, X.S order list, and Update quantities (upload the
   All Listings Report from Seller Central).
+- **Shipments**: factory PIs and invoices from the PI to the shelf. Until `ANTHROPIC_API_KEY` is set,
+  send the PI pages to Claude in chat and Claude adds the shipment (arrival date goes on the matched
+  order lines). When the parcel arrives, open the shipment, enter what arrived and press Receive.
+  Until the Shopify app "n8n order alerts" has `read_inventory`/`write_inventory` (then reconnect the
+  "Shopify account" credential in n8n), add the stock in Shopify by hand; the page ticks
+  "Already added in Shopify by hand" for you. Tabs: Shipments, Shipment lines, Factory codes.
+  n8n workflow: "Haider's Inventory Forecast - Receive stock + keep invoices (dashboard)".
 - **Settings**: lead times, safety stock, Amazon top-up, email addresses; Advanced holds the forecast weights.
 
 ## Files
@@ -41,6 +48,7 @@ No costs or prices from Shopify are shown. Amazon prices come from Seller Centra
 - `api/update.js`: every change made on the page, written to the sheet
 - `api/make-po.js`: passes Make PO to the n8n workflow
 - `api/details.js`: Shopify descriptions (Product descriptions tab)
+- `api/shipments.js`: Shipments (read/match a PI with Claude, save, update, receive into Shopify via n8n)
 - `api/chat.js`: the helper in the corner (uses `ANTHROPIC_API_KEY` if set, else built-in answers)
 - `api/_lib/`: Google service-account access and password checks
 - `vercel.json`: security headers and no search-engine indexing
@@ -52,7 +60,7 @@ Environment variables (Production and Preview):
 - `ORDER_PASSWORD`: the second password for Make PO and Mark as sent
 - `GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY`: the Google service account that reads and writes the sheet
 - `N8N_DATA_URL`, `N8N_DATA_KEY`: the n8n webhook address and key (Make PO uses the same key)
-- optional: `ANTHROPIC_API_KEY`, `CHAT_MODEL`, `N8N_MAKE_PO_URL`
+- optional: `ANTHROPIC_API_KEY` (Helper chat and reading PIs on the Shipments page), `CHAT_MODEL`, `PI_MODEL`, `N8N_MAKE_PO_URL`, `N8N_STOCK_URL`
 
 Never commit keys or passwords. Pushing to `main` deploys.
 
