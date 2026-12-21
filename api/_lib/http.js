@@ -22,10 +22,11 @@ export function signedIn(req) {
 }
 
 // ORDER NOW password (ORDER_PASSWORD): needed on top, to make a PO or mark one as sent.
-export function orderPasswordSet() { return !!process.env.ORDER_PASSWORD; }
+export function orderPasswordSet() { return !!String(process.env.ORDER_PASSWORD || '').trim(); }
 export function orderAllowed(req) {
-  const pw = process.env.ORDER_PASSWORD;
-  return !!pw && same(req.headers['x-order-password'], pw);
+  // Spaces or a line break pasted around the password in Vercel, or added by a phone keyboard, are ignored.
+  const pw = String(process.env.ORDER_PASSWORD || '').trim();
+  return !!pw && same(String(req.headers['x-order-password'] || '').trim(), pw);
 }
 
 export async function readBody(req) {
