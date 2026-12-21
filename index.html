@@ -307,6 +307,9 @@
   .tag2 { display: inline-block; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--g4); color: var(--g2); font-size: 12px; white-space: nowrap; }
   .tag2.hot { border-color: var(--white); color: var(--white); }
   .tag2.done { color: var(--g3t); border-style: dashed; }
+  .tag2.warn { border-color: rgba(255,196,0,.55); color: #ffd666; }
+  .tag2.go { border-color: rgba(120,190,255,.55); color: #9ccfff; }
+  .tag2.wait { color: var(--g2); }
   .plain td { cursor: default; }
   .plain tr:hover { background: transparent; }
   td.wrap { white-space: normal; }
@@ -361,6 +364,37 @@
   .actbar .btn { margin-left: auto; }
   .btn.confirm { background: #fff; color: #000; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
   .controls.groups { margin-bottom: 10px; border: 0; }
+  .shipform { margin-bottom: 16px; }
+  .shipform h2 { margin: 0 0 12px; font-size: 15px; font-weight: 500; }
+  .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px 16px; }
+  .fgrid label, .fwide { display: flex; flex-direction: column; gap: 6px; color: var(--g3t); font-size: 12.5px; }
+  .fwide { margin-top: 12px; }
+  .fgrid .cellin, .fwide textarea { width: 100%; }
+  .shipform .row2 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+  .shipform .files { display: inline-flex; gap: 10px; margin-left: auto; }
+  .crumb { margin: 0 0 6px; }
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; padding: 28px 16px; border: 1px dashed var(--g4); border-radius: 12px; color: var(--g2); cursor: pointer; text-align: center; }
+  .drop:hover, .drop:focus-within { border-color: var(--g2); background: rgba(255,255,255,.03); }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .drop.busy { opacity: .6; pointer-events: none; }
+  .busyline { display: inline-flex; align-items: center; gap: 8px; color: var(--g2); font-size: 13px; }
+  .spin { width: 14px; height: 14px; border: 2px solid var(--g4); border-top-color: var(--white); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+  .chipline { display: inline-flex; align-items: center; gap: 6px; margin: 0 6px 6px 0; padding: 3px 8px; border: 1px solid var(--g4); border-radius: 7px; font-size: 12.5px; white-space: nowrap; }
+  .chipline .x { border: 0; background: none; color: var(--g3t); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 2px; }
+  .chipline .x:hover { color: var(--white); }
+  .addm { max-width: 260px; font-size: 12.5px; }
+  .chk { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--g2); font-size: 12.5px; }
+  tr.unclear td { background: rgba(255, 196, 0, .05); }
+  tr.rowlink { cursor: pointer; }
+  .sub.late { color: #ff8a80; }
+  .notice { padding: 10px 14px; border: 1px solid rgba(255,196,0,.35); border-radius: 10px; color: var(--g1); font-size: 13px; }
+  .chips { margin: 12px 0 0; }
+  .plainlist { margin: 6px 0 0; padding-left: 18px; color: var(--g2); font-size: 13px; }
+  .recvbar .chk { margin: 0; }
+  td .cellin.wide { width: 100%; min-width: 220px; }
+  td.whycol { min-width: 180px; max-width: 260px; }
   table[data-sid="amz-check"] td.p, table[data-sid="xs"] td.p { min-width: 250px; }
   .controls.groups .tools { flex-wrap: wrap; gap: 10px 14px; align-items: center; }
   .controls.groups .hint { margin: 8px 0 0; color: var(--g3t); font-size: 12.5px; }
@@ -672,6 +706,7 @@
         <div id="page-order" class="page hidden"></div>
         <div id="page-po" class="page hidden"></div>
         <div id="page-pos" class="page hidden"></div>
+        <div id="page-ship" class="page hidden"></div>
         <div id="page-orders" class="page hidden"></div>
         <div id="page-amz-check" class="page hidden"></div>
         <div id="page-amz-restock" class="page hidden"></div>
@@ -1229,7 +1264,8 @@
     { grp: 'Ordering', items: [
       { id: 'order', label: 'What to order', c: function () { return orderNumbers().now; }, hot: true },
       { id: 'po', label: 'Next PO', c: function () { return pieces(waiting('Gai')) + pieces(waiting('Sandy')); } },
-      { id: 'pos', label: 'POs to send', c: function () { return unsentPOs().length; }, hot: true }
+      { id: 'pos', label: 'POs to send', c: function () { return unsentPOs().length; }, hot: true },
+      { id: 'ship', label: 'Shipments', c: function () { return (D().shipments || []).filter(function (s) { return /^(in production|shipped|part arrived)$/i.test(s.status); }).length; } }
     ] },
     { grp: 'Customers', items: [
       { id: 'orders', label: 'Customer orders', opt: 'open', c: function () { return allLines().filter(isOpen).length; } },
@@ -1248,7 +1284,7 @@
   ];
   var PAGES = [];
   NAV.forEach(function (g) { g.items.forEach(function (it) { if (!PAGES.some(function (p) { return p.id === it.id; })) PAGES.push(it); }); });
-  var TITLES = { today: 'Today', order: 'What to order', po: 'Next PO', pos: 'POs to send', orders: 'Customer orders', 'amz-check': 'Amazon stock check', 'amz-restock': 'Restock for Amazon', 'amz-xs': 'X.S order list', 'amz-update': 'Update Amazon quantities', products: 'All products', settings: 'Settings' };
+  var TITLES = { today: 'Today', order: 'What to order', po: 'Next PO', pos: 'POs to send', ship: 'Shipments', orders: 'Customer orders', 'amz-check': 'Amazon stock check', 'amz-restock': 'Restock for Amazon', 'amz-xs': 'X.S order list', 'amz-update': 'Update Amazon quantities', products: 'All products', settings: 'Settings' };
   function unsentPOs() { return (D().pos || []).filter(function (p) { return !p.sent && p.file; }); }
   state.page = 'today'; state.poF = 'Gai'; state.ordF = 'open'; state.ordFac = ''; state.sugQty = {}; state.sugOff = {}; state.test = false;
   var LINE_STATUSES = ['To order', 'Ordered', 'Arrived', 'On hold', 'Cancelled'];
@@ -1518,7 +1554,7 @@
     closeSide();
     renderPages(); renderPage();
     if (id === 'products') { renderTabs(); syncBulk(); }
-    $('search').placeholder = id === 'orders' ? 'Search order, customer or product' : id === 'settings' ? 'Search settings' : 'Search product, colour or SKU';
+    $('search').placeholder = id === 'orders' ? 'Search order, customer or product' : id === 'settings' ? 'Search settings' : id === 'ship' ? 'Search PI, product or tracking' : 'Search product, colour or SKU';
   }
   // How old a date like "2026-12-14 10:38", "2026-12-11" or "14 Dec 2026, 10:38" is, in whole days (null if unreadable).
   function parseWhen(v) {
@@ -1545,6 +1581,7 @@
     else if (p === 'po') renderPO();
     else if (p === 'orders') renderOrders();
     else if (p === 'pos') renderPOs();
+    else if (p === 'ship') renderShip();
     else if (p === 'amz-check') renderAmzCheck();
     else if (p === 'amz-restock') renderAmzRestock();
     else if (p === 'amz-xs') renderAmzXs();
@@ -1564,6 +1601,9 @@
     var chk = allLines().filter(needsCheck), am = amzList();
     var over = am.filter(function (a) { return amzCheck(a, c.low)[1] === 0; }), ar = amzSuggestions();
     var xsl = (D().xs || []).filter(function (x) { return x.qty > 0; });
+    var shipOn = (D().shipments || []).filter(function (s) { return /^(in production|shipped|part arrived)$/i.test(s.status); });
+    var shipLate = shipOn.filter(function (s) { var k = shipDays(s); return k != null && k < 0; });
+    var shipNext = shipOn.filter(function (s) { return shipWhen(s); }).sort(function (a, b) { return shipWhen(a).localeCompare(shipWhen(b)); })[0];
     var card = function (go, k, v, sub, action, hot) {
       return '<button type="button" class="card' + (hot && v ? ' hot' : '') + (!v ? ' clear' : '') + '" data-goto="' + go + '"><span class="k">' + k + '</span><span class="v2">' + (v ? n(v) : '0') + '</span><span class="s2">' + sub + '</span><span class="go2">' + action + ' →</span></button>';
     };
@@ -1572,6 +1612,7 @@
       card('po|Gai', 'Next Gai PO (pieces)', pieces(g), g.length ? pieces(g.filter(function (l) { return !l.restock; })) + ' for customers, ' + pieces(g.filter(function (l) { return l.restock; })) + ' restock' : 'Nothing waiting', 'Open the Gai PO'),
       card('po|Sandy', 'Next Sandy PO (pieces)', pieces(sa), sa.length ? pieces(sa.filter(function (l) { return !l.restock; })) + ' for customers, ' + pieces(sa.filter(function (l) { return l.restock; })) + ' restock' : 'Nothing waiting', 'Open the Sandy PO'),
       card('pos', 'POs not marked as sent', un.length, un.length ? 'Mark them once they are on WhatsApp' : 'All POs are marked', 'Open POs', true),
+      card('ship', 'Shipments on the way', shipOn.length, shipOn.length ? (shipLate.length ? shipLate.length + ' late · ' : '') + 'next: ' + (shipNext ? (shipNext.pi || shipNext.id) + ', ' + fmtDay(shipWhen(shipNext)) : 'no date yet') : 'Add a PI when the factory sends one', 'Open shipments', shipLate.length > 0),
       card('orders|check', 'Orders to check', chk.length, chk.length ? 'Factory unknown or needs a look' : 'Nothing to check', 'Check them', true),
       card('amz-check', 'Amazon shows more than you have', over.length, am.length ? over.length ? 'An order could not be sent' : 'Amazon matches your stock' : 'Load the Amazon quantities', 'Open the stock check', true),
       card('amz-restock', 'Restock for Amazon', ar.length, ar.length ? 'Low pieces listed on Amazon' : 'Nothing low on Amazon', 'See them', true),
@@ -1832,6 +1873,352 @@
     el.innerHTML = h.join('');
     sortTables(el);
   }
+
+  // ---------- Shipments: PIs and invoices, from the factory to the shelf ----------
+  // Add a PI (photos, PDF, Excel or CSV): Claude reads it, matches it to the open Gai / Sandy lines and Shopify products,
+  // you check the matches and keep it. Its arrival date goes on those lines; lines on the PI that are not on our POs are
+  // added as Ordered so the forecast counts them as coming. When the parcel lands: Receive -> Shopify stock + Arrived.
+  state.ship = { view: 'list', id: '', f: 'coming', draft: null };
+  var SH_COMING = /^(in production|shipped|part arrived)$/i;
+  function shipments() { return D().shipments || []; }
+  function shipWhen(s) { return s.eta || s.due || ''; }
+  function shipDays(s) { var d = parseWhen(shipWhen(s)); if (!d) return null; var t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((d - t) / 864e5); }
+  function shipWhenLabel(s) {
+    var w = shipWhen(s), k = shipDays(s);
+    if (!w) return '<span class="dim">No date yet</span>';
+    var lab = (s.eta ? 'ETA ' : 'Due ') + fmtDay(w);
+    if (!SH_COMING.test(s.status)) return esc(lab);
+    return esc(lab) + '<div class="sub' + (k != null && k < 0 ? ' late' : '') + '">' + (k == null ? '' : k < 0 ? (-k) + ' day' + (k === -1 ? '' : 's') + ' late' : k === 0 ? 'today' : 'in ' + k + ' day' + (k === 1 ? '' : 's')) + '</div>';
+  }
+  function fmtDay(v) { var d = parseWhen(v); return d ? d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '') : esc(v); }
+  function lineById() { var m = {}; allLines().forEach(function (l) { m[l.lineId] = l; }); return m; }
+  function linksOf(it) { return String(it.links || '').split(';').map(function (p) { var a = p.split(':'); return { id: a[0], qty: Number(a[1]) || 0 }; }).filter(function (p) { return p.id; }); }
+  function shipCustomers(s) {
+    var by = lineById(), out = [];
+    (s.items || []).forEach(function (it) { linksOf(it).forEach(function (p) { var l = by[p.id]; if (l && !l.restock) out.push(l); }); });
+    return out;
+  }
+  function shipStatusTag(st) {
+    var cls = /arrived$/i.test(st) && !/part/i.test(st) ? 'done' : /part/i.test(st) ? 'warn' : /shipped/i.test(st) ? 'go' : /cancel/i.test(st) ? '' : 'wait';
+    return '<span class="tag2 ' + cls + '">' + esc(st || 'In production') + '</span>';
+  }
+  function resultTag(r) {
+    var t = String(r || ''), cls = /^match/i.test(t) ? 'done' : /double|less/i.test(t) ? 'hot' : /more|not on/i.test(t) ? 'warn' : '';
+    return '<span class="tag2 ' + cls + '">' + esc(t || '–') + '</span>';
+  }
+
+  function renderShip() {
+    var el = $('page-ship'), S = state.ship;
+    if (S.view === 'add') return renderShipAdd(el);
+    if (S.view === 'open') { var s = shipments().filter(function (x) { return x.id === S.id; })[0]; if (s) return renderShipOpen(el, s); S.view = 'list'; }
+    var all = shipments(), F = S.f;
+    var list = all.filter(function (s) { return (F === 'all' || (F === 'coming' ? SH_COMING.test(s.status) : !SH_COMING.test(s.status))) && matchQ([s.id, s.pi, s.factory, s.po, s.tracking, s.notes].join(' ') + ' ' + (s.items || []).map(function (i) { return i.product + ' ' + i.code; }).join(' ')); })
+      .sort(function (a, b) { return (shipWhen(a) || '9999').localeCompare(shipWhen(b) || '9999'); });
+    var coming = all.filter(function (s) { return SH_COMING.test(s.status); });
+    var h = ['<div class="page-head"><div class="grow"><h1>Shipments</h1><p>Factory PIs and invoices, from the PI to the shelf. Add a PI when the factory sends it: it is checked against your POs and its arrival date goes on those lines. When the parcel arrives, press Receive: the pieces go into Shopify stock and the lines turn Arrived.</p></div><button type="button" class="btn primary" data-ship="add">Add a PI or invoice</button></div>', sheetOnly()];
+    if (!D().canReadPi) h.push('<p class="notice">To read photos, screenshots and PDFs, the Anthropic API key has to be added in Vercel (ANTHROPIC_API_KEY). Until then, shipments can still be opened and received.</p>');
+    h.push('<div class="controls groups"><div class="tools">' + segRow('shipf', F, [['coming', 'On the way', coming.length], ['done', 'Arrived', all.length - coming.length], ['all', 'All', all.length]], 'Show') + '</div></div>');
+    if (!list.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : F === 'coming' ? 'Nothing on the way yet. Press “Add a PI or invoice” when a factory sends one.' : 'No shipments here yet.') + '</p>');
+    else {
+      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="ship"><thead><tr><th>PI / invoice</th><th>Factory</th><th>Status</th><th>Arriving</th><th class="r">Pieces</th><th class="r">For customers</th><th>Needs a look</th><th class="nosort"></th></tr></thead><tbody>');
+      list.forEach(function (s) {
+        var cust = shipCustomers(s), probs = (s.items || []).filter(function (i) { return !/^match/i.test(i.result); }).length;
+        var recv = (s.items || []).reduce(function (t, i) { return t + (i.received || 0); }, 0);
+        h.push('<tr class="rowlink" data-shipopen="' + esc(s.id) + '"><td><b>' + esc(s.pi || s.id) + '</b><div class="sub">' + esc(s.id) + (s.po ? ' · ' + esc(s.po) : '') + '</div></td><td>' + esc(s.factory) + '</td><td data-sv="' + esc(s.status) + '">' + shipStatusTag(s.status) + '</td>' +
+          '<td data-sv="' + esc(shipWhen(s) || '9999') + '">' + shipWhenLabel(s) + '</td><td class="r num">' + n(s.pieces || 0) + (recv ? '<div class="sub">' + n(recv) + ' arrived</div>' : '') + '</td><td class="r num">' + (cust.length ? n(pieces(cust)) : '<span class="dim">–</span>') + '</td>' +
+          '<td>' + (probs ? '<span class="tag2 warn">' + probs + ' line' + (probs === 1 ? '' : 's') + '</span>' : '<span class="dim">–</span>') + '</td><td><button type="button" class="mini" data-shipopen="' + esc(s.id) + '">Open</button></td></tr>');
+      });
+      h.push('</tbody></table></div><p class="count-line">' + n(list.length) + ' shipment' + (list.length === 1 ? '' : 's') + '</p>');
+    }
+    el.innerHTML = h.join('');
+    sortTables(el);
+  }
+
+  // ----- one shipment: dates, lines, receive -----
+  function renderShipOpen(el, s) {
+    var by = lineById(), S = state.ship, rv = S.recv || (S.recv = {});
+    var left = function (it) { return Math.max(0, (it.qty || 0) - (it.received || 0)); };
+    var open = SH_COMING.test(s.status);
+    var h = ['<div class="page-head"><div class="grow"><p class="crumb"><button type="button" class="linkbtn" data-ship="list">← Shipments</button></p><h1>' + esc(s.pi ? 'PI ' + s.pi : s.id) + ' · ' + esc(s.factory) + '</h1><p>' + shipStatusTag(s.status) + ' &nbsp;' + esc(s.id) + (s.po ? ' · covers ' + esc(s.po) : '') + (s.received ? ' · received ' + fmtDay(s.received) : '') + '</p></div></div>'];
+    h.push('<section class="panel shipform"><h2>Dates and tracking</h2><div class="fgrid">' +
+      shipField('pi', 'PI / invoice no.', s.pi, 'text') + shipField('due', 'Due (from the PI)', s.due, 'date') + shipField('shipDate', 'Shipped on', s.shipDate, 'date') + shipField('eta', 'Arrives at HQ (ETA)', s.eta, 'date') + shipField('tracking', 'Tracking', s.tracking, 'text') +
+      '</div><label class="fwide">Notes<textarea class="cellin" data-shipfield="notes" rows="2">' + esc(s.notes) + '</textarea></label>' +
+      '<div class="row2"><button type="button" class="btn" data-shipsave="' + esc(s.id) + '">Save dates</button>' + (s.status !== 'Shipped' && open ? '<button type="button" class="btn" data-shipstatus="Shipped">Mark as shipped</button>' : '') + (open ? '<button type="button" class="linkbtn" data-shipstatus="Cancelled">Cancel this shipment</button>' : '') +
+      (s.files && s.files.length ? '<span class="files">' + s.files.map(function (u, i) { return '<a class="view" href="' + esc(u) + '" target="_blank" rel="noopener"><span>File ' + (i + 1) + '</span>' + ARROW + '</a>'; }).join(' ') + '</span>' : '') + '</div>' +
+      '<p class="hint">A new ETA also goes on every order line in this shipment.</p></section>');
+    var cust = shipCustomers(s);
+    if (cust.length) h.push('<section class="panel"><h2>Customer pieces in this shipment</h2><p>' + cust.map(function (l) { return '<span class="chipline"><b>' + esc(l.orderNo) + '</b> ' + esc(l.product) + (l.size ? ' · ' + esc(l.size) : '') + ' · ' + esc(statusLabel(l.status) || l.status) + '</span>'; }).join('') + '</p><p class="hint">Once they arrive, ship these orders in ShipStation.</p></section>');
+    var anyLeft = (s.items || []).some(function (it) { return left(it) > 0; });
+    h.push('<div class="tablewrap"><table class="plain" data-sid="shiplines"><thead><tr><th class="r">Ln</th><th>Factory item</th><th>Shopify product</th><th class="r">On PI</th><th class="r">Arrived</th>' + (open && anyLeft ? '<th class="r">Arrived now</th>' : '') + '<th>Check</th><th>Our order lines</th></tr></thead><tbody>');
+    (s.items || []).forEach(function (it) {
+      var links = linksOf(it).map(function (p) { var l = by[p.id]; return l ? '<span class="chipline">' + esc(l.restock ? 'Restock' : l.orderNo) + ' × ' + p.qty + (l.po ? ' <span class="dim">' + esc(l.po) + '</span>' : '') + ' · ' + esc(l.status) + '</span>' : ''; }).join('');
+      var v = rv[it.ln] != null ? rv[it.ln] : left(it);
+      h.push('<tr><td class="r num">' + n(it.ln) + '</td><td><b>' + esc(it.code) + '</b><div class="sub">' + esc([it.plating, it.size, it.desc].filter(Boolean).join(' · ')) + '</div></td>' +
+        '<td>' + (it.product && !(S.edit || {})[it.ln] ? esc(it.product) + '<div class="sub">' + esc(it.sku) + (open ? ' · <button type="button" class="linkbtn" style="display:inline;margin:0" data-lineedit="' + it.ln + '">change</button>' : '') + '</div>' : open ? '<input class="cellin wide" list="shipCatAll" data-lineprod="' + it.ln + '" value="' + esc(it.product || '') + '" placeholder="Choose the Shopify product">' + (it.product ? '' : '<div class="sub">Needed before it can go into stock</div>') : '<span class="tag2 warn">No product chosen</span>') + '</td><td class="r num">' + n(it.qty) + '</td><td class="r num">' + (it.received ? n(it.received) : '<span class="dim">0</span>') + '</td>' +
+        (open && anyLeft ? '<td class="r">' + (left(it) > 0 ? '<input class="cellin num" type="number" min="0" max="999" step="1" data-recv="' + it.ln + '" value="' + v + '" aria-label="Pieces of line ' + it.ln + ' that arrived" style="width:64px">' : '<span class="dim">done</span>') + '</td>' : '') +
+        '<td>' + resultTag(it.result) + (it.note ? '<div class="sub">' + esc(it.note) + '</div>' : '') + '</td><td>' + (links || '<span class="dim">–</span>') + '</td></tr>');
+    });
+    h.push('</tbody></table></div>');
+    if (open) h.push('<datalist id="shipCatAll">' + (state.rows || []).filter(function (r) { return r.sku; }).map(function (r) { return '<option value="' + esc(r.product + (r.variant && r.variant !== 'Default Title' ? ' - ' + r.variant : '')) + '">'; }).join('') + '</datalist>');
+    if (open && anyLeft) {
+      var tot = (s.items || []).reduce(function (t, it) { var v = rv[it.ln] != null ? rv[it.ln] : left(it); return t + (it.product ? Math.max(0, Number(v) || 0) : 0); }, 0);
+      var noProd = (s.items || []).filter(function (it) { return !it.product && left(it) > 0; }).length;
+      h.push('<div class="actbar recvbar"><span class="sum"><b>' + n(tot) + '</b> pieces to receive' + (noProd ? ' · ' + noProd + ' line' + (noProd === 1 ? ' has' : 's have') + ' no Shopify product and are left out' : '') + '</span>' +
+        '<label class="chk"><input type="checkbox" id="handAdded"' + (S.handAdded ? ' checked' : '') + '> Already added in Shopify by hand (only mark them arrived)</label>' +
+        '<button type="button" class="btn primary" data-shipreceive="' + esc(s.id) + '"' + (tot ? '' : ' disabled') + '>' + (S.handAdded ? 'Mark ' + n(tot) + ' as arrived' : 'Add ' + n(tot) + ' to Shopify stock') + '</button></div>');
+    }
+    el.innerHTML = h.join('');
+  }
+  function shipField(k, label, v, type) {
+    return '<label>' + label + '<input class="cellin" type="' + type + '" data-shipfield="' + k + '" value="' + esc(v || '') + '"></label>';
+  }
+
+  // ----- adding a PI -----
+  function renderShipAdd(el) {
+    var d = state.ship.draft || (state.ship.draft = { factory: 'Sandy', files: [], pi: {}, lines: [], step: 'files', busy: '' });
+    var h = ['<div class="page-head"><div class="grow"><p class="crumb"><button type="button" class="linkbtn" data-ship="list">← Shipments</button></p><h1>Add a PI or invoice</h1><p>Add every page of it: screenshots, photos, a PDF, Excel or CSV. It is read, then checked line by line against your open ' + esc(d.factory) + ' orders. Nothing is saved until you press Keep.</p></div></div>'];
+    if (d.step === 'files' || d.step === 'reading') {
+      h.push('<section class="panel shipform"><div class="fgrid"><label>Factory<select class="cellsel" id="shipFactory"' + (d.busy ? ' disabled' : '') + '><option' + (d.factory === 'Sandy' ? ' selected' : '') + '>Sandy</option><option' + (d.factory === 'Gai' ? ' selected' : '') + '>Gai</option></select></label></div>' +
+        '<label class="drop' + (d.busy ? ' busy' : '') + '" id="shipDrop"><input type="file" id="shipFiles" multiple accept="image/*,application/pdf,.pdf,.xlsx,.xls,.csv"' + (d.busy ? ' disabled' : '') + '><b>Choose files</b> or drop them here<span class="sub">' + (d.files.length ? d.files.map(function (f) { return esc(f.name); }).join(', ') : 'Every page of the PI, in any order') + '</span></label>' +
+        (d.busy ? '<p class="busyline"><span class="spin"></span>' + esc(d.busy) + '</p>' : '') +
+        '<div class="row2"><button type="button" class="btn primary" data-shipread' + (d.files.length && !d.busy ? '' : ' disabled') + '>Read and check ' + (d.files.length ? d.files.length + ' file' + (d.files.length === 1 ? '' : 's') : '') + '</button>' + (d.files.length && !d.busy ? '<button type="button" class="linkbtn" data-shipclear>Start again</button>' : '') + '</div>' +
+        (d.err ? '<p class="error">' + esc(d.err) + '</p>' : '') + '</section>');
+      el.innerHTML = h.join('');
+      return;
+    }
+    // Review
+    var m = d.match || { open: [], catalogue: [] }, openById = {};
+    m.open.forEach(function (o) { openById[o.lineId] = o; });
+    var used = {}; d.lines.forEach(function (l) { (l.matches || []).forEach(function (x) { used[x.lineId] = (used[x.lineId] || 0) + x.qty; }); });
+    var res = d.lines.map(shipResultOf), cnt = {};
+    res.forEach(function (r) { var k = r.replace(/ \(.*$/, ''); cnt[k] = (cnt[k] || 0) + 1; });
+    var pcs = d.lines.reduce(function (t, l) { return t + (l.qty || 0); }, 0);
+    h.push('<section class="panel shipform"><h2>' + esc(d.factory) + ' · ' + n(d.lines.length) + ' lines · ' + n(pcs) + ' pieces</h2><div class="fgrid">' +
+      draftField('pi', 'PI / invoice no.', d.pi.pi, 'text') + draftField('piDate', 'PI date', d.pi.piDate, 'date') + draftField('due', 'Due', d.pi.due, 'date') + draftField('shipDate', 'Shipped on', d.pi.shipDate, 'date') + draftField('eta', 'Arrives at HQ (ETA)', d.pi.eta, 'date') + draftField('tracking', 'Tracking', d.pi.tracking, 'text') +
+      '</div><p class="chips">' + Object.keys(cnt).map(function (k) { return resultTag(k) + ' ' + cnt[k]; }).join(' &nbsp; ') + '</p>' +
+      '<p class="hint">Check each line. Fix a match with “+ order line” or ×, and choose the Shopify product where it is missing. Pieces not on your order lines are added as on order (restock) when the box is ticked, so they are not ordered again.</p></section>');
+    h.push('<div class="tablewrap"><table class="plain" data-sid="shipdraft"><thead><tr><th class="r">Ln</th><th>Factory item</th><th class="r">Qty</th><th>Check</th><th>Our order lines</th><th>Shopify product</th></tr></thead><tbody>');
+    d.lines.forEach(function (l, i) {
+      var cov = (l.matches || []).reduce(function (t, x) { return t + x.qty; }, 0), extra = (l.qty || 0) - cov;
+      var chips = (l.matches || []).map(function (x, j) { var o = openById[x.lineId] || {}; return '<span class="chipline">' + esc(o.orderNo === 'RESTOCK' || !o.customer ? 'Restock' : o.orderNo) + ' × <input class="cellin num" type="number" min="1" max="999" value="' + x.qty + '" data-mq="' + i + ':' + j + '" style="width:44px"> <span class="dim">' + esc((o.product || '').replace(/ - .*/, '') + (o.po ? ' · ' + o.po : '')) + '</span><button type="button" class="x" data-mdel="' + i + ':' + j + '" aria-label="Remove">×</button></span>'; }).join('');
+      var opts = m.open.filter(function (o) { return (used[o.lineId] || 0) < o.qty; }).map(function (o) { return '<option value="' + esc(o.lineId) + '">' + esc((o.customer ? o.orderNo + ' · ' : 'Restock · ') + o.product + (o.size && o.size !== o.product ? ' · ' + o.size : '') + ' · ' + (o.qty - (used[o.lineId] || 0)) + ' left' + (o.po ? ' · ' + o.po : '')) + '</option>'; }).join('');
+      h.push('<tr' + (l.unclear ? ' class="unclear"' : '') + '><td class="r num">' + n(l.ln) + '</td><td><b>' + esc(l.code) + '</b><div class="sub">' + esc([l.plating, l.size, l.desc].filter(Boolean).join(' · ')) + (l.note ? '<br>' + esc(l.note) : '') + (l.unclear ? '<br><b>Hard to read - check this line</b>' : '') + '</div></td>' +
+        '<td class="r num"><input class="cellin num" type="number" min="0" max="9999" value="' + (l.qty || 0) + '" data-lq="' + i + '" style="width:56px"></td>' +
+        '<td class="whycol">' + resultTag(res[i]) + (l.why ? '<div class="sub">' + esc(l.why) + '</div>' : '') + '</td>' +
+        '<td>' + chips + '<select class="cellsel addm" data-madd="' + i + '"><option value="">+ order line</option>' + opts + '</select>' +
+        (extra > 0 ? '<label class="chk"><input type="checkbox" data-addnew="' + i + '"' + (l.addAsNew ? ' checked' : '') + (l.sku ? '' : ' disabled') + '> Count ' + extra + ' as on order (restock)</label>' : '') + '</td>' +
+        '<td><input class="cellin wide" list="shipCat" data-lp="' + i + '" value="' + esc(l.product || '') + '" placeholder="Choose the product"><div class="sub">' + esc(l.sku || '') + '</div></td></tr>');
+    });
+    h.push('</tbody></table></div><datalist id="shipCat">' + m.catalogue.map(function (c) { return '<option value="' + esc(c.name) + '">'; }).join('') + '</datalist>');
+    var notOn = m.open.filter(function (o) { return !used[o.lineId] && o.po && /ordered|to order/i.test(o.status); });
+    if (notOn.length) h.push('<details class="panel"><summary>' + notOn.length + ' open order line' + (notOn.length === 1 ? ' is' : 's are') + ' not on this PI</summary><p class="hint">Normal for a PI that covers part of your orders. Check with the factory if one of them should be here.</p><ul class="plainlist">' + notOn.map(function (o) { return '<li>' + esc((o.customer ? o.orderNo + ' · ' : 'Restock · ') + o.product + ' × ' + o.qty + ' · ' + o.po) + '</li>'; }).join('') + '</ul></details>');
+    h.push('<div class="actbar"><span class="sum"><b>' + n(d.lines.length) + '</b> lines</span>' + (d.busy ? '<span class="busyline"><span class="spin"></span>' + esc(d.busy) + '</span>' : '') + '<button type="button" class="linkbtn" data-shipclear>Start again</button><button type="button" class="btn primary" data-shipkeep' + (d.busy ? ' disabled' : '') + '>Keep this shipment</button></div>');
+    el.innerHTML = h.join('');
+  }
+  function draftField(k, label, v, type) { return '<label>' + label + '<input class="cellin" type="' + type + '" data-dfield="' + k + '" value="' + esc(v || '') + '"></label>'; }
+  function shipResultOf(l) {
+    var cov = (l.matches || []).reduce(function (t, x) { return t + x.qty; }, 0), q = l.qty || 0;
+    if (/repeat|double|duplicate|again/i.test(l.why || '') && !cov) return 'Possible double';
+    if (!cov) return 'Not on our POs';
+    if (cov === q) return 'Matches';
+    return cov < q ? 'More than ordered (+' + (q - cov) + ')' : 'Less than ordered (' + (q - cov) + ')';
+  }
+
+  // Files -> what the server can read. Photos are made smaller first (max 2000 px) so they upload fast.
+  function fileToPayload(f) {
+    return new Promise(function (resolve, reject) {
+      var type = (f.type || '').toLowerCase(), name = f.name || 'file';
+      if (/\.(xlsx|xls|csv)$/i.test(name) || /sheet|excel|csv/.test(type)) {
+        var rd = new FileReader();
+        rd.onload = function () {
+          if (/\.csv$/i.test(name) || /csv/.test(type)) return resolve({ name: name, type: 'text/csv', text: String(rd.result) });
+          loadXlsx().then(function (X) {
+            var wb = X.read(new Uint8Array(rd.result), { type: 'array' });
+            resolve({ name: name, type: 'text/csv', text: wb.SheetNames.map(function (s) { return '## ' + s + '\n' + X.utils.sheet_to_csv(wb.Sheets[s]); }).join('\n\n') });
+          }).catch(reject);
+        };
+        if (/\.csv$/i.test(name) || /csv/.test(type)) rd.readAsText(f); else rd.readAsArrayBuffer(f);
+        return;
+      }
+      if (type === 'application/pdf' || /\.pdf$/i.test(name)) {
+        var r2 = new FileReader();
+        r2.onload = function () { resolve({ name: name, type: 'application/pdf', data: String(r2.result).split(',')[1] }); };
+        r2.onerror = reject; r2.readAsDataURL(f); return;
+      }
+      if (!/^image\//.test(type)) return reject(new Error(name + ' is not a photo, PDF, Excel or CSV file.'));
+      var img = new Image(), url = URL.createObjectURL(f);
+      img.onload = function () {
+        var s = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve({ name: name.replace(/\.\w+$/, '') + '.jpg', type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.86).split(',')[1] });
+      };
+      img.onerror = function () { reject(new Error(name + ' could not be opened as a picture.')); };
+      img.src = url;
+    });
+  }
+  var xlsxLoading = null;
+  function loadXlsx() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    return xlsxLoading || (xlsxLoading = new Promise(function (ok, no) {
+      var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      s.onload = function () { ok(window.XLSX); }; s.onerror = function () { xlsxLoading = null; no(new Error('The Excel reader could not load. Save the file as CSV and try again.')); };
+      document.head.appendChild(s);
+    }));
+  }
+  function shipPost(body) {
+    return post('/api/shipments', body).then(function (res) {
+      if (res.s === 401) { clearPw(); showSignin('Sign in again.'); throw new Error('signed out'); }
+      if (!res.ok) throw new Error((res.b && res.b.error) || 'That did not work. Try again.');
+      return res.b;
+    });
+  }
+  function shipRead() {
+    var d = state.ship.draft; if (!d || !d.files.length) return;
+    d.err = ''; d.step = 'reading';
+    var payloads = [], pages = [];
+    var setBusy = function (t) { d.busy = t; if (state.page === 'ship') renderShip(); };
+    setBusy('Preparing ' + d.files.length + ' file' + (d.files.length === 1 ? '' : 's') + '…');
+    Promise.all(d.files.map(fileToPayload)).then(function (p) {
+      payloads = p; d.payloads = p;
+      var done = 0, i = 0;
+      setBusy('Reading page 1 of ' + p.length + '…');
+      var next = function () {
+        if (i >= p.length) return Promise.resolve();
+        var k = i++;
+        return shipPost({ action: 'read', file: p[k] }).then(function (r) { pages[k] = r; done++; setBusy('Read ' + done + ' of ' + p.length + '…'); return next(); });
+      };
+      return Promise.all([next(), next(), next()]);
+    }).then(function () {
+      var seen = {}, lines = [], pi = { pi: '', piDate: '', due: '', shipDate: '', eta: '', tracking: '' };
+      pages.forEach(function (r) {
+        if (!r) return;
+        if (!pi.pi && r.piNo) pi.pi = r.piNo; if (!pi.piDate && r.piDate) pi.piDate = r.piDate;
+        if (!pi.due && r.dueDate) pi.due = r.dueDate; if (!pi.shipDate && r.shipDate) pi.shipDate = r.shipDate;
+        (r.lines || []).forEach(function (l) { var k = l.ln != null ? 'n' + l.ln : 'c' + l.code + l.qty; if (seen[k]) return; seen[k] = 1; lines.push(l); });
+      });
+      lines.sort(function (a, b) { return (a.ln || 0) - (b.ln || 0); });
+      if (!lines.length) throw new Error('No lines could be read. Try clearer screenshots, or the Excel file.');
+      d.pi = pi; d.lines = lines;
+      setBusy('Checking ' + lines.length + ' lines against your open ' + d.factory + ' orders…');
+      return shipPost({ action: 'match', factory: d.factory, lines: lines });
+    }).then(function (m) {
+      d.match = m;
+      d.lines = m.lines.map(function (l) { var cov = l.matches.reduce(function (t, x) { return t + x.qty; }, 0); l.addAsNew = !!l.sku && cov < l.qty; return l; });
+      d.step = 'review'; d.busy = '';
+      if (state.page === 'ship') renderShip();
+    }).catch(function (e) {
+      d.busy = ''; d.step = 'files'; d.err = e.message;
+      if (state.page === 'ship') renderShip();
+    });
+  }
+  function shipKeep() {
+    var d = state.ship.draft; if (!d) return;
+    var catBy = {}; ((d.match || {}).catalogue || []).forEach(function (c) { catBy[c.name] = c.sku; });
+    var lines = d.lines.map(function (l) { return { ln: l.ln, code: l.code, plating: l.plating, size: l.size, desc: l.desc, qty: l.qty, price: l.price, note: l.note, matches: l.matches, sku: l.sku, product: l.product, addAsNew: !!l.addAsNew, result: shipResultOf(l) }; });
+    d.busy = 'Keeping the shipment…'; renderShip();
+    shipPost({ action: 'save', shipment: { factory: d.factory, pi: d.pi.pi, piDate: d.pi.piDate, due: d.pi.due, shipDate: d.pi.shipDate, eta: d.pi.eta, tracking: d.pi.tracking }, lines: lines }).then(function (r) {
+      showToast('Kept as ' + r.id + ' (' + r.pieces + ' pieces). Arrival date set on ' + r.matchedLines + ' order line' + (r.matchedLines === 1 ? '' : 's') + (r.added ? '; ' + r.added + ' line' + (r.added === 1 ? '' : 's') + ' not on your POs added as on order' : '') + '.');
+      var files = d.payloads || [], urls = [];
+      state.ship = { view: 'open', id: r.id, f: 'coming', draft: null };
+      quietRefresh();
+      // The original files go to Drive > Purchase Orders afterwards; the shipment keeps their links.
+      var up = function (k) {
+        if (k >= files.length) return urls.length ? shipPost({ action: 'update', id: r.id, files: urls.join(' ') }).then(quietRefresh) : null;
+        var f = files[k];
+        var body = f.text ? { action: 'file', name: (r.id + ' ' + f.name).replace(/\.\w+$/, '') + '.csv', type: 'text/csv', data: btoa(unescape(encodeURIComponent(f.text))) } : { action: 'file', name: r.id + ' ' + f.name, type: f.type, data: f.data };
+        return shipPost(body).then(function (x) { urls.push(x.url); }).catch(function () {}).then(function () { return up(k + 1); });
+      };
+      up(0);
+    }).catch(function (e) { d.busy = ''; renderShip(); showToast(e.message, null, true); });
+  }
+  function shipReceive(id) {
+    var s = shipments().filter(function (x) { return x.id === id; })[0]; if (!s) return;
+    var rv = state.ship.recv || {}, hand = !!state.ship.handAdded;
+    var items = (s.items || []).map(function (it) { var left = Math.max(0, (it.qty || 0) - (it.received || 0)); var v = rv[it.ln] != null ? Number(rv[it.ln]) : left; return { ln: it.ln, received: it.product ? Math.max(0, Math.round(v || 0)) : 0 }; }).filter(function (x) { return x.received > 0; });
+    if (!items.length) return;
+    var btn = document.querySelector('[data-shipreceive]'); if (btn) { btn.disabled = true; btn.textContent = hand ? 'Saving…' : 'Adding to Shopify…'; }
+    shipPost({ action: 'receive', id: id, items: items, handAdded: hand }).then(function (r) {
+      state.ship.recv = {};
+      var msg = (r.handAdded ? 'Marked ' : 'Added ') + r.received + ' pieces' + (r.handAdded ? ' as arrived' : ' to Shopify stock') + '. ' + (r.status === 'Arrived' ? 'Shipment arrived.' : 'Part arrived.');
+      if (r.problems && r.problems.length) msg += ' ' + r.problems.length + ' line' + (r.problems.length === 1 ? '' : 's') + ' left out: ' + r.problems.map(function (p) { return (p.name || ('line ' + p.ln)) + ' (' + p.reason + ')'; }).join('; ') + '.';
+      if (r.customers && r.customers.length) msg += ' Ship to customers: ' + r.customers.map(function (c) { return c.orderNo; }).join(', ') + '.';
+      showToast(msg); quietRefresh();
+    }).catch(function (e) { showToast(e.message, null, true); if (btn) { btn.disabled = false; renderShip(); } });
+  }
+  $('content').addEventListener('click', function (e) {
+    if (state.page !== 'ship') return;
+    var t = e.target, b, S = state.ship;
+    if ((b = t.closest('[data-shipf]'))) { S.f = b.getAttribute('data-shipf'); renderShip(); return; }
+    if ((b = t.closest('[data-ship]'))) { var v = b.getAttribute('data-ship'); S.view = v; if (v === 'add' && !S.draft) S.draft = null; renderShip(); window.scrollTo(0, 0); return; }
+    if ((b = t.closest('[data-shipopen]'))) { S.view = 'open'; S.id = b.getAttribute('data-shipopen'); S.recv = {}; S.handAdded = false; renderShip(); window.scrollTo(0, 0); return; }
+    if (t.closest('[data-shipread]')) { shipRead(); return; }
+    if (t.closest('[data-shipclear]')) { S.draft = null; renderShip(); return; }
+    if (t.closest('[data-shipkeep]')) { shipKeep(); return; }
+    if ((b = t.closest('[data-mdel]'))) {
+      var p = b.getAttribute('data-mdel').split(':'), l = S.draft.lines[+p[0]];
+      l.matches.splice(+p[1], 1);
+      var cov = l.matches.reduce(function (x, m) { return x + m.qty; }, 0); if (l.sku && cov < l.qty) l.addAsNew = true;
+      renderShip(); return;
+    }
+    if ((b = t.closest('[data-shipsave]'))) {
+      var body = { action: 'update', id: S.id };
+      Array.prototype.forEach.call(document.querySelectorAll('#page-ship [data-shipfield]'), function (i) { body[i.getAttribute('data-shipfield')] = i.value; });
+      b.disabled = true;
+      shipPost(body).then(function () { showToast('Saved.'); quietRefresh(); }).catch(function (er) { showToast(er.message, null, true); }).then(function () { b.disabled = false; });
+      return;
+    }
+    if ((b = t.closest('[data-shipstatus]'))) {
+      var st = b.getAttribute('data-shipstatus');
+      var ship = st === 'Shipped' && !($('page-ship').querySelector('[data-shipfield="shipDate"]') || {}).value ? { shipDate: perthDay() } : {};
+      shipPost(Object.assign({ action: 'update', id: S.id, status: st }, ship)).then(function () { showToast(st === 'Cancelled' ? 'Shipment cancelled. Its order lines are unchanged.' : 'Marked as shipped.'); quietRefresh(); }).catch(function (er) { showToast(er.message, null, true); });
+      return;
+    }
+    if ((b = t.closest('[data-shipreceive]'))) { shipReceive(b.getAttribute('data-shipreceive')); return; }
+    if ((b = t.closest('[data-lineedit]'))) { S.edit = S.edit || {}; S.edit[b.getAttribute('data-lineedit')] = 1; renderShip(); return; }
+  });
+  function perthDay() { var d = new Date(Date.now() + 8 * 36e5); return d.toISOString().slice(0, 10); }
+  $('content').addEventListener('change', function (e) {
+    if (state.page !== 'ship') return;
+    var t = e.target, S = state.ship, d = S.draft, a;
+    if (t.id === 'shipFactory' && d) { d.factory = t.value; renderShip(); return; }
+    if (t.id === 'shipFiles' && d) { d.files = d.files.concat(Array.prototype.slice.call(t.files || [])); d.err = ''; renderShip(); return; }
+    if (t.id === 'handAdded') { S.handAdded = t.checked; renderShip(); return; }
+    if ((a = t.getAttribute('data-lineprod')) != null) {
+      var row = (state.rows || []).filter(function (r) { return r.sku && r.product + (r.variant && r.variant !== 'Default Title' ? ' - ' + r.variant : '') === t.value; })[0];
+      if (!row) { if (t.value) showToast('Choose a product from the list, so the stock goes to the right one.', null, true); return; }
+      t.disabled = true;
+      shipPost({ action: 'setLine', id: S.id, ln: Number(a), sku: row.sku, product: t.value }).then(function () { if (S.edit) delete S.edit[a]; showToast('Product saved for line ' + a + '.'); quietRefresh(); }).catch(function (er) { t.disabled = false; showToast(er.message, null, true); });
+      return;
+    }
+    if ((a = t.getAttribute('data-recv')) != null) { S.recv[a] = Math.max(0, Math.round(Number(t.value) || 0)); renderShip(); return; }
+    if (!d) return;
+    if ((a = t.getAttribute('data-dfield'))) { d.pi[a] = t.value; return; }
+    if ((a = t.getAttribute('data-lq')) != null) { d.lines[+a].qty = Math.max(0, Math.round(Number(t.value) || 0)); renderShip(); return; }
+    if ((a = t.getAttribute('data-mq'))) { var p = a.split(':'); d.lines[+p[0]].matches[+p[1]].qty = Math.max(1, Math.round(Number(t.value) || 1)); renderShip(); return; }
+    if ((a = t.getAttribute('data-madd')) != null && t.value) {
+      var l = d.lines[+a], o = d.match.open.filter(function (x) { return x.lineId === t.value; })[0];
+      var used = 0; d.lines.forEach(function (y) { y.matches.forEach(function (m) { if (m.lineId === t.value) used += m.qty; }); });
+      var cov = l.matches.reduce(function (x, m) { return x + m.qty; }, 0);
+      l.matches.push({ lineId: t.value, qty: Math.max(1, Math.min(o.qty - used, Math.max(1, l.qty - cov))) });
+      renderShip(); return;
+    }
+    if ((a = t.getAttribute('data-lp')) != null) {
+      var c = (d.match.catalogue || []).filter(function (x) { return x.name === t.value; })[0], l2 = d.lines[+a];
+      l2.product = c ? c.name : ''; l2.sku = c ? c.sku : '';
+      if (!c && t.value) showToast('Choose a product from the list, so the stock goes to the right one.', null, true);
+      renderShip(); return;
+    }
+    if ((a = t.getAttribute('data-addnew')) != null) { d.lines[+a].addAsNew = t.checked; return; }
+  });
+  ['dragover', 'drop'].forEach(function (ev) {
+    $('content').addEventListener(ev, function (e) {
+      var z = e.target.closest && e.target.closest('#shipDrop'); if (!z || state.page !== 'ship') return;
+      e.preventDefault();
+      if (ev === 'drop' && state.ship.draft && !state.ship.draft.busy) { state.ship.draft.files = state.ship.draft.files.concat(Array.prototype.slice.call(e.dataTransfer.files || [])); renderShip(); }
+    });
+  });
 
   // ---------- X.S Amazon ----------
   // Suggestions: pieces listed on Amazon (Shopify collection "AMAZON/TIK TOK - Initial X.S Capsule Release",
@@ -2462,6 +2849,7 @@
       var big = now.slice().sort(function (a, b) { return (b.orderQty || 0) - (a.orderQty || 0); }).slice(0, 5).map(function (r) { return '• ' + r.product + (r.variant ? ' (' + r.variant + ')' : '') + ': ' + r.orderQty + ' pcs, ' + (r.factory || 'no factory'); });
       return (now.length ? now.length + ' products need ordering now (' + n(sum(now, 'orderQty')) + ' pieces) and ' + soon.length + ' soon.\nThe biggest:\n' + big.join('\n') : 'Nothing needs ordering right now.') + '\nTick them on What to order and add them to the next PO.\n[[go:order]]\n[[show:addSug]]';
     }
+    if (has('shipment', 'invoice', ' pi', 'proforma', 'arriv', 'receive', 'tracking', 'eta', 'delivery')) return 'Shipments tracks each factory PI or invoice until the pieces are on the shelf:\n1. Add a PI or invoice: choose Gai or Sandy and add every page (screenshots, PDF, Excel or CSV), then Read and check.\n2. Check the matches and choose the Shopify product where it is missing, then Keep this shipment. The arrival date goes on those order lines.\n3. Open it to add the ship date, ETA and tracking.\n4. When it arrives, type how many came and press Add to Shopify stock. The lines turn Arrived.\n[[go:ship]]';
     if (has('mark', 'sent', 'whatsapp')) return 'After you send a PO to the factory:\n1. Open POs to send.\n2. Press "Mark as sent" next to it and type the ORDER NOW password.\nIts lines change from To order to Ordered and count as on the way.\n[[go:pos]]';
     if (has('make', 'create', 'new po', 'purchase order', 'how do i order', 'place an order') && !has('x.s', 'xs ', 'amazon')) return 'To make a PO:\n1. Optional: on What to order, tick the restock you want and press "Add to the next PO".\n2. Open Next PO and choose Gai or Sandy.\n3. Press Make PO and type the ORDER NOW password. Tick "Test run" first if you only want to check it.\n4. The Excel with photos arrives by email and is saved in Drive > Purchase Orders. Send it to the factory on WhatsApp.\n5. Then press "Mark as sent" on POs to send.\n[[show:makePo]]\n[[go:order]]';
     if (has('test')) return 'Tick "Test run" next to Make PO (or Make X.S PO). The Excel is emailed to concierge@ only, named TEST RUN, and nothing is saved on the lists.\n[[show:poTest]]';
@@ -2677,11 +3065,11 @@
       ['[Esc] in search', 'Clear the search'],
       ['Click a column title', 'Sort by it; click again to reverse']]],
     ['Go to a screen: press g, then a letter', [
-      ['[g] [t]', 'Today'], ['[g] [w]', 'What to order'], ['[g] [n]', 'Next PO'], ['[g] [p]', 'POs to send'], ['[g] [c]', 'Customer orders'],
+      ['[g] [t]', 'Today'], ['[g] [w]', 'What to order'], ['[g] [n]', 'Next PO'], ['[g] [p]', 'POs to send'], ['[g] [h]', 'Shipments'], ['[g] [c]', 'Customer orders'],
       ['[g] [k]', 'Amazon stock check'], ['[g] [r]', 'Restock for Amazon'], ['[g] [x]', 'X.S order list'], ['[g] [a]', 'All products'], ['[g] [s]', 'Settings']]],
     ['Other', [['[?]', 'Show or hide this list'], ['[Esc]', 'Close a pop-up or the helper']]]
   ];
-  var GO = { t: 'today', w: 'order', n: 'po', p: 'pos', c: 'orders', k: 'amz-check', r: 'amz-restock', x: 'amz-xs', a: 'products', s: 'settings' };
+  var GO = { t: 'today', w: 'order', n: 'po', p: 'pos', h: 'ship', c: 'orders', k: 'amz-check', r: 'amz-restock', x: 'amz-xs', a: 'products', s: 'settings' };
   var keysEl = document.createElement('div'); keysEl.className = 'keys'; keysEl.setAttribute('role', 'dialog'); keysEl.setAttribute('aria-label', 'Keyboard shortcuts'); keysEl.hidden = true;
   keysEl.innerHTML = '<div class="keys-box"><header><b>Shortcuts</b><button type="button" class="bot-x" data-keys-close aria-label="Close">×</button></header><div class="keys-grid">' +
     KEYS.map(function (g) { return '<section><h3>' + esc(g[0]) + '</h3><dl>' + g[1].map(function (k) { return '<dt>' + esc(k[0]).replace(/\[([^\]]+)\]/g, '<kbd>$1</kbd>') + '</dt><dd>' + esc(k[1]) + '</dd>'; }).join('') + '</dl></section>'; }).join('') + '</div></div>';

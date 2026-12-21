@@ -118,6 +118,27 @@ async function fromSheet() {
       };
     });
   } catch (e) { amazon = []; }
+  // Shipments (factory PIs and invoices). The tabs appear with the first shipment.
+  let shipments = [];
+  try {
+    const sh = await readTabs(['Shipments', 'Shipment lines'], 'FORMATTED_VALUE');
+    const items = {};
+    toObjects(sh['Shipment lines']).filter(r => str(r['Shipment ID'])).forEach(r => {
+      (items[str(r['Shipment ID'])] = items[str(r['Shipment ID'])] || []).push({
+        ln: num(r['Ln']), code: str(r['Factory item']), plating: str(r['Plating']), size: str(r['Size']), desc: str(r['Description']),
+        qty: num(r['Qty']), price: num(r['Unit price']), result: str(r['Result']), links: str(r['Line IDs']),
+        product: str(r['Product']), sku: str(r['SKU']).replace(/^'/, ''), received: num(r['Received']) || 0, note: str(r['Note'])
+      });
+    });
+    shipments = toObjects(sh['Shipments']).filter(r => str(r['Shipment ID'])).map(r => ({
+      id: str(r['Shipment ID']), factory: str(r['Factory']), pi: str(r['PI / invoice no.']), status: str(r['Status']),
+      piDate: str(r['PI date']), due: str(r['Due date']), shipDate: str(r['Ship date']), eta: str(r['ETA at HQ']), tracking: str(r['Tracking']),
+      po: str(r['PO no.']), lines: num(r['Lines']), pieces: num(r['Pieces']),
+      files: str(r['Files']).split(/\s+/).filter(u => /^https:\/\/drive\.google\.com\//.test(u)),
+      notes: str(r['Notes']), added: str(r['Added on']), received: str(r['Received on']),
+      items: (items[str(r['Shipment ID'])] || []).sort((a, b) => (a.ln || 0) - (b.ln || 0))
+    }));
+  } catch (e) { shipments = []; }
   const settings = toObjects(t['Settings']).filter(r => str(r['Key'])).map(r => ({
     key: str(r['Key']), label: str(r['Setting']), value: str(r['Value']), help: str(r['What it does'])
   }));
@@ -125,7 +146,7 @@ async function fromSheet() {
     source: 'sheet',
     updated: fc.length ? str(fc[0]['Updated']) : '',
     sheetUrl: 'https://docs.google.com/spreadsheets/d/' + SHEET_ID,
-    count: rows.length, rows, lines, pos, xs, amazon, settings
+    count: rows.length, rows, lines, pos, xs, amazon, shipments, settings, canReadPi: !!process.env.ANTHROPIC_API_KEY
   };
 }
 
@@ -135,7 +156,7 @@ async function fromN8n() {
   const r = await fetch(N8N_DATA_URL, { headers: { 'x-dashboard-key': N8N_DATA_KEY }, signal: AbortSignal.timeout(25000) });
   const data = await r.json().catch(() => null);
   if (!r.ok || !data || !Array.isArray(data.rows)) throw new Error('The n8n data feed did not answer properly (' + r.status + ').');
-  return Object.assign({ source: 'n8n', lines: { Gai: [], Sandy: [], Check: [] }, pos: [], xs: [], amazon: [], settings: [] }, data);
+  return Object.assign({ source: 'n8n', lines: { Gai: [], Sandy: [], Check: [] }, pos: [], xs: [], amazon: [], shipments: [], settings: [] }, data);
 }
 
 export default async function handler(req, res) {
