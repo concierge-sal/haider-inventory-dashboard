@@ -898,30 +898,69 @@
   // storage can be unavailable (private mode, embedded views)
   function getPw() { try { return sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || state.pw; } catch (e) { return state.pw; } }
   function setPw(pw, keep) { state.pw = pw; try { sessionStorage.setItem(KEY, pw); if (keep) localStorage.setItem(KEY, pw); else localStorage.removeItem(KEY); } catch (e) {} }
-  function clearPw() { state.pw = ''; try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch (e) {} }
+  function clearPw() { state.pw = ''; state.etag = ''; try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); sessionStorage.removeItem(CKEY); localStorage.removeItem(CKEY); } catch (e) {} }
+  // The last data is kept where the password is kept (this tab, or this device when "keep me signed in"),
+  // so the dashboard opens at once and then quietly brings in anything new. Signing out removes it.
+  var CKEY = 'ss-forecast-cache';
+  function cacheStore() { try { return localStorage.getItem(KEY) ? localStorage : sessionStorage; } catch (e) { return null; } }
+  function readCache() { try { var st = cacheStore(), raw = st && st.getItem(CKEY); if (!raw) return null; var c = JSON.parse(raw); return c && c.d && Array.isArray(c.d.rows) ? c : null; } catch (e) { return null; } }
+  function writeCache(d, tag) { var st = cacheStore(); if (!st) return; setTimeout(function () { try { st.setItem(CKEY, JSON.stringify({ t: tag || '', d: d })); } catch (e) { try { st.removeItem(CKEY); } catch (x) {} } }, 0); }
+  // One place that fetches /api/data. Sends the last version tag: when nothing changed the server answers 304 with no data.
+  var dataSeq = 0;
+  function fetchData() {
+    var seq = ++dataSeq, h = { 'x-dashboard-password': getPw() };
+    if (state.etag && state.data) h['if-none-match'] = state.etag;
+    return fetch('/api/data', { headers: h, cache: 'no-store' }).then(function (r) {
+      if (r.status === 304) return { s: 304, ok: true, same: true, seq: seq };
+      return r.json().catch(function () { return {}; }).then(function (b) { return { s: r.status, ok: r.ok, b: b, tag: r.headers.get('etag') || '', seq: seq }; });
+    });
+  }
+  function takeData(res) {
+    state.data = res.b; state.etag = res.tag || ''; state.rows = applyOverrides(res.b.rows || []);
+    writeCache(res.b, res.tag);
+  }
 
   function showSignin(msg) { $('app').classList.add('hidden'); $('signin').classList.remove('hidden'); $('signinError').textContent = msg || ''; setTimeout(function () { $('pw').focus(); }, 0); }
   function showApp() { $('signin').classList.add('hidden'); $('app').classList.remove('hidden'); }
 
   function load() {
-    $('content').classList.add('hidden');
-    $('state').classList.remove('hidden');
-    $('state').textContent = 'Loading the latest forecast…';
-    $('state').classList.add('loading'); $('reload').classList.add('spin');
+    var shown = false;
+    // Open straight away with the last data on this device; the fresh data follows in the background.
+    if (!state.data) {
+      var c = readCache();
+      if (c) {
+        state.data = c.d; state.etag = c.t || ''; state.rows = applyOverrides(c.d.rows || []);
+        showApp(); render(); shown = true; state.descAsked = true; loadDesc(false);
+        if (!state.routed) { state.routed = true; var hp0 = fromHash(); showPage(hp0[0], true, hp0[1]); }
+      }
+    } else shown = !$('content').classList.contains('hidden');
+    if (!shown) {
+      $('content').classList.add('hidden');
+      $('state').classList.remove('hidden');
+      $('state').textContent = 'Loading the latest forecast…';
+      $('state').classList.add('loading');
+    }
+    $('reload').classList.add('spin');
     var done = function () { $('state').classList.remove('loading'); $('reload').classList.remove('spin'); };
-    fetch('/api/data', { headers: { 'x-dashboard-password': getPw() }, cache: 'no-store' })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { s: r.status, ok: r.ok, b: b }; }); })
+    fetchData()
       .then(function (res) {
         done();
         if (res.s === 401) { clearPw(); showSignin('That password is not right. Try again.'); return; }
         showApp();
-        if (!res.ok) { $('state').textContent = (res.b && res.b.error) || 'The forecast could not be loaded. Press Reload to try again.'; return; }
-        state.data = res.b; state.rows = applyOverrides(res.b.rows || []);
-        render();
-        loadDesc(false);
+        if (res.same) { if (!shown) render(); if (!state.descAsked) { state.descAsked = true; loadDesc(false); } return; }
+        if (!res.ok) {
+          if (shown) showToast((res.b && res.b.error) || 'The latest data could not be loaded. Showing the last copy on this device.', null, true);
+          else $('state').textContent = (res.b && res.b.error) || 'The forecast could not be loaded. Press Reload to try again.';
+          return;
+        }
+        if (res.seq !== dataSeq) return;
+        takeData(res);
+        if (shown) { headline(false); renderTabs(); renderPages(); var a = document.activeElement; if (!(a && a !== $('search') && $('content').contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) { if (state.page === 'products') renderTable(); else renderPage(); } }
+        else render();
+        if (!state.descAsked) { state.descAsked = true; loadDesc(false); }
         if (!state.routed) { state.routed = true; var hp = fromHash(); showPage(hp[0], true, hp[1]); }
       })
-      .catch(function () { done(); showApp(); $('state').textContent = 'No connection to the dashboard. Check the internet connection, then press Reload.'; });
+      .catch(function () { done(); showApp(); if (shown) showToast('No connection. Showing the last copy on this device.', null, true); else $('state').textContent = 'No connection to the dashboard. Check the internet connection, then press Reload.'; });
   }
 
   function headline(anim) {
@@ -1218,12 +1257,19 @@
     });
     return rows;
   }
-  function quietRefresh() {
-    fetch('/api/data', { headers: { 'x-dashboard-password': getPw() }, cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (b) {
-        if (!b || !Array.isArray(b.rows)) return;
-        state.data = b; state.rows = applyOverrides(b.rows); headline(false); renderTabs(); renderPages();
+  // After a save the page already shows the change, so the full reload waits until the saving stops
+  // (several quick edits = one reload), and an older answer never overwrites a newer one.
+  var qrTimer = null;
+  function quietRefresh(now) {
+    clearTimeout(qrTimer);
+    qrTimer = setTimeout(quietRefreshNow, now === true ? 0 : 1200);
+  }
+  function quietRefreshNow() {
+    if (state.saving > 0) { qrTimer = setTimeout(quietRefreshNow, 600); return; }
+    fetchData()
+      .then(function (res) {
+        if (!res || res.same || !res.ok || res.seq !== dataSeq || !res.b || !Array.isArray(res.b.rows)) return;
+        takeData(res); headline(false); renderTabs(); renderPages();
         // Don't redraw a page while someone is typing in it; it is redrawn on the next change.
         var a = document.activeElement;
         if (a && a !== $('search') && $('content').contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) return;
@@ -1657,14 +1703,38 @@
     return fetch(url, { method: 'POST', headers: h, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, s: r.status, b: b }; }); });
   }
+  // Order-line changes show on every page at once; the sheet is written in the background.
+  function applyLocal(body) {
+    var by = {}, d = state.data; if (!d || !d.lines) return false;
+    allLines().forEach(function (l) { by[l.tab + '|' + l.lineId] = l; });
+    var hit = 0;
+    if (body.action === 'line') {
+      var l = by[body.tab + '|' + body.lineId]; if (!l) return false;
+      if ('status' in body) l.status = body.status; if ('notes' in body) l.notes = body.notes; if ('qty' in body) l.qty = body.qty; hit = 1;
+    } else if (body.action === 'lines') {
+      (body.items || []).forEach(function (i) { var x = by[i.tab + '|' + i.lineId]; if (x) { x.status = body.status; hit++; } });
+    } else if (body.action === 'xsQty') {
+      (d.xs || []).forEach(function (x) { if (x.sku === body.sku) { x.qty = body.qty === '' ? null : body.qty; hit++; } });
+    } else if (body.action === 'setting') {
+      (d.settings || []).forEach(function (x) { if (x.key === body.key) { x.value = body.value; hit++; } });
+    }
+    if (!hit) return false;
+    headline(false); renderTabs(); renderPages();
+    var a = document.activeElement;
+    if (!(a && a !== $('search') && $('content').contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) { if (state.page === 'products') renderTable(); else renderPage(); }
+    return true;
+  }
   function save(body, okMsg) {
+    var local = applyLocal(body);
+    state.saving = (state.saving || 0) + 1;
     return post('/api/update', body).then(function (res) {
+      state.saving--;
       if (res.s === 401) { clearPw(); showSignin('Sign in again to save changes.'); throw new Error('signed out'); }
-      if (!res.ok) throw new Error((res.b && res.b.error) || 'The change was not saved. Try again.');
+      if (!res.ok) { if (local) quietRefresh(true); throw new Error((res.b && res.b.error) || 'The change was not saved. Try again.'); }
       if (okMsg) showToast(typeof okMsg === 'function' ? okMsg(res.b) : okMsg);
       quietRefresh();
       return res.b;
-    }).catch(function (e) { if (e.message !== 'signed out') showToast(e.message, null, true); throw e; });
+    }, function (e) { state.saving--; if (local) quietRefresh(true); throw e; }).catch(function (e) { if (e.message !== 'signed out') showToast(e.message === 'Failed to fetch' ? 'No connection: the change was not saved.' : e.message, null, true); throw e; });
   }
 
   // ---------- ORDER NOW password ----------
@@ -2196,7 +2266,7 @@
       showToast('Kept as ' + r.id + ' (' + r.pieces + ' pieces). Arrival date set on ' + r.matchedLines + ' order line' + (r.matchedLines === 1 ? '' : 's') + (r.added ? '; ' + r.added + ' line' + (r.added === 1 ? '' : 's') + ' not on your POs added as on order' : '') + '.');
       var files = d.payloads || [], urls = [];
       state.ship = { view: 'open', id: r.id, f: 'coming', draft: null, access: state.ship.access, accessAsked: state.ship.accessAsked, handAdded: null };
-      quietRefresh();
+      quietRefresh(true);
       // The original files go to Drive > Purchase Orders afterwards; the shipment keeps their links.
       var up = function (k) {
         if (k >= files.length) return urls.length ? shipPost({ action: 'update', id: r.id, files: urls.join(' ') }).then(quietRefresh) : null;
@@ -2218,7 +2288,7 @@
       var msg = (r.handAdded ? 'Marked ' : 'Added ') + r.received + ' pieces' + (r.handAdded ? ' as arrived' : ' to Shopify stock') + '. ' + (r.status === 'Arrived' ? 'Shipment arrived.' : 'Part arrived.');
       if (r.problems && r.problems.length) msg += ' ' + r.problems.length + ' line' + (r.problems.length === 1 ? '' : 's') + ' left out: ' + r.problems.map(function (p) { return (p.name || ('line ' + p.ln)) + ' (' + p.reason + ')'; }).join('; ') + '.';
       if (r.customers && r.customers.length) msg += ' Ship to customers: ' + r.customers.map(function (c) { return c.orderNo; }).join(', ') + '.';
-      showToast(msg); quietRefresh();
+      showToast(msg); quietRefresh(true);
     }).catch(function (e) { showToast(e.message, null, true); if (btn) { btn.disabled = false; renderShip(); } });
   }
   $('content').addEventListener('click', function (e) {
@@ -2240,13 +2310,13 @@
       var body = { action: 'update', id: S.id };
       Array.prototype.forEach.call(document.querySelectorAll('#page-ship [data-shipfield]'), function (i) { body[i.getAttribute('data-shipfield')] = i.value; });
       b.disabled = true;
-      shipPost(body).then(function () { showToast('Saved.'); quietRefresh(); }).catch(function (er) { showToast(er.message, null, true); }).then(function () { b.disabled = false; });
+      shipPost(body).then(function () { showToast('Saved.'); quietRefresh(true); }).catch(function (er) { showToast(er.message, null, true); }).then(function () { b.disabled = false; });
       return;
     }
     if ((b = t.closest('[data-shipstatus]'))) {
       var st = b.getAttribute('data-shipstatus');
       var ship = st === 'Shipped' && !($('page-ship').querySelector('[data-shipfield="shipDate"]') || {}).value ? { shipDate: perthDay() } : {};
-      shipPost(Object.assign({ action: 'update', id: S.id, status: st }, ship)).then(function () { showToast(st === 'Cancelled' ? 'Shipment cancelled. Its order lines are unchanged.' : 'Marked as shipped.'); quietRefresh(); }).catch(function (er) { showToast(er.message, null, true); });
+      shipPost(Object.assign({ action: 'update', id: S.id, status: st }, ship)).then(function () { showToast(st === 'Cancelled' ? 'Shipment cancelled. Its order lines are unchanged.' : 'Marked as shipped.'); quietRefresh(true); }).catch(function (er) { showToast(er.message, null, true); });
       return;
     }
     if ((b = t.closest('[data-shipreceive]'))) { shipReceive(b.getAttribute('data-shipreceive')); return; }

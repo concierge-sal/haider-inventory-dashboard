@@ -119,11 +119,13 @@ async function lines(b) {
   if (!items.length || items.length > 500) bad('Choose between 1 and 500 lines.');
   if (items.some(i => !['Gai orders', 'Sandy orders'].includes(i.tab))) bad('Only Gai and Sandy lines can change status here.');
   const data = [];
-  for (const name of [...new Set(items.map(i => i.tab))]) {
-    const t = await tab(name);
+  const names = [...new Set(items.map(i => i.tab))];
+  const tabs = await Promise.all(names.map(n => tab(n)));
+  names.forEach((name, k) => {
+    const t = tabs[k];
     const want = new Set(items.filter(i => i.tab === name).map(i => i.id));
     t.rows.filter(r => want.has(str(r['Line ID']))).forEach(r => data.push({ range: cell(name, t, 'Status', r._row), values: [[status]] }));
-  }
+  });
   await writeCells(data);
   return { updated: data.length };
 }
@@ -132,13 +134,11 @@ async function moveLine(b) {
   const to = str(b.to);
   if (!['Gai', 'Sandy'].includes(to)) bad('Choose Gai or Sandy.');
   const from = 'Check orders';
-  const t = await tab(from);
+  const [t, dest, settings] = await Promise.all([tab(from), tab(to + ' orders'), tab('Settings')]);
   const row = t.rows.find(r => str(r['Line ID']) === str(b.lineId));
   if (!row) bad('That line was not found. Press Reload.');
   if (/^moved/i.test(str(row['Status']))) bad('This line was already moved.');
-  const dest = await tab(to + ' orders');
   if (dest.rows.some(r => str(r['Line ID']) === str(row['Line ID']))) bad('This line is already on the ' + to + ' tab.');
-  const settings = await tab('Settings');
   const days = Number((settings.rows.find(r => str(r['Key']) === (to === 'Gai' ? 'gai_days' : 'sandy_days')) || {})['Value']) || (to === 'Gai' ? 35 : 84);
   const orderDate = str(row['Order date']) || perthToday();
   const base = /^\d{4}-\d{2}-\d{2}$/.test(orderDate) ? Date.parse(orderDate + 'T00:00:00Z') : Date.now();
@@ -151,8 +151,10 @@ async function moveLine(b) {
     'Qty': str(row['Qty']) || '1', 'Due date': due, 'Status': 'To order', 'Notes': 'Moved from Check orders on the dashboard ' + perthToday(),
     'Line ID': str(row['Line ID']), 'PO no.': ''
   };
-  await appendRows(to + ' orders', [cols.map(c => values[c] ?? '')]);
-  await writeCells([{ range: cell(from, t, 'Status', row._row), values: [['Moved to ' + to]] }]);
+  await Promise.all([
+    appendRows(to + ' orders', [cols.map(c => values[c] ?? '')]),
+    writeCells([{ range: cell(from, t, 'Status', row._row), values: [['Moved to ' + to]] }])
+  ]);
   return { moved: 1 };
 }
 
@@ -249,13 +251,12 @@ async function setting(b) {
 async function markSent(b) {
   const po = str(b.po);
   if (!/^PO-[A-Z]+-\d{4}-\d{2}-\d{2}(-\d+)?$/.test(po)) bad('Unknown PO number.');
-  const log = await tab('PO log');
+  const [log, gai, sandy] = await Promise.all([tab('PO log'), tab('Gai orders'), tab('Sandy orders')]);
   const entry = log.rows.find(r => str(r['PO no.']) === po);
   if (!entry) bad('That PO is not in the PO log.');
   const data = [{ range: cell('PO log', log, 'Sent', entry._row), values: [['Yes ' + perthToday()]] }];
   let lines = 0;
-  for (const name of ['Gai orders', 'Sandy orders']) {
-    const t = await tab(name);
+  for (const [name, t] of [['Gai orders', gai], ['Sandy orders', sandy]]) {
     t.rows.filter(r => str(r['PO no.']) === po && str(r['Status']).toLowerCase() === 'to order').forEach(r => {
       data.push({ range: cell(name, t, 'Status', r._row), values: [['Ordered']] });
       lines += 1;

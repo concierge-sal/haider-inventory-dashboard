@@ -280,11 +280,11 @@ async function update(b) {
 async function setLine(b) {
   const id = str(b.id), ln = Number(b.ln) || 0, sku = clean(b.sku, 40), product = clean(b.product, 200);
   if (!sku || !product) bad('Choose a product from the list.');
-  const sl = await tab('Shipment lines');
+  const [sl, shs] = await Promise.all([tab('Shipment lines'), tab('Shipments')]);
   const r = sl.rows.find(x => str(x['Shipment ID']) === id && Number(x['Ln']) === ln);
   if (!r) bad('That line is not on this shipment.');
   await writeCells([{ range: cell('Shipment lines', sl, 'Product', r._row), values: [[product]] }, { range: cell('Shipment lines', sl, 'SKU', r._row), values: [[sku]] }]);
-  const sh = (await tab('Shipments')).rows.find(x => str(x['Shipment ID']) === id);
+  const sh = shs.rows.find(x => str(x['Shipment ID']) === id);
   if (sh && str(r['Factory item'])) {
     try { await appendRows('Factory codes', [[str(sh['Factory']), str(r['Factory item']), str(r['Plating']), str(r['Size']), product, sku, perthToday()]]); } catch (e) { /* bonus */ }
   }
@@ -306,11 +306,10 @@ async function receive(b) {
   const id = str(b.id);
   const items = (Array.isArray(b.items) ? b.items : []).map(i => ({ ln: Number(i.ln) || 0, received: Math.max(0, Math.round(Number(i.received) || 0)) })).filter(i => i.ln && i.received > 0);
   if (!items.length) bad('Type how many pieces arrived.');
-  const st = await tab('Shipments');
+  const [st, sl] = await Promise.all([tab('Shipments'), tab('Shipment lines')]);
   const sh = st.rows.find(x => str(x['Shipment ID']) === id);
   if (!sh) bad('That shipment is not on the Shipments tab.');
   const factory = str(sh['Factory']);
-  const sl = await tab('Shipment lines');
   const mine = sl.rows.filter(x => str(x['Shipment ID']) === id);
   const byLn = {}; mine.forEach(x => { byLn[Number(x['Ln'])] = x; });
   const rows = items.map(i => {

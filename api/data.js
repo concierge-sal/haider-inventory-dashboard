@@ -4,6 +4,7 @@
 // Answer: { updated, sheetUrl, count, rows (forecast), lines: { Gai, Sandy, Check }, pos, xs, settings }
 // If the service account is not set up, it falls back to the old n8n feed (forecast rows only).
 
+import { createHash } from 'node:crypto';
 import { sender, signedIn } from './_lib/http.js';
 import { SHEET_ID, sheetsReady, readTabs, toObjects } from './_lib/google.js';
 
@@ -59,9 +60,15 @@ function lineRow(r, tab) {
 }
 
 async function fromSheet() {
-  const [f, t] = await Promise.all([
+  // Every tab is read in one go, in parallel (was three rounds one after the other).
+  // Amazon listings and Shipments may not exist yet; then they are read one by one so the rest still loads.
+  const OPTIONAL = ['Amazon listings', 'Shipments', 'Shipment lines'];
+  const optional = readTabs(OPTIONAL, 'FORMATTED_VALUE').catch(() => Promise.all(OPTIONAL.map(n => readTabs([n], 'FORMATTED_VALUE').catch(() => ({}))))
+    .then(parts => Object.assign({}, ...parts)));
+  const [f, t, o] = await Promise.all([
     readTabs(['Forecast'], 'UNFORMATTED_VALUE'),
-    readTabs(['Lead times & incoming', 'Gai orders', 'Sandy orders', 'Check orders', 'PO log', 'XS Amazon', 'Settings'], 'FORMATTED_VALUE')
+    readTabs(['Lead times & incoming', 'Gai orders', 'Sandy orders', 'Check orders', 'PO log', 'XS Amazon', 'Settings'], 'FORMATTED_VALUE'),
+    optional
   ]);
   const lt = {};
   toObjects(t['Lead times & incoming']).forEach(r => { const s = str(r['SKU']); if (s) lt[s] = r; });
@@ -95,7 +102,7 @@ async function fromSheet() {
   // Amazon listings (written from Seller Central). The tab may not exist yet.
   let amazon = [];
   try {
-    const a = await readTabs(['Amazon listings'], 'FORMATTED_VALUE');
+    const a = o;
     // Some SKUs are used by two Shopify products: pick the one whose name is in the Amazon title.
     const allBySku = {};
     rows.forEach(r => { if (r.sku) (allBySku[r.sku] = allBySku[r.sku] || []).push(r); });
@@ -121,7 +128,7 @@ async function fromSheet() {
   // Shipments (factory PIs and invoices). The tabs appear with the first shipment.
   let shipments = [];
   try {
-    const sh = await readTabs(['Shipments', 'Shipment lines'], 'FORMATTED_VALUE');
+    const sh = o;
     const items = {};
     toObjects(sh['Shipment lines']).filter(r => str(r['Shipment ID'])).forEach(r => {
       (items[str(r['Shipment ID'])] = items[str(r['Shipment ID'])] || []).push({
@@ -167,7 +174,12 @@ export default async function handler(req, res) {
   try {
     const data = sheetsReady() ? await fromSheet() : await fromN8n();
     data.canOrder = !!process.env.ORDER_PASSWORD;
-    return send(200, data);
+    const body = JSON.stringify(data);
+    const tag = '"' + createHash('sha1').update(body).digest('base64url').slice(0, 22) + '"';
+    res.setHeader('ETag', tag);
+    if (String(req.headers['if-none-match'] || '') === tag) { res.statusCode = 304; return res.end(); }
+    res.statusCode = 200;
+    return res.end(body);
   } catch (e) {
     return send(502, { error: 'The sheet could not be read: ' + e.message });
   }
