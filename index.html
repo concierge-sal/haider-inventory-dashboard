@@ -391,8 +391,9 @@
   tr.unclear td { background: rgba(255, 196, 0, .05); }
   tr.rowlink { cursor: pointer; }
   .sub.late { color: #ff8a80; }
-  .chipline.withimg { display: inline-flex; align-items: center; gap: 8px; }
-  .chipline.withimg .thumb { width: 30px; height: 30px; border-radius: 6px; }
+  .custgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px 20px; margin: 4px 0 10px; }
+  .custgrid .pc { gap: 12px; }
+  .custgrid .sub { white-space: normal; }
   #page-ship td .pc { gap: 12px; }
   #page-ship td .pc > div { min-width: 0; }
   details.shiphelp { margin: 0 0 18px; border: 1px solid var(--g4); border-radius: 12px; padding: 12px 16px; max-width: 880px; }
@@ -2013,7 +2014,7 @@
       (s.files && s.files.length ? '<span class="files">' + s.files.map(function (u, i) { return '<a class="view" href="' + esc(u) + '" target="_blank" rel="noopener"><span>File ' + (i + 1) + '</span>' + ARROW + '</a>'; }).join(' ') + '</span>' : '') + '</div>' +
       '<p class="hint">A new ETA also goes on every order line in this shipment.</p></section>');
     var cust = shipCustomers(s);
-    if (cust.length) h.push('<section class="panel"><h2>Customer pieces in this shipment</h2><p>' + cust.map(function (l) { return '<span class="chipline withimg">' + lineThumb(l) + '<b>' + esc(l.orderNo) + '</b> ' + esc(l.product) + (l.size ? ' · ' + esc(l.size) : '') + ' · ' + esc(statusLabel(l.status) || l.status) + '</span>'; }).join('') + '</p><p class="hint">Once they arrive, ship these orders in ShipStation.</p></section>');
+    if (cust.length) h.push('<section class="panel"><h2>Customer pieces in this shipment</h2><div class="custgrid">' + cust.map(function (l) { var sz = l.size && String(l.product).indexOf(l.size) < 0 ? l.size : ''; return '<div class="pc">' + lineThumb(l) + '<div><b>' + esc(l.orderNo) + '</b>' + (l.customer ? ' <span class="dim">' + esc(l.customer) + '</span>' : '') + '<div class="sub">' + esc(l.product) + (sz ? ' · ' + esc(sz) : '') + ' · ' + esc(statusLabel(l.status) || l.status) + '</div></div></div>'; }).join('') + '</div><p class="hint">Once they arrive, ship these orders in ShipStation.</p></section>');
     var anyLeft = (s.items || []).some(function (it) { return left(it) > 0; });
     h.push('<div class="tablewrap"><table class="plain" data-sid="shiplines"><thead><tr><th class="r">Ln</th><th>Factory item</th><th>Shopify product</th><th class="r">On PI</th><th class="r">Arrived</th>' + (open && anyLeft ? '<th class="r">Arrived now</th>' : '') + '<th>Check</th><th>Our order lines</th></tr></thead><tbody>');
     (s.items || []).forEach(function (it) {
