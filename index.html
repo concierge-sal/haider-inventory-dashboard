@@ -391,6 +391,10 @@
   tr.unclear td { background: rgba(255, 196, 0, .05); }
   tr.rowlink { cursor: pointer; }
   .sub.late { color: #ff8a80; }
+  .chipline.withimg { display: inline-flex; align-items: center; gap: 8px; }
+  .chipline.withimg .thumb { width: 30px; height: 30px; border-radius: 6px; }
+  #page-ship td .pc { gap: 12px; }
+  #page-ship td .pc > div { min-width: 0; }
   details.shiphelp { margin: 0 0 18px; border: 1px solid var(--g4); border-radius: 12px; padding: 12px 16px; max-width: 880px; }
   details.shiphelp > summary { cursor: pointer; color: var(--white); font-weight: 500; list-style: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   details.shiphelp > summary::before { content: "›"; display: inline-block; transition: transform .2s ease; color: var(--g2); font-size: 18px; }
@@ -1922,6 +1926,15 @@
   }
 
   // How-to on the Shipments page. Reading PIs here needs ANTHROPIC_API_KEY; adding stock needs the Shopify inventory permission.
+  function shipThumb(sku, name, lineIds) {
+    var rows = state.rows || [], r = null, k;
+    if (sku) for (k = 0; k < rows.length; k++) if (rows[k].sku === sku) { r = rows[k]; break; }
+    if (!r && name) for (k = 0; k < rows.length; k++) if (rows[k].product + (rows[k].variant && rows[k].variant !== 'Default Title' ? ' - ' + rows[k].variant : '') === name) { r = rows[k]; break; }
+    if (r && r.img) return thumb({ img: r.img, product: r.product, variant: r.variant && r.variant !== 'Default Title' ? r.variant : '', sku: r.sku });
+    var by = lineById();
+    for (k = 0; k < (lineIds || []).length; k++) { var l = by[lineIds[k]]; if (l && l.photo) return lineThumb(l); }
+    return thumb({});
+  }
   function shipCanAdd() { return ((state.ship || {}).access || {}).canAddStock === true; }
   function shipHand() { var S = state.ship; return S.handAdded == null ? !shipCanAdd() : !!S.handAdded; }
   function shipAccess() {
@@ -2000,14 +2013,14 @@
       (s.files && s.files.length ? '<span class="files">' + s.files.map(function (u, i) { return '<a class="view" href="' + esc(u) + '" target="_blank" rel="noopener"><span>File ' + (i + 1) + '</span>' + ARROW + '</a>'; }).join(' ') + '</span>' : '') + '</div>' +
       '<p class="hint">A new ETA also goes on every order line in this shipment.</p></section>');
     var cust = shipCustomers(s);
-    if (cust.length) h.push('<section class="panel"><h2>Customer pieces in this shipment</h2><p>' + cust.map(function (l) { return '<span class="chipline"><b>' + esc(l.orderNo) + '</b> ' + esc(l.product) + (l.size ? ' · ' + esc(l.size) : '') + ' · ' + esc(statusLabel(l.status) || l.status) + '</span>'; }).join('') + '</p><p class="hint">Once they arrive, ship these orders in ShipStation.</p></section>');
+    if (cust.length) h.push('<section class="panel"><h2>Customer pieces in this shipment</h2><p>' + cust.map(function (l) { return '<span class="chipline withimg">' + lineThumb(l) + '<b>' + esc(l.orderNo) + '</b> ' + esc(l.product) + (l.size ? ' · ' + esc(l.size) : '') + ' · ' + esc(statusLabel(l.status) || l.status) + '</span>'; }).join('') + '</p><p class="hint">Once they arrive, ship these orders in ShipStation.</p></section>');
     var anyLeft = (s.items || []).some(function (it) { return left(it) > 0; });
     h.push('<div class="tablewrap"><table class="plain" data-sid="shiplines"><thead><tr><th class="r">Ln</th><th>Factory item</th><th>Shopify product</th><th class="r">On PI</th><th class="r">Arrived</th>' + (open && anyLeft ? '<th class="r">Arrived now</th>' : '') + '<th>Check</th><th>Our order lines</th></tr></thead><tbody>');
     (s.items || []).forEach(function (it) {
       var links = linksOf(it).map(function (p) { var l = by[p.id]; return l ? '<span class="chipline">' + esc(l.restock ? 'Restock' : l.orderNo) + ' × ' + p.qty + (l.po ? ' <span class="dim">' + esc(l.po) + '</span>' : '') + ' · ' + esc(l.status) + '</span>' : ''; }).join('');
       var v = rv[it.ln] != null ? rv[it.ln] : left(it);
       h.push('<tr><td class="r num">' + n(it.ln) + '</td><td><b>' + esc(it.code) + '</b><div class="sub">' + esc([it.plating, it.size, it.desc].filter(Boolean).join(' · ')) + '</div></td>' +
-        '<td>' + (it.product && !(S.edit || {})[it.ln] ? esc(it.product) + '<div class="sub">' + esc(it.sku) + (open ? ' · <button type="button" class="linkbtn" style="display:inline;margin:0" data-lineedit="' + it.ln + '">change</button>' : '') + '</div>' : open ? '<input class="cellin wide" list="shipCatAll" data-lineprod="' + it.ln + '" value="' + esc(it.product || '') + '" placeholder="Choose the Shopify product">' + (it.product ? '' : '<div class="sub">Needed before it can go into stock</div>') : '<span class="tag2 warn">No product chosen</span>') + '</td><td class="r num">' + n(it.qty) + '</td><td class="r num">' + (it.received ? n(it.received) : '<span class="dim">0</span>') + '</td>' +
+        '<td><div class="pc">' + shipThumb(it.sku, it.product, linksOf(it).map(function (p) { return p.id; })) + '<div>' + (it.product && !(S.edit || {})[it.ln] ? esc(it.product) + '<div class="sub">' + esc(it.sku) + (open ? ' · <button type="button" class="linkbtn" style="display:inline;margin:0" data-lineedit="' + it.ln + '">change</button>' : '') + '</div>' : open ? '<input class="cellin wide" list="shipCatAll" data-lineprod="' + it.ln + '" value="' + esc(it.product || '') + '" placeholder="Choose the Shopify product">' + (it.product ? '' : '<div class="sub">Needed before it can go into stock</div>') : '<span class="tag2 warn">No product chosen</span>') + '</div></div></td><td class="r num">' + n(it.qty) + '</td><td class="r num">' + (it.received ? n(it.received) : '<span class="dim">0</span>') + '</td>' +
         (open && anyLeft ? '<td class="r">' + (left(it) > 0 ? '<input class="cellin num" type="number" min="0" max="999" step="1" data-recv="' + it.ln + '" value="' + v + '" aria-label="Pieces of line ' + it.ln + ' that arrived" style="width:64px">' : '<span class="dim">done</span>') + '</td>' : '') +
         '<td>' + resultTag(it.result) + (it.note ? '<div class="sub">' + esc(it.note) + '</div>' : '') + '</td><td>' + (links || '<span class="dim">–</span>') + '</td></tr>');
     });
@@ -2066,7 +2079,7 @@
         '<td class="whycol">' + resultTag(res[i]) + (l.why ? '<div class="sub">' + esc(l.why) + '</div>' : '') + '</td>' +
         '<td>' + chips + '<select class="cellsel addm" data-madd="' + i + '"><option value="">+ order line</option>' + opts + '</select>' +
         (extra > 0 ? '<label class="chk"><input type="checkbox" data-addnew="' + i + '"' + (l.addAsNew ? ' checked' : '') + (l.sku ? '' : ' disabled') + '> Count ' + extra + ' as on order (restock)</label>' : '') + '</td>' +
-        '<td><input class="cellin wide" list="shipCat" data-lp="' + i + '" value="' + esc(l.product || '') + '" placeholder="Choose the product"><div class="sub">' + esc(l.sku || '') + '</div></td></tr>');
+        '<td><div class="pc">' + shipThumb(l.sku, l.product, (l.matches || []).map(function (x) { return x.lineId; })) + '<div><input class="cellin wide" list="shipCat" data-lp="' + i + '" value="' + esc(l.product || '') + '" placeholder="Choose the product"><div class="sub">' + esc(l.sku || '') + '</div></div></div></td></tr>');
     });
     h.push('</tbody></table></div><datalist id="shipCat">' + m.catalogue.map(function (c) { return '<option value="' + esc(c.name) + '">'; }).join('') + '</datalist>');
     var notOn = m.open.filter(function (o) { return !used[o.lineId] && o.po && /ordered|to order/i.test(o.status); });
