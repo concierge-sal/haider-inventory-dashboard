@@ -180,6 +180,9 @@ async function save(b) {
   const lines = (Array.isArray(b.lines) ? b.lines : []).slice(0, 400);
   if (!lines.length) bad('There are no lines to keep.');
   const piNo = clean(s.pi, 60);
+  // Our PO for this PI (optional): written on matched lines that have none yet, and on new customer lines.
+  const poNo = clean(s.po, 40);
+  if (poNo && !/^PO-[A-Z]+-\d{4}-\d{2}-\d{2}(-\d+)?$/.test(poNo)) bad('Unknown PO number.');
   const due = dateOrBlank(s.due, 'Due date'), eta = dateOrBlank(s.eta, 'ETA'), shipDate = dateOrBlank(s.shipDate, 'Ship date'), piDate = dateOrBlank(s.piDate, 'PI date');
   await ensureTabs();
   const today = perthToday();
@@ -207,6 +210,7 @@ async function save(b) {
       const r = byId[m.lineId];
       touched.add(m.lineId);
       if (str(r['PO no.'])) pos.add(str(r['PO no.']));
+      else if (poNo) { data.push({ range: cell(tabName, lt, 'PO no.', r._row), values: [[poNo]] }); pos.add(poNo); }
       if (when) data.push({ range: cell(tabName, lt, 'Due date', r._row), values: [[when]] });
       if (str(r['Status']).toLowerCase() === 'to order') data.push({ range: cell(tabName, lt, 'Status', r._row), values: [['Ordered']] });
       const note = str(r['Notes']);
@@ -216,7 +220,20 @@ async function save(b) {
     const sku = clean(l.sku, 40), product = clean(l.product, 200);
     // Pieces on the PI that are not on our order lines: added as Ordered so the forecast counts them as coming.
     const extra = qty - covered;
-    if (extra > 0 && l.addAsNew && sku && product) {
+    // A customer piece that is not on our order lines yet (e.g. a remake for an order that already shipped).
+    const no = l.newOrder && typeof l.newOrder === 'object' ? l.newOrder : null;
+    if (extra > 0 && no && /^[A-Z]{1,4}\d{3,7}$/.test(str(no.orderNo))) {
+      const orderNo = str(no.orderNo), lineId = orderNo + '-' + id + '-' + ln;
+      const row = {
+        'Order no.': orderNo, 'Order date': dateOrBlank(no.orderDate, 'Order date') || today, 'Customer': clean(no.customer, 80), 'Product': product || clean(no.product, 200) || clean(l.desc, 160),
+        'Photo link': /^https:\/\//.test(str(no.photo)) ? clean(no.photo, 400) : '', 'Factory code': clean(l.code, 40), 'Colour letter': clean(no.colour, 10), 'Size': clean(l.size, 30),
+        'Qty': extra, 'Due date': when, 'Status': 'Ordered', 'Notes': clean(no.notes, 300) || ('From ' + (piNo ? 'PI ' + piNo : id)),
+        'Line ID': lineId, 'PO no.': poNo || (piNo ? 'PI ' + piNo : id)
+      };
+      newRows.push(headOrder.map(h => row[h] === undefined ? '' : row[h]));
+      ids.push(lineId + ':' + extra);
+      if (poNo) pos.add(poNo);
+    } else if (extra > 0 && l.addAsNew && sku && product) {
       const lineId = id + '-' + ln;
       const row = {
         'Order no.': 'RESTOCK', 'Order date': today, 'Customer': '', 'Product': product, 'Photo link': '', 'Factory code': clean(l.code, 40),
@@ -226,7 +243,7 @@ async function save(b) {
       newRows.push(headOrder.map(h => row[h] === undefined ? '' : row[h]));
       ids.push(lineId + ':' + extra);
     }
-    const result = clean(l.result, 40) || (covered === qty ? 'Matches' : covered === 0 ? 'Not on our POs' : covered < qty ? 'More than ordered' : 'Less than ordered');
+    const result = clean(l.result, 40) || (no && extra > 0 ? 'Added as customer line' : covered === qty ? 'Matches' : covered === 0 ? 'Not on our POs' : covered < qty ? 'More than ordered' : 'Less than ordered');
     lineRows.push([id, ln, clean(l.code, 40), clean(l.plating, 30), clean(l.size, 20), clean(l.desc, 160), qty, Number(l.price) || '', result, ids.join(';'), product, sku, '', clean(l.note, 300)]);
     if (sku && product && l.code) learn.push([factory, clean(l.code, 40), clean(l.plating, 30), clean(l.size, 20), product, sku, today]);
   }
