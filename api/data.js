@@ -6,6 +6,7 @@
 
 import { createHash } from 'node:crypto';
 import { sender, signedIn } from './_lib/http.js';
+import { XS_COLLECTION_SKUS } from './_lib/xs-collection.js';
 import { SHEET_ID, sheetsReady, readTabs, toObjects } from './_lib/google.js';
 
 const num = v => (v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
@@ -96,7 +97,7 @@ async function fromSheet() {
       incoming: f ? (f.incomingFactory || 0) + (f.incomingManual || 0) : 0, sold30: f ? f.sold30 : null, amazon60: f ? f.amazon60 : null,
       img: f ? f.img : '', url: f ? f.url : '',
       onAmazon: yes(r['On Amazon']), bespoke: /bespoke/i.test(str(r['Status']) + ' ' + str(r['Size'])),
-      qty: num(r['Qty to order (Sally)']), last: str(r['Last ordered'])
+      qty: num(r['Qty to order (Sally)']), last: str(r['Last ordered']), inCollection: XS_COLLECTION_SKUS.has(sku)
     };
   });
   // Amazon listings (written from Seller Central). The tab may not exist yet.

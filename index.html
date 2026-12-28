@@ -1339,7 +1339,7 @@
     { grp: 'Amazon', items: [
       { id: 'amz-check', label: 'Stock check', c: function () { var c = xsSettings(); return amzList().filter(function (a) { return amzCheck(a, c.low)[1] === 0; }).length; }, hot: true },
       { id: 'amz-restock', label: 'Restock for Amazon', c: function () { return amzSuggestions().length; }, hot: true },
-      { id: 'amz-xs', label: 'X.S order list', c: function () { return pieces((D().xs || []).filter(function (x) { return x.qty > 0; })); } },
+      { id: 'amz-xs', label: 'X.S order list', c: function () { return pieces(XS().filter(function (x) { return x.qty > 0; })); } },
       { id: 'amz-update', label: 'Update quantities' }
     ] },
     { grp: 'Products', items: [
@@ -1362,6 +1362,8 @@
     return t;
   }
   function D() { return state.data || {}; }
+  // X.S order list: only the Amazon/TikTok collection (48 products, 66 SKUs) for now. Older data without the flag shows everything.
+  function XS() { var all = D().xs || []; return all.some(function (x) { return 'inCollection' in x; }) ? all.filter(function (x) { return x.inCollection; }) : all; }
   function L() { return (D().lines) || { Gai: [], Sandy: [], Check: [] }; }
   function allLines() { var l = L(); return [].concat(l.Gai || [], l.Sandy || [], l.Check || []); }
   function low(s) { return String(s || '').toLowerCase(); }
@@ -1665,7 +1667,7 @@
     var onum = orderNumbers(), g = waiting('Gai'), sa = waiting('Sandy'), un = unsentPOs();
     var chk = allLines().filter(needsCheck), am = amzList();
     var over = am.filter(function (a) { return amzCheck(a, c.low)[1] === 0; }), ar = amzSuggestions();
-    var xsl = (D().xs || []).filter(function (x) { return x.qty > 0; });
+    var xsl = XS().filter(function (x) { return x.qty > 0; });
     var shipOn = (D().shipments || []).filter(function (s) { return /^(in production|shipped|part arrived)$/i.test(s.status); });
     var shipLate = shipOn.filter(function (s) { var k = shipDays(s); return k != null && k < 0; });
     var shipNext = shipOn.filter(function (s) { return shipWhen(s); }).sort(function (a, b) { return shipWhen(a).localeCompare(shipWhen(b)); })[0];
@@ -2441,8 +2443,13 @@
     return 'Amazon quantities from Seller Central, checked ' + esc(l[0].checked) + (a >= 1 ? '. <span class="stale">' + a + ' day' + (a === 1 ? '' : 's') + ' old: upload a new All Listings Report under Update quantities.</span>' : '.');
   }
   function xsTotalCard() {
-    var tot = (D().xs || []).filter(function (x) { return x.qty > 0; });
-    return '<div class="total"><span class="big num">' + n(pieces(tot)) + '</span><span class="lab">pieces on the X.S order list</span><span class="split">' + n(tot.length) + ' products</span><span class="act"><label class="chk"><input type="checkbox" id="poTest"' + (state.test ? ' checked' : '') + '> Test run (email to concierge@ only, nothing saved)</label><button type="button" class="btn primary" id="makeXs"' + (tot.length ? '' : ' disabled') + '>Make X.S PO</button></span></div>';
+    var tot = XS().filter(function (x) { return x.qty > 0; });
+    // Quantities typed earlier on X.S pieces outside the collection still go on Make X.S PO, so say so.
+    var out = (D().xs || []).filter(function (x) { return x.qty > 0 && 'inCollection' in x && !x.inCollection; });
+    var warn = out.length ? '<p class="notice">' + n(pieces(out)) + ' piece' + (pieces(out) === 1 ? '' : 's') + ' on X.S products outside the Amazon/TikTok collection still have a quantity and would go on the next X.S PO: ' +
+      esc(out.map(function (x) { return x.product + ' ' + [x.colour, x.size].filter(Boolean).join(' ') + ' × ' + x.qty; }).join(', ')) +
+      '. <button type="button" class="linkbtn" id="xsClearOut">Clear these quantities</button></p>' : '';
+    return warn + '<div class="total"><span class="big num">' + n(pieces(tot)) + '</span><span class="lab">pieces on the X.S order list</span><span class="split">' + n(tot.length) + ' products</span><span class="act"><label class="chk"><input type="checkbox" id="poTest"' + (state.test ? ' checked' : '') + '> Test run (email to concierge@ only, nothing saved)</label><button type="button" class="btn primary" id="makeXs"' + (tot.length ? '' : ' disabled') + '>Make X.S PO</button></span></div>';
   }
 
   // A row of filter buttons with counts. opts: [[value, label, count]]
@@ -2592,7 +2599,7 @@
 
   // Amazon › X.S order list
   function renderAmzXs() {
-    var el = $('page-amz-xs'), c = xsSettings(), all = D().xs || [];
+    var el = $('page-amz-xs'), c = xsSettings(), all = XS();
     var anyAmazon = all.some(function (x) { return x.onAmazon; });
     var listed = all.filter(function (x) { return state.xsF === 'all' || !anyAmazon || x.onAmazon; });
     // Groups: what each piece needs. "Needs stock" = in stock plus on order is at or below the Amazon low level (Settings).
@@ -2611,7 +2618,7 @@
     var fam = famNames.indexOf(state.xsFam) > -1 ? state.xsFam : '';
     var xs = listed.filter(function (x) { return XG[G](x) && (!fam || x.product === fam) && matchQ(xsName(x) + ' ' + x.sku + ' ' + x.factoryCode); });
     var xsAmz = anyAmazon && state.xsF !== 'all';
-    var h = ['<div class="page-head"><div class="grow"><h1>X.S order list</h1><p>Type how many of each X.S piece to order, or add them from Restock for Amazon. Make X.S PO puts every quantity on one Excel with photos and empties the list; "Last ordered" then shows the PO number.</p></div><div class="view-actions">' + csvBtn('xs') + '</div></div>', sheetOnly(), xsTotalCard()];
+    var h = ['<div class="page-head"><div class="grow"><h1>X.S order list</h1><p>Showing the 48 products in the Amazon/TikTok X.S collection. Type how many of each piece to order, or add them from Restock for Amazon. Make X.S PO puts every quantity on one Excel with photos and empties the list; "Last ordered" then shows the PO number.</p></div><div class="view-actions">' + csvBtn('xs') + '</div></div>', sheetOnly(), xsTotalCard()];
     var inFam = listed.filter(function (x) { return !fam || x.product === fam; });
     var cntX = function (k) { return inFam.filter(XG[k]).length; };
     h.push('<div class="controls groups"><div class="tools">' +
@@ -2742,6 +2749,7 @@
     if (t.id === 'makePo') { makePO(state.poF); return; }
     var mp = t.closest('[data-makepo]'); if (mp) { makePO(mp.getAttribute('data-makepo')); return; }
     if (t.id === 'makeXs') { makePO('XS'); return; }
+    if (t.id === 'xsClearOut') { var outs = (D().xs || []).filter(function (x) { return x.qty > 0 && 'inCollection' in x && !x.inCollection; }); t.disabled = true; setXsMany(outs.map(function (x) { return { sku: x.sku, qty: 0 }; }), 'Cleared ' + outs.length + ' quantities outside the collection.'); return; }
     if ((b = t.closest('[data-xsf]'))) { state.xsF = b.getAttribute('data-xsf'); renderXS(); return; }
     if ((b = t.closest('[data-posf]'))) { state.posF = b.getAttribute('data-posf'); renderPage(); return; }
     if ((b = t.closest('[data-amzf]'))) { state.amzF = b.getAttribute('data-amzf'); renderXS(); return; }
@@ -2980,7 +2988,7 @@
       customerOrders: { open: allLines().filter(isOpen).length, needsChecking: allLines().filter(needsCheck).length },
       posNotMarkedSent: (d.pos || []).filter(function (p) { return !p.sent && p.file; }).map(function (p) { return p.po + ' (' + p.factory + ', made ' + p.made + ')'; }),
       amazon: am.length ? { listings: am.length, showsMoreThanInStock: am.filter(function (a) { return amzCheck(a, c.low)[1] === 0; }).map(function (a) { return amzName(a) + ': ' + amzCheck(a, c.low)[0]; }).slice(0, 25), low: am.filter(function (a) { return /^Low/.test(amzCheck(a, c.low)[0]); }).length, quantitiesChecked: am[0].checked, restockSuggestions: amzSuggestions().length } : 'not loaded',
-      xsOrderList: { products: (d.xs || []).filter(function (x) { return x.qty > 0; }).length, pieces: pieces((d.xs || []).filter(function (x) { return x.qty > 0; })) },
+      xsOrderList: { products: XS().filter(function (x) { return x.qty > 0; }).length, pieces: pieces(XS().filter(function (x) { return x.qty > 0; })) },
       settings: set, orderNowPasswordSetUp: !!d.canOrder, productsMentioned: match
     };
   }
