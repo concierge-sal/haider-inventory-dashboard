@@ -209,8 +209,9 @@ async function save(b) {
     for (const m of matches) {
       const r = byId[m.lineId];
       touched.add(m.lineId);
-      if (str(r['PO no.'])) pos.add(str(r['PO no.']));
-      else if (poNo) { data.push({ range: cell(tabName, lt, 'PO no.', r._row), values: [[poNo]] }); pos.add(poNo); }
+      // forcePo: the PI shows these pieces belong to this PO, so a different PO number on the line is corrected.
+      if (poNo && (s.forcePo ? str(r['PO no.']) !== poNo : !str(r['PO no.']))) { data.push({ range: cell(tabName, lt, 'PO no.', r._row), values: [[poNo]] }); pos.add(poNo); }
+      else if (str(r['PO no.'])) pos.add(str(r['PO no.']));
       if (when) data.push({ range: cell(tabName, lt, 'Due date', r._row), values: [[when]] });
       if (str(r['Status']).toLowerCase() === 'to order') data.push({ range: cell(tabName, lt, 'Status', r._row), values: [['Ordered']] });
       const note = str(r['Notes']);
