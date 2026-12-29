@@ -4,7 +4,7 @@
 // POST { action, ... }
 //   noRestock  { skus: [..], value: true|false }                      Lead times & incoming > No restock
 //   leadTime   { sku, factory?, makeDays?, deliveryDays?, incomingQty?, incomingEta?, notes? }
-//   line       { tab, lineId, status?, notes?, qty? }                   one line on Gai / Sandy / Check orders
+//   line       { tab, lineId, status?, notes?, qty?, po? }                   one line on Gai / Sandy / Check orders
 //   lines      { items: [{ tab, lineId }], status }                     same status for several lines
 //   moveLine   { lineId, to: 'Gai'|'Sandy', factoryCode? }              a Check orders line goes to a factory tab
 //   addRestock { factory: 'Gai'|'Sandy', items: [{ product, size, factoryCode, colour, qty, photo }] }
@@ -100,6 +100,7 @@ async function line(b) {
   const set = [];
   if ('status' in b) { const s = str(b.status); if (!STATUSES.includes(s)) bad('Unknown status.'); set.push(['Status', s]); }
   if ('notes' in b) set.push(['Notes', clean(b.notes)]);
+  if ('po' in b) { const p = str(b.po); if (p && !/^(PO-[A-Z]+-\d{4}-\d{2}-\d{2}(-\d+)?|PI .{1,60})$/.test(p)) bad('Unknown PO number.'); set.push(['PO no.', p]); }
   if ('qty' in b) {
     if (onPo) bad('This line is already on ' + str(row['PO no.']) + ', so its quantity cannot change.');
     const q = Number(b.qty);
