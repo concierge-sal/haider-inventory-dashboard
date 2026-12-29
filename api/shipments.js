@@ -10,8 +10,10 @@
 //   receive  { id, items: [{ ln, received }], handAdded?: true } -> adds the pieces to Shopify stock (through n8n), marks lines Arrived
 //   file     { name, type, data (base64) }                       -> keeps the file in Drive > Purchase Orders (through n8n), returns its link
 //   access   {}                                                  -> can n8n add stock in Shopify yet? (read-only check)
+//   track    { id? }                                             -> live tracking from 17TRACK (TRACK17_KEY) for one or all open shipments
+// GET ?cron=track (Vercel cron, twice a day) runs track for every open shipment.
 //
-// Tabs it adds the first time: Shipments, Shipment lines, Factory codes.
+// Tabs it adds the first time: Shipments, Shipment lines, Factory codes, Tracking.
 
 import { sender, signedIn, readBody, perthToday } from './_lib/http.js';
 import { sheetsReady, readTabs, toObjects, colLetter, writeCells, appendRows, ensureTab } from './_lib/google.js';
@@ -27,7 +29,8 @@ const FACTORIES = ['Gai', 'Sandy'];
 const TABS = {
   'Shipments': ['Shipment ID', 'Factory', 'PI / invoice no.', 'Status', 'PI date', 'Due date', 'Ship date', 'ETA at HQ', 'Tracking', 'PO no.', 'Lines', 'Pieces', 'Files', 'Notes', 'Added on', 'Received on'],
   'Shipment lines': ['Shipment ID', 'Ln', 'Factory item', 'Plating', 'Size', 'Description', 'Qty', 'Unit price', 'Result', 'Line IDs', 'Product', 'SKU', 'Received', 'Note'],
-  'Factory codes': ['Factory', 'Factory item', 'Plating', 'Size', 'Product', 'SKU', 'Learned on']
+  'Factory codes': ['Factory', 'Factory item', 'Plating', 'Size', 'Product', 'SKU', 'Learned on'],
+  'Tracking': ['Shipment ID', 'Number', 'Carrier', 'Status', 'Detail', 'Last scan', 'Last scan at', 'Location', 'Delivery from', 'Delivery to', 'Shipped on', 'Delivered on', 'Checked on', 'Error']
 };
 const STATUSES = ['In production', 'Shipped', 'Part arrived', 'Arrived', 'Cancelled'];
 
@@ -473,10 +476,90 @@ async function allocate(b) {
   return { allocated: want.length, po, due };
 }
 
-const ACTIONS = { read, match: matchLines, save, update, setLine, receive, file: keepFile, access, allocate };
+// ---------- Live tracking (17TRACK) ----------
+// TRACK17_KEY in Vercel. Each tracking number in a shipment's Tracking box is registered once with 17TRACK,
+// then read on every check. Results go on the Tracking tab; a first scan marks the shipment Shipped (with
+// its ship date), and the carrier's delivery estimate becomes the ETA at HQ (and the order lines' due date).
+const T17 = 'https://api.17track.net/track/v2.4/';
+const SHIPPED_LIKE = /^(InTransit|OutForDelivery|AvailableForPickup|Delivered|DeliveryFailure|Exception)$/;
+const day = iso => (str(iso).match(/^\d{4}-\d{2}-\d{2}/) || [''])[0];
+function trackNumbers(v) { return [...new Set(str(v).toUpperCase().split(/[\s,;/]+/).map(x => x.replace(/[^A-Z0-9]/g, '')).filter(x => x.length >= 6 && x.length <= 40))]; }
+async function t17(path, body) {
+  const r = await fetch(T17 + path, { method: 'POST', headers: { '17token': process.env.TRACK17_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j) throw new Error('17TRACK answered ' + r.status);
+  if (j.code && j.code !== 0) throw new Error('17TRACK error ' + j.code + (j.data && j.data.errors && j.data.errors[0] ? ': ' + j.data.errors[0].message : ''));
+  return j.data || {};
+}
+async function track(b) {
+  if (!process.env.TRACK17_KEY) bad('Live tracking needs TRACK17_KEY in Vercel (Settings > Environment Variables), then a redeploy.');
+  await ensureTabs();
+  const [st, tt] = await Promise.all([tab('Shipments'), tab('Tracking')]);
+  const only = str(b.id);
+  const ships = st.rows.filter(r => str(r['Shipment ID']) && (only ? str(r['Shipment ID']) === only : !/^(arrived|cancelled)$/i.test(str(r['Status']))) && trackNumbers(r['Tracking']).length);
+  if (!ships.length) return { tracked: 0, shipments: 0 };
+  const known = {}; tt.rows.forEach(r => { known[str(r['Shipment ID']) + '|' + str(r['Number'])] = r; });
+  const wanted = [];
+  ships.forEach(r => trackNumbers(r['Tracking']).forEach(n => wanted.push({ id: str(r['Shipment ID']), n })));
+  const nums = [...new Set(wanted.map(w => w.n))];
+  // Register numbers not seen before (17TRACK only reads registered numbers; registering twice is harmless).
+  const fresh = nums.filter(n => !wanted.some(w => w.n === n && known[w.id + '|' + n]));
+  for (let i = 0; i < fresh.length; i += 40) { try { await t17('register', fresh.slice(i, i + 40).map(number => ({ number }))); } catch (e) { /* reported per number below */ } }
+  const info = {}, errs = {};
+  for (let i = 0; i < nums.length; i += 40) {
+    const d = await t17('gettrackinfo', nums.slice(i, i + 40).map(number => ({ number })));
+    (d.accepted || []).forEach(a => { info[str(a.number).toUpperCase()] = a; });
+    (d.rejected || []).forEach(x => { errs[str(x.number).toUpperCase()] = (x.error && x.error.message) || 'Not found'; });
+  }
+  const today = perthToday(), now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  const head = TABS['Tracking'], cells = [], add = [];
+  const perShip = {};
+  for (const w of wanted) {
+    const a = info[w.n], ti = (a && a.track_info) || {};
+    const ls = ti.latest_status || {}, le = ti.latest_event || {}, tm = ti.time_metrics || {}, ed = tm.estimated_delivery_date || {};
+    const prov = (((ti.tracking || {}).providers || [])[0] || {}).provider || {};
+    const ms = ti.milestone || [];
+    const msDay = k => day((ms.find(m => m.key_stage === k && m.time_iso) || {}).time_iso);
+    const status = str(ls.status) || (errs[w.n] ? 'NotFound' : 'Pending');
+    const rowv = {
+      'Shipment ID': w.id, 'Number': w.n, 'Carrier': clean(prov.name, 60), 'Status': status, 'Detail': clean(ls.sub_status_descr || ls.sub_status, 120),
+      'Last scan': clean(le.description, 200), 'Last scan at': clean(le.time_iso, 40), 'Location': clean(le.location, 80),
+      'Delivery from': day(ed.from), 'Delivery to': day(ed.to), 'Shipped on': msDay('PickedUp') || msDay('InTransit'), 'Delivered on': msDay('Delivered'),
+      'Checked on': now, 'Error': a ? '' : clean(errs[w.n] || 'No answer yet', 120)
+    };
+    const old = known[w.id + '|' + w.n];
+    if (old) head.forEach(h => { if (tt.head[h]) cells.push({ range: cell('Tracking', tt, h, old._row), values: [[rowv[h]]] }); });
+    else add.push(head.map(h => rowv[h]));
+    (perShip[w.id] = perShip[w.id] || []).push(rowv);
+  }
+  if (cells.length) await writeCells(cells);
+  if (add.length) await appendRows('Tracking', add);
+  // Move shipments along: first scan = Shipped (+ ship date); carrier estimate = ETA at HQ.
+  const changed = [];
+  for (const r of ships) {
+    const id = str(r['Shipment ID']), rs = perShip[id] || [];
+    const u = { id };
+    const scanned = rs.filter(x => SHIPPED_LIKE.test(x.Status));
+    if (scanned.length && str(r['Status']) === 'In production') { u.status = 'Shipped'; const sd = scanned.map(x => x['Shipped on']).filter(Boolean).sort()[0] || today; if (!str(r['Ship date'])) u.shipDate = sd; }
+    const est = rs.map(x => x['Delivery to'] || x['Delivery from']).filter(Boolean).sort().pop();
+    if (est && est !== str(r['ETA at HQ']) && !/^arrived/i.test(str(r['Status']))) u.eta = est;
+    if (Object.keys(u).length > 1) { await update(u); changed.push(id); }
+  }
+  return { tracked: wanted.length, shipments: ships.length, changed, delivered: Object.entries(perShip).filter(([, v]) => v.length && v.every(x => x.Status === 'Delivered')).map(([k]) => k) };
+}
+
+const ACTIONS = { read, match: matchLines, save, update, setLine, receive, file: keepFile, access, allocate, track };
 
 export default async function handler(req, res) {
   const send = sender(res);
+  // Vercel cron (vercel.json): refresh live tracking twice a day. With CRON_SECRET set, Vercel sends it as a Bearer token.
+  if (req.method === 'GET' && /[?&]cron=track\b/.test(req.url || '')) {
+    const secret = process.env.CRON_SECRET, auth = String(req.headers.authorization || '');
+    const ok = secret ? auth === 'Bearer ' + secret : /vercel-cron/i.test(String(req.headers['user-agent'] || ''));
+    if (!ok) return send(401, { error: 'Not allowed' });
+    if (!process.env.TRACK17_KEY || !sheetsReady()) return send(200, { ok: true, skipped: 'Tracking is not set up' });
+    try { return send(200, Object.assign({ ok: true }, await track({}))); } catch (e) { return send(200, { ok: false, error: e.message }); }
+  }
   if (req.method !== 'POST') return send(405, { error: 'Method not allowed' });
   if (!process.env.DASHBOARD_PASSWORD || !sheetsReady()) return send(500, { error: 'The dashboard is not set up yet: the sheet connection is missing in Vercel.' });
   if (!signedIn(req)) return send(401, { error: 'Wrong password' });

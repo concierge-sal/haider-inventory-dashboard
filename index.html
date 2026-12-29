@@ -396,6 +396,11 @@
   .custgrid .sub { white-space: normal; }
   #page-ship td .pc { gap: 12px; }
   #page-ship td .pc > div { min-width: 0; }
+  .trkbox { margin-top: 14px; border-top: 1px solid var(--g4); padding-top: 12px; }
+  .trk { padding: 6px 0; }
+  .trk + .trk { border-top: 1px dashed var(--g4); }
+  .trk-h { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .trk-s { margin-top: 4px; font-size: 13px; color: var(--g1); }
   details.shiphelp { margin: 0 0 18px; border: 1px solid var(--g4); border-radius: 12px; padding: 12px 16px; max-width: 880px; }
   details.shiphelp > summary { cursor: pointer; color: var(--white); font-weight: 500; list-style: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   details.shiphelp > summary::before { content: "›"; display: inline-block; transition: transform .2s ease; color: var(--g2); font-size: 18px; }
@@ -1994,6 +1999,47 @@
     var cls = /arrived$/i.test(st) && !/part/i.test(st) ? 'done' : /part/i.test(st) ? 'warn' : /shipped/i.test(st) ? 'go' : /cancel/i.test(st) ? '' : 'wait';
     return '<span class="tag2 ' + cls + '">' + esc(st || 'In production') + '</span>';
   }
+  // ----- live tracking (17TRACK, refreshed twice a day and when Shipments is opened) -----
+  var TRK_LABEL = { NotFound: 'No scans yet', InfoReceived: 'Label made', InTransit: 'In transit', OutForDelivery: 'Out for delivery', AvailableForPickup: 'Ready for pickup', DeliveryFailure: 'Delivery failed', Delivered: 'Delivered', Exception: 'Problem', Expired: 'Expired', Pending: 'Checking' };
+  function trackNums(v) { var seen = {}; return String(v || '').toUpperCase().split(/[\s,;\/]+/).map(function (x) { return x.replace(/[^A-Z0-9]/g, ''); }).filter(function (x) { if (x.length < 6 || x.length > 40 || seen[x]) return false; seen[x] = 1; return true; }); }
+  function shipTrack(s) { var nums = trackNums(s.tracking); return nums.map(function (n) { return (s.track || []).filter(function (t) { return t.number === n; })[0] || { number: n, status: '' }; }); }
+  function trackTag(t) {
+    var st = t.status || '', cls = st === 'Delivered' ? 'done' : /DeliveryFailure|Exception|Expired/.test(st) ? 'hot' : /InTransit|OutForDelivery|AvailableForPickup/.test(st) ? 'go' : 'wait';
+    return '<span class="tag2 ' + cls + '">' + esc(TRK_LABEL[st] || (st ? st : 'Not checked yet')) + '</span>';
+  }
+  function trackUrl(t) { return /dhl/i.test(t.carrier || '') ? 'https://www.dhl.com/au-en/home/tracking.html?tracking-id=' + encodeURIComponent(t.number) + '&submit=1' : 'https://t.17track.net/en#nums=' + encodeURIComponent(t.number); }
+  function trackWhen(iso) { var m = String(iso || '').match(/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/); return m ? fmtDay(m[1]) + (m[2] ? ', ' + m[2] : '') : ''; }
+  function trackCell(s) {
+    var ts = shipTrack(s);
+    if (!ts.length) return '<span class="dim">–</span>';
+    var t = ts.filter(function (x) { return x.status && x.status !== 'Delivered'; })[0] || ts[0];
+    return trackTag(t) + (t.lastScan ? '<div class="sub">' + esc(t.lastScan.slice(0, 48)) + (t.location ? ' · ' + esc(t.location.slice(0, 24)) : '') + '</div>' : t.carrier ? '<div class="sub">' + esc(t.carrier) + '</div>' : '') + (ts.length > 1 ? '<div class="sub">' + ts.length + ' parcels</div>' : '');
+  }
+  function trackPanel(s) {
+    var ts = shipTrack(s), can = !!D().canTrack;
+    if (!ts.length) return can ? '<p class="hint">Type the tracking number (or several, separated by spaces) in Tracking and press Save dates: the carrier, latest scan and delivery estimate then show here and update by themselves.</p>' : '';
+    var rows = ts.map(function (t) {
+      var eta = t.etaTo || t.etaFrom;
+      return '<div class="trk"><div class="trk-h">' + trackTag(t) + ' <b>' + esc(t.carrier || 'Carrier not known yet') + '</b> <a class="view" href="' + esc(trackUrl(t)) + '" target="_blank" rel="noopener"><span>' + esc(t.number) + '</span>' + ARROW + '</a></div>' +
+        (t.lastScan ? '<div class="trk-s">' + esc(t.lastScan) + (t.location ? ' · ' + esc(t.location) : '') + (t.lastAt ? ' <span class="dim">' + esc(trackWhen(t.lastAt)) + '</span>' : '') + '</div>' : '') +
+        (t.delivered ? '<div class="trk-s"><b>Delivered ' + esc(fmtDay(t.delivered)) + '.</b> Count the pieces and mark them arrived below.</div>' : eta ? '<div class="trk-s">Carrier estimate: ' + esc(fmtDay(eta)) + '</div>' : '') +
+        (t.error && !t.status ? '<div class="trk-s dim">' + esc(t.error) + '</div>' : '') + '</div>';
+    }).join('');
+    var checked = ts.map(function (t) { return t.checked; }).filter(Boolean).sort()[0];
+    return '<div class="trkbox">' + rows + '<div class="row2">' + (can ? '<button type="button" class="btn" data-shiptrack="' + esc(s.id) + '">Check tracking now</button>' : '') +
+      '<span class="dim">' + (can ? (checked ? 'Checked ' + esc(checked) + ' (UTC). Checks by itself twice a day.' : 'Not checked yet.') : 'Live tracking is not set up yet: see “How to add a PI” on the Shipments page.') + '</span></div></div>';
+  }
+  var trkAsked = false;
+  function trackAuto() {
+    if (trkAsked || !D().canTrack) return;
+    var due = (D().shipments || []).some(function (s) {
+      if (!SH_COMING.test(s.status)) return false;
+      return shipTrack(s).some(function (t) { if (!t.checked) return true; var at = Date.parse(t.checked.replace(' ', 'T') + 'Z'); return !(at > Date.now() - 3 * 3600e3); });
+    });
+    if (!due) return;
+    trkAsked = true;
+    shipPost({ action: 'track' }).then(function (r) { if (r && r.tracked) quietRefresh(true); }).catch(function () {});
+  }
   function resultTag(r) {
     var t = String(r || ''), cls = /^match/i.test(t) ? 'done' : /double|less/i.test(t) ? 'hot' : /more|not on/i.test(t) ? 'warn' : '';
     return '<span class="tag2 ' + cls + '">' + esc(t || '–') + '</span>';
@@ -2019,7 +2065,7 @@
   }
   function shipHelp(open) {
     var key = !!D().canReadPi, add = shipCanAdd(), known = !!state.ship.access;
-    var st = '<span class="setstate">' + (key ? '<span class="tag2 done">Reads PIs here</span>' : '<span class="tag2 wait">PIs: send to Claude in chat</span>') +
+    var st = '<span class="setstate">' + (key ? '<span class="tag2 done">Reads PIs here</span>' : '<span class="tag2 wait">PIs: send to Claude in chat</span>') + (D().canTrack ? '<span class="tag2 done">Live tracking</span>' : '<span class="tag2 wait">Tracking: not live yet</span>') +
       (!known ? '' : add ? '<span class="tag2 done">Adds stock to Shopify</span>' : '<span class="tag2 wait">Shopify stock: add by hand</span>') + '</span>';
     var h = ['<details class="shiphelp"' + (open ? ' open' : '') + '><summary>How to add a PI and receive a shipment ' + st + '</summary>'];
     if (!key) h.push('<h3>Add a PI or invoice (for now, through Claude in chat)</h3><ol>' +
@@ -2037,6 +2083,11 @@
       '<li>At <b>console.anthropic.com</b>, open API keys and create a key. The account needs billing set up.</li>' +
       '<li>In Vercel, open the <b>sally-skoufis-inventory-dashboard</b> project, then Settings, then Environment Variables. Add <code>ANTHROPIC_API_KEY</code> with the key as its value, for Production. Keep the key to yourself: do not send it to Claude or anyone.</li>' +
       '<li>Redeploy: Deployments, the latest one, the ⋯ menu, Redeploy. Or ask Claude to redeploy. After that, “Add a PI or invoice” reads files on this page, and the Helper chat gets smarter too.</li></ol>');
+    h.push('<h3>Tracking</h3><ol>' +
+      '<li>When the factory sends a tracking number, open the shipment, type it in Tracking (several numbers: put a space between them) and press Save dates.</li>' +
+      (D().canTrack ? '<li>The carrier, latest scan and delivery estimate show on the shipment and in the list. They update by themselves twice a day and when this page opens. The first scan marks the shipment Shipped, and the carrier’s estimate becomes the arrival date on every order line in it.</li>'
+        : '<li>To make tracking update by itself: sign up free at <b>17track.net</b> (17TRACK API, Settings, Security key). In Vercel, add <code>TRACK17_KEY</code> with that key, for Production, and redeploy (or ask Claude). Optional: add <code>CRON_SECRET</code> (any long random text) so only Vercel can start the twice-daily check.</li>') +
+      '<li>When it says Delivered, count the pieces and mark them arrived on the shipment.</li></ol>');
     if (known && !add) h.push('<h3>Later: let the dashboard add stock in Shopify</h3><ol>' +
       '<li>In Shopify, open the app <b>n8n order alerts</b> (Settings, Apps, Develop apps, or the Shopify Dev Dashboard if it lives there). Under Admin API access, add <code>read_inventory</code> and <code>write_inventory</code>, then save or release the new version.</li>' +
       '<li>In n8n, open Credentials, then <b>Shopify account</b>, and reconnect it so it picks up the new permission.</li>' +
@@ -2047,7 +2098,7 @@
 
   function renderShip() {
     var el = $('page-ship'), S = state.ship;
-    shipAccess();
+    shipAccess(); trackAuto();
     if (S.view === 'add') return renderShipAdd(el);
     if (S.view === 'open') { var s = shipments().filter(function (x) { return x.id === S.id; })[0]; if (s) return renderShipOpen(el, s); S.view = 'list'; }
     var all = shipments(), F = S.f;
@@ -2060,11 +2111,11 @@
     h.push('<div class="controls groups"><div class="tools">' + segRow('shipf', F, [['coming', 'On the way', coming.length], ['done', 'Arrived', all.length - coming.length], ['all', 'All', all.length]], 'Show') + '</div></div>');
     if (!list.length) h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : F === 'coming' ? 'Nothing on the way yet. Press “Add a PI or invoice” when a factory sends one.' : 'No shipments here yet.') + '</p>');
     else {
-      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="ship"><thead><tr><th>PI / invoice</th><th>Factory</th><th>Status</th><th>Arriving</th><th class="r">Pieces</th><th class="r">For customers</th><th>Needs a look</th><th class="nosort"></th></tr></thead><tbody>');
+      h.push('<div class="tablewrap"><table class="plain sortable" data-sid="ship"><thead><tr><th>PI / invoice</th><th>Factory</th><th>Status</th><th>Tracking</th><th>Arriving</th><th class="r">Pieces</th><th class="r">For customers</th><th>Needs a look</th><th class="nosort"></th></tr></thead><tbody>');
       list.forEach(function (s) {
         var cust = shipCustomers(s), probs = (s.items || []).filter(function (i) { return !/^match/i.test(i.result); }).length;
         var recv = (s.items || []).reduce(function (t, i) { return t + (i.received || 0); }, 0);
-        h.push('<tr class="rowlink" data-shipopen="' + esc(s.id) + '"><td><b>' + esc(s.pi || s.id) + '</b><div class="sub">' + esc(s.id) + (s.po ? ' · ' + esc(s.po) : '') + '</div></td><td>' + esc(s.factory) + '</td><td data-sv="' + esc(s.status) + '">' + shipStatusTag(s.status) + '</td>' +
+        h.push('<tr class="rowlink" data-shipopen="' + esc(s.id) + '"><td><b>' + esc(s.pi || s.id) + '</b><div class="sub">' + esc(s.id) + (s.po ? ' · ' + esc(s.po) : '') + '</div></td><td>' + esc(s.factory) + '</td><td data-sv="' + esc(s.status) + '">' + shipStatusTag(s.status) + '</td><td data-sv="' + esc((shipTrack(s)[0] || {}).status || '') + '">' + trackCell(s) + '</td>' +
           '<td data-sv="' + esc(shipWhen(s) || '9999') + '">' + shipWhenLabel(s) + '</td><td class="r num">' + n(s.pieces || 0) + (recv ? '<div class="sub">' + n(recv) + ' arrived</div>' : '') + '</td><td class="r num">' + (cust.length ? n(pieces(cust)) : '<span class="dim">–</span>') + '</td>' +
           '<td>' + (probs ? '<span class="tag2 warn">' + probs + ' line' + (probs === 1 ? '' : 's') + '</span>' : '<span class="dim">–</span>') + '</td><td><button type="button" class="mini" data-shipopen="' + esc(s.id) + '">Open</button></td></tr>');
       });
@@ -2085,7 +2136,7 @@
       '</div><label class="fwide">Notes<textarea class="cellin" data-shipfield="notes" rows="2">' + esc(s.notes) + '</textarea></label>' +
       '<div class="row2"><button type="button" class="btn" data-shipsave="' + esc(s.id) + '">Save dates</button>' + (s.status !== 'Shipped' && open ? '<button type="button" class="btn" data-shipstatus="Shipped">Mark as shipped</button>' : '') + (open ? '<button type="button" class="linkbtn" data-shipstatus="Cancelled">Cancel this shipment</button>' : '') +
       (s.files && s.files.length ? '<span class="files">' + s.files.map(function (u, i) { return '<a class="view" href="' + esc(u) + '" target="_blank" rel="noopener"><span>File ' + (i + 1) + '</span>' + ARROW + '</a>'; }).join(' ') + '</span>' : '') + '</div>' +
-      '<p class="hint">A new ETA also goes on every order line in this shipment.</p></section>');
+      '<p class="hint">A new ETA also goes on every order line in this shipment.</p>' + trackPanel(s) + '</section>');
     var cust = shipCustomers(s);
     if (cust.length) h.push('<section class="panel"><h2>Customer pieces in this shipment</h2><div class="custgrid">' + cust.map(function (l) { var sz = l.size && String(l.product).indexOf(l.size) < 0 ? l.size : ''; return '<div class="pc">' + lineThumb(l) + '<div><b>' + esc(l.orderNo) + '</b>' + (l.customer ? ' <span class="dim">' + esc(l.customer) + '</span>' : '') + '<div class="sub">' + esc(l.product) + (sz ? ' · ' + esc(sz) : '') + ' · ' + esc(statusLabel(l.status) || l.status) + '</div></div></div>'; }).join('') + '</div><p class="hint">Once they arrive, ship these orders in ShipStation.</p></section>');
     var anyLeft = (s.items || []).some(function (it) { return left(it) > 0; });
@@ -2312,7 +2363,20 @@
       var body = { action: 'update', id: S.id };
       Array.prototype.forEach.call(document.querySelectorAll('#page-ship [data-shipfield]'), function (i) { body[i.getAttribute('data-shipfield')] = i.value; });
       b.disabled = true;
-      shipPost(body).then(function () { showToast('Saved.'); quietRefresh(true); }).catch(function (er) { showToast(er.message, null, true); }).then(function () { b.disabled = false; });
+      var cur = (D().shipments || []).filter(function (x) { return x.id === S.id; })[0] || {};
+      var newNums = trackNums(body.tracking).filter(function (n) { return trackNums(cur.tracking).indexOf(n) < 0; });
+      shipPost(body).then(function () {
+        showToast(newNums.length && D().canTrack ? 'Saved. Checking the tracking…' : 'Saved.');
+        if (newNums.length && D().canTrack) return shipPost({ action: 'track', id: S.id }).then(function () { quietRefresh(true); }, function (er) { showToast(er.message, null, true); quietRefresh(true); });
+        quietRefresh(true);
+      }).catch(function (er) { showToast(er.message, null, true); }).then(function () { b.disabled = false; });
+      return;
+    }
+    if ((b = t.closest('[data-shiptrack]'))) {
+      b.disabled = true; b.textContent = 'Checking…';
+      shipPost({ action: 'track', id: b.getAttribute('data-shiptrack') }).then(function (r) {
+        showToast((r && r.changed && r.changed.length) ? 'Tracking updated: dates changed on this shipment.' : 'Tracking checked.'); quietRefresh(true);
+      }).catch(function (er) { showToast(er.message, null, true); b.disabled = false; b.textContent = 'Check tracking now'; });
       return;
     }
     if ((b = t.closest('[data-shipstatus]'))) {

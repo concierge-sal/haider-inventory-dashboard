@@ -63,7 +63,7 @@ function lineRow(r, tab) {
 async function fromSheet() {
   // Every tab is read in one go, in parallel (was three rounds one after the other).
   // Amazon listings and Shipments may not exist yet; then they are read one by one so the rest still loads.
-  const OPTIONAL = ['Amazon listings', 'Shipments', 'Shipment lines'];
+  const OPTIONAL = ['Amazon listings', 'Shipments', 'Shipment lines', 'Tracking'];
   const optional = readTabs(OPTIONAL, 'FORMATTED_VALUE').catch(() => Promise.all(OPTIONAL.map(n => readTabs([n], 'FORMATTED_VALUE').catch(() => ({}))))
     .then(parts => Object.assign({}, ...parts)));
   const [f, t, o] = await Promise.all([
@@ -138,13 +138,22 @@ async function fromSheet() {
         product: str(r['Product']), sku: str(r['SKU']).replace(/^'/, ''), received: num(r['Received']) || 0, note: str(r['Note'])
       });
     });
+    const trk = {};
+    toObjects(sh['Tracking'] || []).filter(r => str(r['Shipment ID']) && str(r['Number'])).forEach(r => {
+      (trk[str(r['Shipment ID'])] = trk[str(r['Shipment ID'])] || []).push({
+        number: str(r['Number']), carrier: str(r['Carrier']), status: str(r['Status']), detail: str(r['Detail']), lastScan: str(r['Last scan']),
+        lastAt: str(r['Last scan at']), location: str(r['Location']), etaFrom: str(r['Delivery from']), etaTo: str(r['Delivery to']),
+        shipped: str(r['Shipped on']), delivered: str(r['Delivered on']), checked: str(r['Checked on']), error: str(r['Error'])
+      });
+    });
     shipments = toObjects(sh['Shipments']).filter(r => str(r['Shipment ID'])).map(r => ({
       id: str(r['Shipment ID']), factory: str(r['Factory']), pi: str(r['PI / invoice no.']), status: str(r['Status']),
       piDate: str(r['PI date']), due: str(r['Due date']), shipDate: str(r['Ship date']), eta: str(r['ETA at HQ']), tracking: str(r['Tracking']),
       po: str(r['PO no.']), lines: num(r['Lines']), pieces: num(r['Pieces']),
       files: str(r['Files']).split(/\s+/).filter(u => /^https:\/\/drive\.google\.com\//.test(u)),
       notes: str(r['Notes']), added: str(r['Added on']), received: str(r['Received on']),
-      items: (items[str(r['Shipment ID'])] || []).sort((a, b) => (a.ln || 0) - (b.ln || 0))
+      items: (items[str(r['Shipment ID'])] || []).sort((a, b) => (a.ln || 0) - (b.ln || 0)),
+      track: trk[str(r['Shipment ID'])] || []
     }));
   } catch (e) { shipments = []; }
   const settings = toObjects(t['Settings']).filter(r => str(r['Key'])).map(r => ({
@@ -154,7 +163,7 @@ async function fromSheet() {
     source: 'sheet',
     updated: fc.length ? str(fc[0]['Updated']) : '',
     sheetUrl: 'https://docs.google.com/spreadsheets/d/' + SHEET_ID,
-    count: rows.length, rows, lines, pos, xs, amazon, shipments, settings, canReadPi: !!process.env.ANTHROPIC_API_KEY
+    count: rows.length, rows, lines, pos, xs, amazon, shipments, settings, canReadPi: !!process.env.ANTHROPIC_API_KEY, canTrack: !!process.env.TRACK17_KEY
   };
 }
 

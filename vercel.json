@@ -22,10 +22,22 @@
       ]
     }
   ],
-  "regions": ["syd1"],
+  "regions": [
+    "syd1"
+  ],
   "functions": {
     "api/shipments.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/shipments?cron=track",
+      "schedule": "0 22 * * *"
+    },
+    {
+      "path": "/api/shipments?cron=track",
+      "schedule": "0 6 * * *"
+    }
+  ]
 }

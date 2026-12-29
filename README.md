@@ -37,7 +37,11 @@ No costs or prices from Shopify are shown. Amazon prices come from Seller Centra
   order lines). When the parcel arrives, open the shipment, enter what arrived and press Receive.
   Until the Shopify app "n8n order alerts" has `read_inventory`/`write_inventory` (then reconnect the
   "Shopify account" credential in n8n), add the stock in Shopify by hand; the page ticks
-  "Already added in Shopify by hand" for you. Tabs: Shipments, Shipment lines, Factory codes.
+  "Already added in Shopify by hand" for you. Tabs: Shipments, Shipment lines, Factory codes, Tracking.
+- **Live tracking**: tracking numbers typed on a shipment are read from 17TRACK (`TRACK17_KEY`) when saved, when
+  the Shipments page opens (if older than 3 hours) and by a Vercel cron at 6am and 2pm Perth. Results go on the Tracking
+  tab; the first scan marks the shipment Shipped (with its ship date) and the carrier's estimate becomes the ETA at HQ and
+  the due date of its order lines. Delivered is shown, not auto-received.
   n8n workflow: "Haider's Inventory Forecast - Receive stock + keep invoices (dashboard)".
 - **Settings**: lead times, safety stock, Amazon top-up, email addresses; Advanced holds the forecast weights.
 
@@ -60,7 +64,7 @@ Environment variables (Production and Preview):
 - `ORDER_PASSWORD`: the second password for Make PO and Mark as sent
 - `GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY`: the Google service account that reads and writes the sheet
 - `N8N_DATA_URL`, `N8N_DATA_KEY`: the n8n webhook address and key (Make PO uses the same key)
-- optional: `ANTHROPIC_API_KEY` (Helper chat and reading PIs on the Shipments page), `CHAT_MODEL`, `PI_MODEL`, `N8N_MAKE_PO_URL`, `N8N_STOCK_URL`
+- optional: `ANTHROPIC_API_KEY` (Helper chat and reading PIs on the Shipments page), `CHAT_MODEL`, `PI_MODEL`, `N8N_MAKE_PO_URL`, `N8N_STOCK_URL`, `TRACK17_KEY` (live tracking), `CRON_SECRET` (locks the tracking cron to Vercel)
 
 Never commit keys or passwords. Pushing to `main` deploys.
 
