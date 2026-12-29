@@ -1785,12 +1785,19 @@
   // and add them to the next Gai or Sandy PO in one go. X.S pieces are ordered on Amazon > X.S order list.
   state.oFac = state.oFac || ''; state.oSt = state.oSt || 'both'; state.oSort = state.oSort || 'urgent';
   function isXsSku(sku) { return /^9363472/.test(String(sku || '')); }
+  // "29 Dec 2026, 07:01" or "2026-12-29 07:01" -> "2026-12-29" (the forecast's date, to know what was added after it).
+  function isoDay(v) {
+    var t = String(v || ''), m = t.match(/^(\d{4}-\d{2}-\d{2})/); if (m) return m[1];
+    m = t.match(/^(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4})/); if (!m) return '';
+    var mo = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[2].toLowerCase()) + 1;
+    return mo ? m[3] + '-' + String(mo).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0') : '';
+  }
   function trendCell(r) {
     var t = String(r.trend || ''), up = /ris/i.test(t), dn = /slow/i.test(t);
     return '<td data-sv="' + (up ? 0 : dn ? 2 : 1) + '"><span class="trend' + (up ? ' up' : dn ? ' dn' : '') + '" title="' + esc(t || 'No trend yet') + '">' + (up ? '↑ Faster' : dn ? '↓ Slower' : t ? '→ Steady' : '–') + '</span></td>';
   }
   function orderSuggestions() {
-    var d = D(), upd = String(d.updated || '').slice(0, 10), fresh = {}, codes = {};
+    var d = D(), upd = isoDay(d.updated), fresh = {}, codes = {};
     // Restock added after this morning's forecast is not in its numbers yet, so it is taken off.
     ['Gai', 'Sandy'].forEach(function (f) { waiting(f).forEach(function (l) { if (l.restock && l.orderDate >= upd && /dashboard/i.test(l.notes)) { var k = low(l.product).trim(); fresh[k] = (fresh[k] || 0) + (l.qty || 0); } }); });
     allLines().forEach(function (l) { if (l.factoryCode && !/missing/i.test(l.factoryCode)) codes[low(l.product).trim()] = { code: l.factoryCode, colour: l.colour }; });
