@@ -239,7 +239,7 @@ async function save(b) {
       const row = {
         'Order no.': 'RESTOCK', 'Order date': today, 'Customer': '', 'Product': product, 'Photo link': '', 'Factory code': clean(l.code, 40),
         'Colour letter': '', 'Size': clean(l.size, 30), 'Qty': extra, 'Due date': when, 'Status': 'Ordered',
-        'Notes': 'From ' + (piNo ? 'PI ' + piNo : id) + ' - not on our POs', 'Line ID': lineId, 'PO no.': piNo ? 'PI ' + piNo : id
+        'Notes': 'From ' + (piNo ? 'PI ' + piNo : id) + ' - not on our POs', 'Line ID': lineId, 'PO no.': poNo || (piNo ? 'PI ' + piNo : id)
       };
       newRows.push(headOrder.map(h => row[h] === undefined ? '' : row[h]));
       ids.push(lineId + ':' + extra);
