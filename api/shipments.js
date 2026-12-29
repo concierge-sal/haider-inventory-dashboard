@@ -412,7 +412,8 @@ async function access() {
 async function allocate(b) {
   const id = str(b.id), ln = Number(b.ln) || 0;
   const want = (Array.isArray(b.lineIds) ? b.lineIds : []).map(str).filter(Boolean).slice(0, 50);
-  if (!want.length) bad('Choose the customer lines.');
+  const release = (Array.isArray(b.release) ? b.release : []).map(str).filter(Boolean).slice(0, 50);
+  if (!want.length && !release.length) bad('Choose the customer lines.');
   const [st, sl] = await Promise.all([tab('Shipments'), tab('Shipment lines')]);
   const sh = st.rows.find(x => str(x['Shipment ID']) === id);
   if (!sh) bad('That shipment is not on the Shipments tab.');
@@ -424,13 +425,27 @@ async function allocate(b) {
   const lt = await tab(name);
   const byId = {}; lt.rows.forEach(r => { byId[str(r['Line ID'])] = r; });
   const parts = str(x['Line IDs']).split(';').filter(Boolean).map(p => ({ id: p.split(':')[0], qty: Number(p.split(':')[1]) || 0 }));
+  const data = [];
+  // Release: a customer line put on this shipment line by mistake gives its piece back to the restock pieces.
+  for (const lid of release) {
+    const i = parts.findIndex(p => p.id === lid);
+    if (i < 0 || /^restock/i.test(str((byId[lid] || {})['Order no.']))) bad(lid + ' is not a customer line on this shipment line.');
+    const back = parts[i].qty; parts.splice(i, 1);
+    const rp = parts.find(p => byId[p.id] && /^restock/i.test(str(byId[p.id]['Order no.'])));
+    if (rp) {
+      const r = byId[rp.id], was = /^cancel/i.test(str(r['Status'])) ? 0 : (Number(r['Qty']) || 0);
+      rp.qty += back;
+      r['Qty'] = String(was + back); if (!was) r['Status'] = 'Ordered';
+      data.push({ range: cell(name, lt, 'Qty', r._row), values: [[r['Qty']]] });
+      if (!was) data.push({ range: cell(name, lt, 'Status', r._row), values: [['Ordered']] });
+    }
+  }
   const spare = parts.filter(p => byId[p.id] && /^restock/i.test(str(byId[p.id]['Order no.'])) && p.qty > 0);
   const free = spare.reduce((t, p) => t + p.qty, 0);
   if (want.length > free) bad('Only ' + free + ' spare piece' + (free === 1 ? '' : 's') + ' on this line.');
   const po = str((parts.map(p => byId[p.id]).find(r => r && str(r['PO no.'])) || {})['PO no.']) || str(sh['PO no.']).split(',')[0].trim();
   const due = str(sh['ETA at HQ']) || str(sh['Due date']);
   const today = perthToday();
-  const data = [];
   let take = want.length;
   for (const p of spare) {
     if (!take) break;
