@@ -268,7 +268,35 @@ async function markSent(b) {
   return { po, lines };
 }
 
-const ACTIONS = { noRestock, leadTime, line, lines, moveLine, addRestock, xsQty, xsQtyMany, amazonListings, setting, markSent };
+// A customer order that needs a factory piece but was not picked up from ShipStation (e.g. stock shown in
+// Shopify is not really there). Same columns as the ShipStation lines, Line ID = order no. + Shopify line key.
+async function addCustomer(b) {
+  const f = str(b.factory);
+  if (!['Gai', 'Sandy'].includes(f)) bad('Choose Gai or Sandy.');
+  const orderNo = clean(b.orderNo, 40), lineId = clean(b.lineId, 80), product = clean(b.product, 200);
+  if (!/^(SS\d{3,6}|\d{6,12}-A)$/.test(orderNo)) bad('Order number not recognised.');
+  if (!lineId.startsWith(orderNo + '-')) bad('Line ID must start with the order number.');
+  if (!product) bad('Product is missing.');
+  const q = Number(b.qty || 1); if (!Number.isInteger(q) || q < 1 || q > 99) bad('Quantity must be 1 to 99.');
+  const od = str(b.orderDate); if (od && !/^\d{4}-\d{2}-\d{2}$/.test(od)) bad('Order date must be YYYY-MM-DD.');
+  const name = f + ' orders';
+  const [t, settings, others] = await Promise.all([tab(name), tab('Settings'), Promise.all(LINE_TABS.filter(x => x !== name).map(x => tab(x).catch(() => ({ rows: [] }))))]);
+  if ([t].concat(others).some(x => x.rows.some(r => str(r['Line ID']) === lineId))) bad('That order line is already on the dashboard.');
+  const days = Number((settings.rows.find(r => str(r['Key']) === (f === 'Gai' ? 'gai_days' : 'sandy_days')) || {})['Value']) || (f === 'Gai' ? 35 : 84);
+  const today = perthToday();
+  const cols = Object.keys(t.head).sort((a, c) => t.head[a] - t.head[c]);
+  const v = {
+    'Order no.': orderNo, 'Order date': od || today, 'Customer': clean(b.customer, 120), 'Product': product,
+    'Photo link': /^https:\/\/cdn\.shopify\.com\//.test(str(b.photo)) ? str(b.photo) : '',
+    'Factory code': clean(b.factoryCode, 60), 'Colour letter': clean(b.colour, 20), 'Size': clean(b.size, 120),
+    'Qty': String(q), 'Due date': perthToday(days), 'Status': 'To order', 'Notes': clean(b.notes, 300) || 'Bespoke, added on the dashboard ' + today,
+    'Line ID': lineId, 'PO no.': ''
+  };
+  await appendRows(name, [cols.map(c => v[c] ?? '')]);
+  return { added: 1, due: v['Due date'] };
+}
+
+const ACTIONS = { noRestock, leadTime, line, lines, moveLine, addRestock, addCustomer, xsQty, xsQtyMany, amazonListings, setting, markSent };
 
 export default async function handler(req, res) {
   const send = sender(res);
