@@ -407,7 +407,58 @@ async function access() {
   return { canAddStock: !!j.canAdjust, canRead: !!process.env.ANTHROPIC_API_KEY };
 }
 
-const ACTIONS = { read, match: matchLines, save, update, setLine, receive, file: keepFile, access };
+// Give spare (restock) pieces on a shipment line to customer orders, so those customers are not ordered again.
+// { id, ln, lineIds: [customer Line IDs] }: each customer line takes 1 piece from the line's restock pieces.
+async function allocate(b) {
+  const id = str(b.id), ln = Number(b.ln) || 0;
+  const want = (Array.isArray(b.lineIds) ? b.lineIds : []).map(str).filter(Boolean).slice(0, 50);
+  if (!want.length) bad('Choose the customer lines.');
+  const [st, sl] = await Promise.all([tab('Shipments'), tab('Shipment lines')]);
+  const sh = st.rows.find(x => str(x['Shipment ID']) === id);
+  if (!sh) bad('That shipment is not on the Shipments tab.');
+  const factory = str(sh['Factory']);
+  if (!FACTORIES.includes(factory)) bad('Unknown factory.');
+  const x = sl.rows.find(r => str(r['Shipment ID']) === id && Number(r['Ln']) === ln);
+  if (!x) bad('That line is not on this shipment.');
+  const name = factory + ' orders';
+  const lt = await tab(name);
+  const byId = {}; lt.rows.forEach(r => { byId[str(r['Line ID'])] = r; });
+  const parts = str(x['Line IDs']).split(';').filter(Boolean).map(p => ({ id: p.split(':')[0], qty: Number(p.split(':')[1]) || 0 }));
+  const spare = parts.filter(p => byId[p.id] && /^restock/i.test(str(byId[p.id]['Order no.'])) && p.qty > 0);
+  const free = spare.reduce((t, p) => t + p.qty, 0);
+  if (want.length > free) bad('Only ' + free + ' spare piece' + (free === 1 ? '' : 's') + ' on this line.');
+  const po = str((parts.map(p => byId[p.id]).find(r => r && str(r['PO no.'])) || {})['PO no.']) || str(sh['PO no.']).split(',')[0].trim();
+  const due = str(sh['ETA at HQ']) || str(sh['Due date']);
+  const today = perthToday();
+  const data = [];
+  let take = want.length;
+  for (const p of spare) {
+    if (!take) break;
+    const n = Math.min(take, p.qty); take -= n; p.qty -= n;
+    const r = byId[p.id];
+    const left = (Number(r['Qty']) || 0) - n;
+    data.push({ range: cell(name, lt, 'Qty', r._row), values: [[left > 0 ? String(left) : String(Number(r['Qty']) || 0)]] });
+    if (left <= 0) data.push({ range: cell(name, lt, 'Status', r._row), values: [['Cancelled']] });
+    data.push({ range: cell(name, lt, 'Notes', r._row), values: [[(str(r['Notes']) ? str(r['Notes']) + ' · ' : '') + n + ' given to customer orders ' + today + (left <= 0 ? ' (all of them)' : '')]] });
+  }
+  for (const lid of want) {
+    const r = byId[lid];
+    if (!r) bad('Line ' + lid + ' was not found. Press Reload.');
+    if (/^(arrived|cancel|moved)/i.test(str(r['Status']))) bad(str(r['Order no.']) + ' is already ' + str(r['Status']) + '.');
+    if (parts.some(p => p.id === lid)) bad(str(r['Order no.']) + ' is already on this line.');
+    data.push({ range: cell(name, lt, 'Status', r._row), values: [['Ordered']] });
+    if (po) data.push({ range: cell(name, lt, 'PO no.', r._row), values: [[po]] });
+    if (due) data.push({ range: cell(name, lt, 'Due date', r._row), values: [[due]] });
+    data.push({ range: cell(name, lt, 'Notes', r._row), values: [[(str(r['Notes']) ? str(r['Notes']) + ' · ' : '') + 'On ' + id + ' (spare piece, ' + today + ')']] });
+    parts.push({ id: lid, qty: 1 });
+  }
+  const ids = parts.filter(p => p.qty > 0).map(p => p.id + ':' + p.qty).join(';');
+  data.push({ range: cell('Shipment lines', sl, 'Line IDs', x._row), values: [[ids]] });
+  await writeCells(data);
+  return { allocated: want.length, po, due };
+}
+
+const ACTIONS = { read, match: matchLines, save, update, setLine, receive, file: keepFile, access, allocate };
 
 export default async function handler(req, res) {
   const send = sender(res);
