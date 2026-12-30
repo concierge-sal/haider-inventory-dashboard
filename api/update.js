@@ -101,6 +101,7 @@ async function line(b) {
   if ('status' in b) { const s = str(b.status); if (!STATUSES.includes(s) && !/^CHECK - [a-z ]{3,30}$/.test(s)) bad('Unknown status.'); set.push(['Status', s]); }
   if ('due' in b) { const d = str(b.due); if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) bad('Due date must be a date.'); set.push(['Due date', d]); }
   if ('notes' in b) set.push(['Notes', clean(b.notes)]);
+  if ('photo' in b) { const u = str(b.photo); if (u && !/^https:\/\/cdn\.shopify\.com\//.test(u)) bad('Photo must be a Shopify image link.'); set.push(['Photo link', u]); }
   if ('po' in b) { const p = str(b.po); if (p && !/^(PO-[A-Z]+-\d{4}-\d{2}-\d{2}(-\d+)?|PI .{1,60})$/.test(p)) bad('Unknown PO number.'); set.push(['PO no.', p]); }
   if ('qty' in b) {
     if (onPo) bad('This line is already on ' + str(row['PO no.']) + ', so its quantity cannot change.');
