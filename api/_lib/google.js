@@ -146,20 +146,3 @@ export async function clearTab(name) {
   return call('/values/' + encodeURIComponent(q(name)) + ':clear', { method: 'POST', body: '{}' });
 }
 
-// Reads the first tab of ANOTHER spreadsheet shared with the service account (used once, to load the sales history).
-// Dates come back as serial numbers so they can be turned into YYYY-MM-DD exactly.
-export async function readOtherSheet(id) {
-  if (!/^[A-Za-z0-9_-]{20,80}$/.test(String(id))) throw new Error('Not a spreadsheet id.');
-  const t = await token();
-  const base = 'https://sheets.googleapis.com/v4/spreadsheets/' + id;
-  const get = async url => {
-    const r = await fetch(url, { headers: { authorization: 'Bearer ' + t }, signal: AbortSignal.timeout(20000) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error('Google Sheets said: ' + ((j.error && j.error.message) || r.status));
-    return j;
-  };
-  const meta = await get(base + '?fields=sheets.properties.title');
-  const title = meta.sheets[0].properties.title;
-  const j = await get(base + '/values/' + encodeURIComponent(q(title)) + '?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER');
-  return j.values || [];
-}

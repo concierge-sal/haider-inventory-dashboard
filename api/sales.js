@@ -11,7 +11,7 @@
 
 import { createHash } from 'node:crypto';
 import { sender, signedIn, same, readBody } from './_lib/http.js';
-import { sheetsReady, readTabs, toObjects, appendRows, ensureTab, writeCells, colLetter, readOtherSheet } from './_lib/google.js';
+import { sheetsReady, readTabs, toObjects, appendRows, ensureTab, writeCells, colLetter } from './_lib/google.js';
 
 export const TABS = {
   'Sales orders': ['Order no.', 'Order ID', 'Date', 'Channel', 'Source', 'Country', 'Pieces', 'Gross sales', 'Discounts', 'Returns', 'Net sales', 'Shipping', 'Tax', 'Total sales', 'Status', 'Updated'],
@@ -114,21 +114,6 @@ export default async function handler(req, res) {
       const ro = await upsertRows('Sales orders', o.map(x => toRow('Sales orders', x)));
       const rl = await upsertRows('Sales lines', l.map(x => toRow('Sales lines', x)));
       return send(200, { ok: true, orders: ro, lines: rl });
-    }
-    if (b.action === 'import') {
-      if (!signedIn(req)) return send(401, { error: 'Wrong password' });
-      const ids = (Array.isArray(b.ids) ? b.ids : []).slice(0, 4);
-      const out = [];
-      for (const id of ids) {
-        const v = await readOtherSheet(id);
-        const head = (v[0] || []).map(str);
-        const name = head[0] === 'Line ID' ? 'Sales lines' : head[0] === 'Order no.' ? 'Sales orders' : '';
-        if (!name) bad('Not a sales history sheet: ' + id);
-        const pos = TABS[name].map(c => head.indexOf(c));
-        const rows = v.slice(1).filter(r => r && r.length).map(r => pos.map(p => p < 0 ? '' : r[p]));
-        out.push(Object.assign({ id, tab: name, rows: rows.length }, await upsertRows(name, rows)));
-      }
-      return send(200, { ok: true, done: out });
     }
     bad('Unknown action.');
   } catch (e) {

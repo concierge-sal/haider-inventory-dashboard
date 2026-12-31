@@ -27,6 +27,16 @@ No costs or prices from Shopify are shown. Amazon prices come from Seller Centra
 ## Daily use
 
 - **Today**: what needs doing, with one card per job.
+- **Sales** (Overview, By channel, By product, Orders): every Shopify order since 1 Jan 2025 in eight channels
+  (Website, Store, Myer, Amazon, Wolf & Badger, TikTok Shop, Manual, Other) with filters for dates, comparison, country,
+  Net/Total sales and channels, plus Download CSV. Myer includes Mirakl orders (app "Mirakl Connect" with source "Myer").
+  Store = Shopify POS + ShipStation tag "Bought in Store". Amazon (FBA) is not in Shopify or ShipStation, so it stays empty
+  until a Seller Central source is added. Net sales = product sales after discounts and refunds, without shipping and tax;
+  Total = net + shipping + tax; tax-inclusive orders (e.g. Myer) have the GST taken out of net. Each order counts on the day
+  it was placed (Perth); refunds come off that order. Data: tabs "Sales orders" and "Sales lines", filled every morning at
+  7:20am Perth by n8n "Haider's Inventory Forecast - Sales ingest (daily)" (last few days of Shopify orders, ShipStation
+  store tags, Amazon store in ShipStation) through `POST /api/sales` (upsert). History since 1 Jan 2025 was loaded once
+  on 31 Dec 2026.
 - **What to order** → **Next PO** → **Make PO** (needs the ORDER NOW password) → send the Excel on
   WhatsApp → **POs to send** → **Mark as sent** (the lines become Ordered and count as on the way).
 - **Customer orders / Orders to check**: statuses and notes are saved straight into the sheet.
@@ -53,6 +63,7 @@ No costs or prices from Shopify are shown. Amazon prices come from Seller Centra
 - `api/make-po.js`: passes Make PO to the n8n workflow
 - `api/details.js`: Shopify descriptions (Product descriptions tab)
 - `api/shipments.js`: Shipments (read/match a PI with Claude, save, update, receive into Shopify via n8n)
+- `api/sales.js`: Sales tabs (GET for the Sales pages; POST upsert from n8n with the n8n key)
 - `api/chat.js`: the helper in the corner (uses `ANTHROPIC_API_KEY` if set, else built-in answers)
 - `api/_lib/`: Google service-account access and password checks
 - `vercel.json`: security headers and no search-engine indexing

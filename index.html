@@ -659,6 +659,86 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
+  /* ---------- Sales ---------- */
+  .sfbar { margin: 0 0 20px; padding: 14px 16px 12px; border: 1px solid var(--g4); border-radius: 12px; background: #0b0b0b; }
+  .sfrow { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; }
+  .sfl { display: flex; flex-direction: column; gap: 5px; margin: 0; font-size: 12px; color: var(--g3t); }
+  .sfl .cellsel { height: 34px; min-width: 150px; color: var(--g1); }
+  .sfl input[type=date] { color-scheme: dark; }
+  .sfl .seg { flex-wrap: nowrap; }
+  .sfl .seg button { height: 26px; }
+  .schips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .schip { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--g4); background: transparent; color: var(--g2); font-size: 13px; cursor: pointer; transition: border-color .15s ease, color .15s ease, background-color .15s ease; }
+  .schip:hover { color: var(--white); border-color: var(--g3); }
+  .schip[aria-pressed=true] { background: var(--white); color: var(--black); border-color: var(--white); }
+  .schip.none { opacity: .55; }
+  .schip i, .slegend i, .sbar .n i, .ssum i, i.sw, .stip i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; flex: none; }
+  .schip[aria-pressed=true] i { box-shadow: 0 0 0 1.5px var(--white); }
+  i.sw { margin-right: 6px; vertical-align: 0; }
+  .sfnote { margin: 10px 0 0; font-size: 12.5px; color: var(--g3t); }
+  .stiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stile { display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 1px solid var(--g4); border-radius: 12px; background: var(--g5); min-width: 0; }
+  .stile .k { font-size: 12.5px; color: var(--g2); }
+  .stile .v { font-size: clamp(20px, 2.1vw, 28px); letter-spacing: -0.02em; color: var(--white); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stile .d { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--g1); min-height: 34px; }
+  .stile .d .dim { font-size: 12px; }
+  .sdelta { font-variant-numeric: tabular-nums; color: var(--g1); white-space: nowrap; }
+  .spanel { margin-bottom: 16px; }
+  .sph { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; }
+  .sph .tools { padding: 0; flex-wrap: wrap; }
+  .sph .seg button { height: 26px; padding: 0 10px; }
+  .slegend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 10px; font-size: 12.5px; color: var(--g2); }
+  .slegend span { display: inline-flex; align-items: center; gap: 6px; }
+  .slegend i.dash { width: 16px; height: 0; border-radius: 0; border-top: 2px dashed var(--g2); }
+  .schart { width: 100%; overflow: hidden; }
+  .schart svg { display: block; max-width: 100%; height: auto; }
+  .schart .sgrid-l { stroke: #232323; stroke-width: 1; }
+  .schart .sgrid-l.base { stroke: #3a3a3a; }
+  .schart .sax { fill: var(--g3t); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .schart .shov { fill: transparent; }
+  .schart .shl { fill: rgba(255,255,255,.05); pointer-events: none; }
+  .schart .scmp { fill: none; stroke: var(--g2); stroke-width: 1.6; stroke-dasharray: 4 3; stroke-linejoin: round; pointer-events: none; }
+  .stip { position: fixed; z-index: 60; display: none; pointer-events: none; min-width: 190px; max-width: 280px; padding: 10px 12px; border-radius: 8px; background: #f2f2f2; color: #000; font-size: 12.5px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+  .stip b { display: block; margin-bottom: 6px; font-weight: 600; }
+  .stip .row { display: flex; justify-content: space-between; gap: 16px; padding: 1px 0; font-variant-numeric: tabular-nums; }
+  .stip .row span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+  .stip .row.tot { font-weight: 600; }
+  .stip .row.dim2 { color: #555; border-bottom: 1px solid #d6d6d6; padding-bottom: 5px; margin-bottom: 4px; }
+  .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .sbars { display: flex; flex-direction: column; gap: 2px; }
+  .sbar { display: grid; grid-template-columns: 128px 1fr 118px 64px; align-items: center; gap: 2px 12px; width: 100%; min-height: 34px; padding: 4px 6px; margin: 0 -6px; border: 0; border-radius: 8px; background: transparent; color: inherit; text-align: left; }
+  button.sbar { cursor: pointer; width: calc(100% + 12px); }
+  button.sbar:hover { background: rgba(255,255,255,.04); }
+  .sbars.plain .sbar { grid-template-columns: 128px 1fr 118px; }
+  .sbar .n { display: inline-flex; align-items: center; gap: 8px; color: var(--g2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sbar .t { height: 10px; background: #1f1f1f; border-radius: 0 4px 4px 0; overflow: hidden; }
+  .sbar .f { display: block; height: 100%; background: var(--g1); border-radius: 0 4px 4px 0; }
+  .sbar .v { text-align: right; color: var(--g1); white-space: nowrap; }
+  .sbar .v small { color: var(--g3t); font-size: 12px; margin-left: 6px; }
+  .sbar .dd { text-align: right; font-size: 12.5px; }
+  .sbar .note { grid-column: 2 / -1; margin-top: -4px; color: var(--g3t); font-size: 12px; white-space: normal; }
+  .stop { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; counter-reset: sp; }
+  .stop li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(60px, 1fr) 92px; align-items: center; gap: 12px; min-height: 34px; }
+  .stop .n { min-width: 0; color: var(--g1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stop .n small { display: block; color: var(--g3t); font-size: 12px; }
+  .stop .t { height: 10px; background: #1f1f1f; border-radius: 0 4px 4px 0; overflow: hidden; }
+  .stop .f { display: block; height: 100%; background: var(--g1); border-radius: 0 4px 4px 0; }
+  .stop .v { text-align: right; color: var(--g1); }
+  .ssum { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--g4); border-radius: 10px; background: #0b0b0b; font-size: 13px; color: var(--g2); }
+  .ssum span { display: inline-flex; align-items: center; gap: 6px; }
+  .ssum b { font-weight: 500; color: var(--white); }
+  table.stable tfoot td { background: #121212; color: var(--white); font-weight: 500; border-top: 1px solid var(--g4); border-bottom: 0; padding: 12px; }
+  table.stable tfoot tr.share td { color: var(--g2); font-weight: 400; border-top: 0; padding-top: 0; }
+  table.stable td.strong { color: var(--white); }
+  table.stable td.sprods { min-width: 260px; max-width: 420px; color: var(--g2); font-size: 13px; }
+  .empty.loading { animation: blink 1.6s infinite ease-in-out; }
+  @media (max-width: 1200px) { .stiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 900px) {
+    .sgrid { grid-template-columns: 1fr; }
+    .sbar, .sbars.plain .sbar { grid-template-columns: 96px 1fr 104px; }
+    .sbar .dd { grid-column: 3; }
+  }
+  @media (max-width: 560px) { .stiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sfl .cellsel { min-width: 0; width: 100%; } .sfl { flex: 1 1 140px; } }
   @media print { .bar, .tools, .tabs { display: none; } body { background: #fff; color: #000; } }
 </style>
 </head>
@@ -729,6 +809,10 @@
           </div>
         </div>
 
+        <div id="page-sales" class="page hidden"></div>
+        <div id="page-sales-ch" class="page hidden"></div>
+        <div id="page-sales-prod" class="page hidden"></div>
+        <div id="page-sales-orders" class="page hidden"></div>
         <div id="page-order" class="page hidden"></div>
         <div id="page-po" class="page hidden"></div>
         <div id="page-pos" class="page hidden"></div>
@@ -1333,6 +1417,12 @@
   // The sidebar: grouped by job. Each item is one screen; "opt" pre-sets that screen's filter.
   var NAV = [
     { items: [{ id: 'today', label: 'Today' }] },
+    { grp: 'Sales', items: [
+      { id: 'sales', label: 'Overview' },
+      { id: 'sales-ch', label: 'By channel' },
+      { id: 'sales-prod', label: 'By product' },
+      { id: 'sales-orders', label: 'Orders' }
+    ] },
     { grp: 'Ordering', items: [
       { id: 'order', label: 'What to order', c: function () { return orderNumbers().now; }, hot: true },
       { id: 'po', label: 'Next PO', c: function () { return pieces(waiting('Gai')) + pieces(waiting('Sandy')); } },
@@ -1356,7 +1446,415 @@
   ];
   var PAGES = [];
   NAV.forEach(function (g) { g.items.forEach(function (it) { if (!PAGES.some(function (p) { return p.id === it.id; })) PAGES.push(it); }); });
-  var TITLES = { today: 'Today', order: 'What to order', po: 'Next PO', pos: 'POs to send', ship: 'Shipments', orders: 'Customer orders', 'amz-check': 'Amazon stock check', 'amz-restock': 'Restock for Amazon', 'amz-xs': 'X.S order list', 'amz-update': 'Update Amazon quantities', products: 'All products', settings: 'Settings' };
+  var TITLES = { today: 'Today', sales: 'Sales', 'sales-ch': 'Sales by channel', 'sales-prod': 'Sales by product', 'sales-orders': 'Sales orders', order: 'What to order', po: 'Next PO', pos: 'POs to send', ship: 'Shipments', orders: 'Customer orders', 'amz-check': 'Amazon stock check', 'amz-restock': 'Restock for Amazon', 'amz-xs': 'X.S order list', 'amz-update': 'Update Amazon quantities', products: 'All products', settings: 'Settings' };
+  // ================= Sales =================
+  // Every Shopify order since 1 Jan 2025, kept in the "Sales orders" and "Sales lines" tabs. n8n adds the latest orders
+  // every morning at 7:20am Perth. Channels come from the order itself: Mirakl orders whose source is Myer count as Myer,
+  // so Myer is whole again after the move to Mirakl. Amazon (FBA) is not in Shopify or ShipStation yet.
+  var SCH = ['Website', 'Store', 'Myer', 'Amazon', 'Wolf & Badger', 'TikTok Shop', 'Manual', 'Other'];
+  var SCOL = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
+  var SNOTE = { 3: 'Amazon orders are not in Shopify or ShipStation (they ship from Amazon). Needs a Seller Central connection.', 5: 'No TikTok Shop orders have come through Shopify yet.' };
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var SPREF = 'ss-sales-prefs';
+  state.sales = null; state.salesAt = 0; state.salesBusy = false; state.salesErr = '';
+  state.sf = { range: '30d', from: '', to: '', ch: [], country: '', m: 'net', cmp: 'prev', grain: 'auto', cm: 'sales', pg: 'product', mx: 'net', mg: 'month' };
+  (function () { try { var p = JSON.parse(localStorage.getItem(SPREF) || '{}'); Object.keys(state.sf).forEach(function (k) { if (p[k] != null) state.sf[k] = p[k]; }); } catch (e) {} })();
+  function saveSf() { try { localStorage.setItem(SPREF, JSON.stringify(state.sf)); } catch (e) {} }
+  function S() { return state.sales || { O: [], P: [], countries: [], first: '', last: '' }; }
+  function isSales(p) { return /^sales/.test(p || state.page); }
+
+  function loadSales(force) {
+    if (state.salesBusy) return;
+    if (state.sales && !force && Date.now() - state.salesAt < 10 * 60e3) return;
+    state.salesBusy = true; state.salesErr = '';
+    fetch('/api/sales', { headers: { 'x-dashboard-password': getPw() }, cache: 'no-cache' })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, s: r.status, b: b }; }); })
+      .then(function (res) {
+        state.salesBusy = false;
+        if (res.s === 401) { clearPw(); showSignin('That password is not right. Try again.'); return; }
+        if (!res.ok) state.salesErr = (res.b && res.b.error) || 'Sales could not be loaded. Press Reload to try again.';
+        else { state.sales = prepSales(res.b); state.salesAt = Date.now(); }
+        if (isSales()) renderPage();
+      })
+      .catch(function () { state.salesBusy = false; state.salesErr = 'Sales could not be loaded. Check the connection and press Reload.'; if (isSales()) renderPage(); });
+  }
+  function prepSales(b) {
+    var O = (b.orders || []).map(function (r) {
+      var ci = SCH.indexOf(r[2]);
+      return { no: r[0], d: String(r[1] || '').slice(0, 10), ch: ci < 0 ? 7 : ci, co: r[3] || '', pcs: +r[4] || 0, gross: +r[5] || 0, disc: +r[6] || 0, ret: +r[7] || 0, net: +r[8] || 0, ship: +r[9] || 0, tax: +r[10] || 0, total: +r[11] || 0, st: r[12] || '', items: [] };
+    });
+    (b.lines || []).forEach(function (l) { var o = O[l[0]]; if (o) o.items.push([l[1], +l[2] || 0, +l[3] || 0]); });
+    O = O.filter(function (o) { return /^\d{4}-\d{2}-\d{2}$/.test(o.d); });
+    O.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (a.no < b.no ? -1 : 1); });
+    var cc = {}; O.forEach(function (o) { if (o.co) cc[o.co] = (cc[o.co] || 0) + 1; });
+    var countries = Object.keys(cc).sort(function (a, b) { return cc[b] - cc[a]; });
+    return { O: O, P: b.products || [], countries: countries, first: O.length ? O[0].d : '', last: O.length ? O[O.length - 1].d : '', updated: b.updated || '' };
+  }
+
+  // ---------- dates ----------
+  function isoAdd(s, k) { var d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + k); return d.toISOString().slice(0, 10); }
+  function isoYear(s, k) { var y = +s.slice(0, 4) + k, md = s.slice(5); if (md === '02-29') md = '02-28'; return y + '-' + md; }
+  function dayCount(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5) + 1; }
+  function monthEnd(ym) { return isoAdd(isoAdd(ym + '-01', 32).slice(0, 7) + '-01', -1); }
+  function fmtD(s, withYear) { if (!s) return ''; var y = s.slice(0, 4); return +s.slice(8, 10) + ' ' + MON[+s.slice(5, 7) - 1] + (withYear || y !== today().slice(0, 4) ? ' ' + y : ''); }
+  function fmtSpan(r) { return r[0] === r[1] ? fmtD(r[0], true) : (r[0].slice(0, 4) === r[1].slice(0, 4) ? fmtD(r[0]).replace(/ \d{4}$/, '') : fmtD(r[0], true)) + ' – ' + fmtD(r[1], true); }
+  var RANGES = [['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['90d', 'Last 90 days'], ['mtd', 'This month'], ['lm', 'Last month'], ['ytd', 'This year'], ['ly', 'Last year'], ['all', 'All (since 1 Jan 2025)'], ['custom', 'Custom dates']];
+  function salesRange() {
+    var t = today(), f = state.sf, y = +t.slice(0, 4), m = t.slice(0, 7), lm = isoAdd(m + '-01', -1).slice(0, 7);
+    switch (f.range) {
+      case '7d': return [isoAdd(t, -6), t];
+      case '90d': return [isoAdd(t, -89), t];
+      case 'mtd': return [m + '-01', t];
+      case 'lm': return [lm + '-01', monthEnd(lm)];
+      case 'ytd': return [y + '-01-01', t];
+      case 'ly': return [(y - 1) + '-01-01', (y - 1) + '-12-31'];
+      case 'all': return [S().first || '2025-01-01', t];
+      case 'custom':
+        var a = f.from || isoAdd(t, -29), b = f.to || t;
+        return a <= b ? [a, b] : [b, a];
+      default: return [isoAdd(t, -29), t];
+    }
+  }
+  // The period to compare with: the same stretch just before, or the same dates a year earlier.
+  function cmpRange(r) {
+    var c = state.sf.cmp, f = state.sf.range;
+    if (c === 'off') return null;
+    if (c === 'ly') return [isoYear(r[0], -1), isoYear(r[1], -1)];
+    if (f === 'mtd') { var pm = isoAdd(r[0], -1).slice(0, 7), e = isoAdd(pm + '-01', dayCount(r[0], r[1]) - 1); return [pm + '-01', e > monthEnd(pm) ? monthEnd(pm) : e]; }
+    if (f === 'lm') { var p2 = isoAdd(r[0], -1).slice(0, 7); return [p2 + '-01', monthEnd(p2)]; }
+    if (f === 'ytd' || f === 'ly') return [isoYear(r[0], -1), isoYear(r[1], -1)];
+    var k = dayCount(r[0], r[1]); return [isoAdd(r[0], -k), isoAdd(r[0], -1)];
+  }
+  function cmpName() { var c = state.sf.cmp, f = state.sf.range; return c === 'ly' || f === 'ytd' || f === 'ly' ? 'last year' : f === 'mtd' || f === 'lm' ? 'the month before' : 'the period before'; }
+
+  // ---------- numbers ----------
+  function money(v, dp) { v = Number(v) || 0; var s = Math.abs(v).toLocaleString('en-AU', { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); return (v < 0 ? '−$' : '$') + s; }
+  function moneyShort(v) {
+    var a = Math.abs(v), s = a >= 1e6 ? (a / 1e6).toFixed(1).replace(/\.0$/, '') + 'm' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : a >= 1e3 ? (a / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(Math.round(a));
+    return (v < 0 ? '−$' : '$') + s;
+  }
+  function pct(v, dp) { return (v * 100).toFixed(dp == null ? 0 : dp) + '%'; }
+  function delta(a, b, money0) {
+    if (b == null) return '';
+    if (!b) return a ? '<span class="sdelta">new</span>' : '';
+    var p = (a / b - 1) * 100, s = Math.abs(p) < 0.5 ? '±0%' : (p > 0 ? '▲ ' : '▼ ') + Math.abs(p).toFixed(Math.abs(p) < 10 ? 1 : 0) + '%';
+    return '<span class="sdelta" title="' + esc((money0 ? money(b) : n(Math.round(b))) + ' in ' + cmpName()) + '">' + s + '</span>';
+  }
+
+  // ---------- filtering and adding up ----------
+  function sMeasure(o) { return state.sf.m === 'total' ? o.total : o.net; }
+  function sRows(r, keepCh) {
+    var f = state.sf, chs = keepCh ? [] : f.ch, co = f.country;
+    if (!r) return [];
+    return S().O.filter(function (o) { return o.d >= r[0] && o.d <= r[1] && (!chs.length || chs.indexOf(o.ch) > -1) && (!co || o.co === co); });
+  }
+  function sAgg(rows) {
+    var a = { orders: rows.length, pcs: 0, gross: 0, disc: 0, ret: 0, net: 0, ship: 0, tax: 0, total: 0, v: 0, ch: [0, 0, 0, 0, 0, 0, 0, 0], chO: [0, 0, 0, 0, 0, 0, 0, 0] };
+    rows.forEach(function (o) { a.pcs += o.pcs; a.gross += o.gross; a.disc += o.disc; a.ret += o.ret; a.net += o.net; a.ship += o.ship; a.tax += o.tax; a.total += o.total; var v = sMeasure(o); a.v += v; a.ch[o.ch] += v; a.chO[o.ch]++; });
+    a.aov = a.orders ? a.v / a.orders : 0;
+    return a;
+  }
+  function prodAgg(rows, byVariant) {
+    var P = S().P, m = {}, list = [];
+    rows.forEach(function (o) {
+      o.items.forEach(function (it) {
+        var p = P[it[0]] || ['Unknown product', '', ''], k = byVariant ? String(it[0]) : low(p[0]).trim();
+        var a = m[k];
+        if (!a) { a = m[k] = { name: p[0] || 'Unknown product', variant: byVariant ? p[1] : '', sku: byVariant ? p[2] : '', pcs: 0, net: 0, orders: 0, lastNo: '', ch: [0, 0, 0, 0, 0, 0, 0, 0], vars: {} }; list.push(a); }
+        a.pcs += it[1]; a.net += it[2]; a.ch[o.ch] += it[1];
+        if (a.lastNo !== o.no) { a.orders++; a.lastNo = o.no; }
+        if (!byVariant) a.vars[it[0]] = 1;
+      });
+    });
+    list.forEach(function (a) { a.nv = Object.keys(a.vars).length; });
+    return list;
+  }
+  function bucketKey(d, g) { if (g === 'day') return d; if (g === 'month') return d.slice(0, 7); var wd = (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7; return isoAdd(d, -wd); }
+  function bucketList(r, g) { var out = [], seen = {}; for (var d = r[0]; d <= r[1]; d = isoAdd(d, 1)) { var b = bucketKey(d, g); if (!seen[b]) { seen[b] = 1; out.push(b); } } return out; }
+  function bucketLabel(b, g, long) {
+    if (g === 'month') return MON[+b.slice(5, 7) - 1] + (long || b.slice(5, 7) === '01' ? ' ' + b.slice(0, 4) : '');
+    if (g === 'week') return (long ? 'Week of ' : '') + fmtD(b, !!long);
+    return fmtD(b, !!long);
+  }
+  function autoGrain(r) { var k = dayCount(r[0], r[1]); return k <= 62 ? 'day' : k <= 200 ? 'week' : 'month'; }
+
+  // ---------- the filter bar shared by every Sales page ----------
+  function sfBar(withSearchHint) {
+    var f = state.sf, all = S().O, r = salesRange();
+    var chHas = [0, 0, 0, 0, 0, 0, 0, 0]; all.forEach(function (o) { chHas[o.ch]++; });
+    var h = ['<div class="sfbar" role="group" aria-label="Sales filters"><div class="sfrow">'];
+    h.push('<label class="sfl">Dates<select class="cellsel" data-s-range aria-label="Dates">' + RANGES.map(function (x) { return '<option value="' + x[0] + '"' + (f.range === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>');
+    if (f.range === 'custom') h.push('<label class="sfl">From<input type="date" class="cellsel" data-s-from value="' + esc(r[0]) + '" min="2025-01-01" max="' + today() + '"></label><label class="sfl">To<input type="date" class="cellsel" data-s-to value="' + esc(r[1]) + '" min="2025-01-01" max="' + today() + '"></label>');
+    h.push('<label class="sfl">Compare with<select class="cellsel" data-s-cmp><option value="prev"' + (f.cmp === 'prev' ? ' selected' : '') + '>The period before</option><option value="ly"' + (f.cmp === 'ly' ? ' selected' : '') + '>Same dates last year</option><option value="off"' + (f.cmp === 'off' ? ' selected' : '') + '>Nothing</option></select></label>');
+    h.push('<label class="sfl">Country<select class="cellsel" data-s-country><option value="">All countries</option>' + S().countries.map(function (c) { return '<option value="' + esc(c) + '"' + (f.country === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label>');
+    h.push('<div class="sfl"><span>Sales figure</span>' + segRow('s-m', f.m, [['net', 'Net sales'], ['total', 'Total sales']], 'Sales figure') + '</div>');
+    h.push('</div><div class="schips" role="group" aria-label="Channels"><button type="button" class="schip" data-s-ch="all" aria-pressed="' + !f.ch.length + '">All channels</button>');
+    SCH.forEach(function (c, i) {
+      var on = f.ch.indexOf(i) > -1;
+      h.push('<button type="button" class="schip' + (chHas[i] ? '' : ' none') + '" data-s-ch="' + i + '" aria-pressed="' + on + '"' + (chHas[i] ? '' : ' title="' + esc(SNOTE[i] || 'No orders yet') + '"') + '><i style="background:' + SCOL[i] + '"></i>' + esc(c) + '</button>');
+    });
+    h.push('</div><p class="sfnote">' + esc(fmtSpan(r)) + (cmpRange(r) ? ' · compared with ' + esc(fmtSpan(cmpRange(r))) : '') + (withSearchHint ? ' · use the search box to find a product, SKU or order' : '') + '</p></div>');
+    return h.join('');
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t.closest || !t.closest('.sfbar, .shead')) return;
+    var f = state.sf;
+    if (t.hasAttribute('data-s-range')) { f.range = t.value; if (f.range === 'custom' && !f.from) { var r0 = salesRange(); f.from = r0[0]; f.to = r0[1]; } }
+    else if (t.hasAttribute('data-s-from')) f.from = t.value;
+    else if (t.hasAttribute('data-s-to')) f.to = t.value;
+    else if (t.hasAttribute('data-s-cmp')) f.cmp = t.value;
+    else if (t.hasAttribute('data-s-country')) f.country = t.value;
+    else return;
+    saveSf(); renderPage();
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-s-ch], [data-s-m], [data-s-grain], [data-s-cm], [data-s-pg], [data-s-mx], [data-s-mg], [data-s-go]');
+    if (!b || !isSales()) return;
+    var f = state.sf;
+    if (b.hasAttribute('data-s-ch')) {
+      var v = b.getAttribute('data-s-ch');
+      if (v === 'all') f.ch = [];
+      else { v = +v; var at = f.ch.indexOf(v); if (at > -1) f.ch.splice(at, 1); else f.ch.push(v); f.ch.sort(); if (f.ch.length === SCH.length) f.ch = []; }
+    }
+    else if (b.hasAttribute('data-s-m')) f.m = b.getAttribute('data-s-m');
+    else if (b.hasAttribute('data-s-grain')) f.grain = b.getAttribute('data-s-grain');
+    else if (b.hasAttribute('data-s-cm')) f.cm = b.getAttribute('data-s-cm');
+    else if (b.hasAttribute('data-s-pg')) f.pg = b.getAttribute('data-s-pg');
+    else if (b.hasAttribute('data-s-mx')) f.mx = b.getAttribute('data-s-mx');
+    else if (b.hasAttribute('data-s-mg')) f.mg = b.getAttribute('data-s-mg');
+    else if (b.hasAttribute('data-s-go')) { var g = b.getAttribute('data-s-go').split('|'); if (g[1] === 'ch') { f.ch = [+g[2]]; } showPage(g[0]); return; }
+    saveSf(); renderPage();
+  });
+
+  // ---------- page frame: loading, errors, header ----------
+  function salesFrame(id, title, intro, csvSid) {
+    var el = $('page-' + id);
+    var head = '<div class="page-head shead"><div class="grow"><h1>' + esc(title) + '</h1><p>' + intro + '</p></div>' + (csvSid && state.sales ? csvBtn(csvSid) : '') + '</div>';
+    if (!state.sales) {
+      loadSales(false);
+      el.innerHTML = head + (state.salesErr ? '<p class="empty">' + esc(state.salesErr) + ' <button type="button" class="linkbtn" style="display:inline" data-s-retry="1">Try again</button></p>' : '<p class="empty loading">Loading every order since 1 Jan 2025…</p>');
+      return null;
+    }
+    loadSales(false); // refreshes in the background when the copy is more than 10 minutes old
+    return { el: el, head: head };
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-s-retry]')) { state.salesErr = ''; loadSales(true); renderPage(); } });
+  function sStamp() { var s = S(); return s.last ? 'Orders up to ' + fmtD(s.last, true) + '. New orders are added every morning at 7:20am Perth.' : ''; }
+
+  // ---------- Overview ----------
+  function renderSales() {
+    var fr = salesFrame('sales', 'Sales', 'Every Shopify order since 1 Jan 2025, split into eight channels. Myer includes the orders that come through Mirakl. ' + esc(sStamp()));
+    if (!fr) return;
+    var r = salesRange(), cr = cmpRange(r), rows = sRows(r), crow = cr ? sRows(cr) : null;
+    var a = sAgg(rows), c = crow ? sAgg(crow) : null, f = state.sf, M = f.m === 'total' ? 'Total sales' : 'Net sales';
+    var early = cr && cr[0] < (S().first || '2025-01-01');
+    var h = [fr.head, sfBar(false)];
+    var tile = function (k, v, d, sub) { return '<div class="stile"><span class="k">' + k + '</span><span class="v num">' + v + '</span><span class="d">' + d + (sub ? '<span class="dim">' + sub + '</span>' : '') + '</span></div>'; };
+    var vs = function (x, mny) { return c ? (mny ? money(x) : n(Math.round(x))) + ' ' + cmpName() : ''; };
+    h.push('<div class="stiles">' +
+      tile(M, money(a.v), delta(a.v, c && c.v, 1), vs(c && c.v, 1)) +
+      tile('Orders', n(a.orders), delta(a.orders, c && c.orders), vs(c && c.orders)) +
+      tile('Average order', money(a.aov), delta(a.aov, c && c.aov, 1), vs(c && c.aov, 1)) +
+      tile('Pieces sold', n(a.pcs), delta(a.pcs, c && c.pcs), vs(c && c.pcs)) +
+      tile('Discounts given', money(a.disc), delta(a.disc, c && c.disc, 1), a.gross ? pct(a.disc / a.gross, 1) + ' of gross sales' : '') +
+      tile('Refunds', money(a.ret), delta(a.ret, c && c.ret, 1), a.gross ? pct(a.ret / a.gross, 1) + ' of gross sales' : '') +
+      '</div>');
+    if (early) h.push('<p class="sfnote">The comparison starts before 1 Jan 2025, when this history begins, so it is lower than it really was.</p>');
+    // over time
+    var g = f.grain === 'auto' ? autoGrain(r) : f.grain;
+    h.push('<section class="panel spanel"><div class="sph"><div><h2>' + (f.cm === 'orders' ? 'Orders' : f.cm === 'pcs' ? 'Pieces sold' : M) + ' over time</h2><p>By channel, a bar for each ' + g + (c ? '. The dashed line is ' + cmpName() + '.' : '.') + '</p></div><div class="tools">' +
+      segRow('s-cm', f.cm, [['sales', 'Sales'], ['orders', 'Orders'], ['pcs', 'Pieces']], 'Show') +
+      segRow('s-grain', f.grain, [['auto', 'Auto'], ['day', 'Day'], ['week', 'Week'], ['month', 'Month']], 'Bar for each') + '</div></div>' +
+      '<div class="slegend" id="sLegend"></div><div class="schart" id="sChart"></div></section>');
+    // channels + products
+    var chList = SCH.map(function (nm, i) { return { i: i, v: a.ch[i], o: a.chO[i], pv: c ? c.ch[i] : null }; }).filter(function (x) { return !f.ch.length || f.ch.indexOf(x.i) > -1; });
+    chList.sort(function (x, y) { return y.v - x.v || x.i - y.i; });
+    var chMax = Math.max.apply(null, chList.map(function (x) { return x.v; }).concat([1]));
+    h.push('<div class="sgrid"><section class="panel"><h2>By channel</h2><p>' + M + ', share of the total and the change against ' + cmpName() + '.</p><div class="sbars">' + chList.map(function (x) {
+      return '<button type="button" class="sbar" data-s-go="sales-ch|ch|' + x.i + '" title="See ' + esc(SCH[x.i]) + ' month by month"><span class="n"><i style="background:' + SCOL[x.i] + '"></i>' + esc(SCH[x.i]) + '</span><span class="t"><span class="f" style="width:' + (x.v / chMax * 100).toFixed(2) + '%;background:' + SCOL[x.i] + '"></span></span><span class="v num">' + money(x.v) + '<small>' + (a.v ? pct(x.v / a.v) : '0%') + '</small></span><span class="dd num">' + (x.v || x.pv ? delta(x.v, x.pv, 1) : '') + '</span>' +
+        (!x.v && !x.o && SNOTE[x.i] ? '<span class="note">' + esc(SNOTE[x.i]) + '</span>' : '<span class="note">' + n(x.o) + ' order' + (x.o === 1 ? '' : 's') + '</span>') + '</button>';
+    }).join('') + '</div></section>');
+    var top = prodAgg(rows, false).sort(function (x, y) { return y.net - x.net || y.pcs - x.pcs; }).slice(0, 10), tMax = top.length ? top[0].net : 1;
+    h.push('<section class="panel"><h2>Top products</h2><p>By net sales (product price after discounts and refunds).</p>' + (top.length ? '<ol class="stop">' + top.map(function (p) {
+      return '<li><span class="n">' + esc(p.name) + '<small>' + n(p.pcs) + ' pcs · ' + n(p.orders) + ' order' + (p.orders === 1 ? '' : 's') + '</small></span><span class="t"><span class="f" style="width:' + (p.net / (tMax || 1) * 100).toFixed(2) + '%"></span></span><span class="v num">' + money(p.net) + '</span></li>';
+    }).join('') + '</ol><button type="button" class="linkbtn" data-s-go="sales-prod">See every product</button>' : '<p class="empty">No sales in these dates.</p>') + '</section></div>');
+    // countries + days of the week
+    var byC = {}; rows.forEach(function (o) { var k = o.co || 'Unknown'; byC[k] = (byC[k] || 0) + sMeasure(o); });
+    var cl = Object.keys(byC).map(function (k) { return [k, byC[k]]; }).sort(function (x, y) { return y[1] - x[1]; }), cTop = cl.slice(0, 7), cRest = cl.slice(7).reduce(function (t, x) { return t + x[1]; }, 0);
+    if (cRest) cTop.push(['Other countries', cRest]);
+    var cMax = Math.max.apply(null, cTop.map(function (x) { return x[1]; }).concat([1]));
+    var wd = [0, 0, 0, 0, 0, 0, 0], wdN = [0, 0, 0, 0, 0, 0, 0];
+    for (var d = r[0]; d <= r[1]; d = isoAdd(d, 1)) wdN[(new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7]++;
+    rows.forEach(function (o) { wd[(new Date(o.d + 'T00:00:00Z').getUTCDay() + 6) % 7] += sMeasure(o); });
+    var wdA = wd.map(function (v, i) { return wdN[i] ? v / wdN[i] : 0; }), wMax = Math.max.apply(null, wdA.concat([1]));
+    h.push('<div class="sgrid"><section class="panel"><h2>Countries</h2><p>' + M + ' by the country the order ships to.</p><div class="sbars plain">' + (cTop.length ? cTop.map(function (x) {
+      return '<div class="sbar"><span class="n">' + esc(x[0]) + '</span><span class="t"><span class="f" style="width:' + (x[1] / cMax * 100).toFixed(2) + '%"></span></span><span class="v num">' + money(x[1]) + '<small>' + (a.v ? pct(x[1] / a.v) : '') + '</small></span></div>';
+    }).join('') : '<p class="empty">No sales in these dates.</p>') + '</div></section>' +
+      '<section class="panel"><h2>Day of the week</h2><p>Average ' + M.toLowerCase() + ' a day, by the day the order was placed (Perth time).</p><div class="sbars plain">' + ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(function (nm, i) {
+        return '<div class="sbar"><span class="n">' + nm + '</span><span class="t"><span class="f" style="width:' + (wdA[i] / wMax * 100).toFixed(2) + '%"></span></span><span class="v num">' + money(wdA[i]) + '</span></div>';
+      }).join('') + '</div></section></div>');
+    h.push('<p class="foot">Net sales are product sales after discounts and refunds, without shipping and tax. Total sales add shipping and tax. Each order counts on the day it was placed, and a refund comes off that same day. Cancelled orders are left out. Store includes Shopify POS and orders tagged “Bought in Store” in ShipStation.</p>');
+    fr.el.innerHTML = h.join('');
+    salesChart(rows, crow, r, cr, g);
+  }
+
+  // Stacked bars by channel for each day, week or month, with the comparison period as a dashed line.
+  function salesChart(rows, crow, r, cr, g) {
+    var box = $('sChart'); if (!box) return;
+    var f = state.sf, val = f.cm === 'orders' ? function () { return 1; } : f.cm === 'pcs' ? function (o) { return o.pcs; } : sMeasure;
+    var isMoney = f.cm === 'sales';
+    var B = bucketList(r, g), at = {}; B.forEach(function (b, i) { at[b] = i; });
+    var S8 = B.map(function () { return [0, 0, 0, 0, 0, 0, 0, 0]; });
+    rows.forEach(function (o) { var i = at[bucketKey(o.d, g)]; if (i != null) S8[i][o.ch] += val(o); });
+    var tot = S8.map(function (s) { return s.reduce(function (t, v) { return t + v; }, 0); });
+    var cmp = null;
+    if (crow && cr) {
+      var CB = bucketList(cr, g), cat = {}; CB.forEach(function (b, i) { cat[b] = i; });
+      cmp = CB.map(function () { return 0; });
+      crow.forEach(function (o) { var i = cat[bucketKey(o.d, g)]; if (i != null) cmp[i] += val(o); });
+      cmp = cmp.slice(0, B.length); cmp.labels = CB;
+    }
+    var used = [0, 1, 2, 3, 4, 5, 6, 7].filter(function (i) { return S8.some(function (s) { return s[i]; }); });
+    var fmtV = function (v) { return isMoney ? money(v) : n(Math.round(v)); };
+    $('sLegend').innerHTML = used.map(function (i) { return '<span><i style="background:' + SCOL[i] + '"></i>' + esc(SCH[i]) + '</span>'; }).join('') + (cmp ? '<span><i class="dash"></i>' + esc(cmpName().replace(/^the /, '').replace(/^./, function (x) { return x.toUpperCase(); })) + '</span>' : '');
+    var W = Math.max(320, Math.round(box.clientWidth || 800)), H = W < 560 ? 220 : 280, L = 54, R = 10, T = 14, Bm = 30;
+    var max = Math.max.apply(null, tot.concat(cmp || []).concat([0]));
+    var step0 = max > 0 ? niceStep(max / 4) : 1, top = Math.max(step0, Math.ceil(max / step0) * step0);
+    var y = function (v) { return T + (H - T - Bm) * (1 - v / top); };
+    var step = (W - L - R) / B.length, bw = Math.max(1, Math.min(44, step * 0.72)), rad = bw >= 8 ? 3 : 0;
+    var s = ['<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc((f.cm === 'orders' ? 'Orders' : f.cm === 'pcs' ? 'Pieces sold' : 'Sales') + ' by ' + g + ', ' + fmtSpan(r) + '. Total ' + fmtV(tot.reduce(function (t, v) { return t + v; }, 0))) + '">'];
+    for (var k = 0; k <= top / step0 + 1e-9; k++) {
+      var gv = k * step0, gy = y(gv).toFixed(1);
+      s.push('<line class="sgrid-l' + (k ? '' : ' base') + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + gy + '" y2="' + gy + '"/><text class="sax" x="' + (L - 8) + '" y="' + (+gy + 4) + '" text-anchor="end">' + (isMoney ? moneyShort(gv) : n(gv)) + '</text>');
+    }
+    var every = Math.max(1, Math.ceil(B.length / Math.max(2, Math.floor((W - L - R) / 74))));
+    B.forEach(function (b, i) {
+      var cx = L + step * i + step / 2, x0 = cx - bw / 2, acc = 0;
+      s.push('<rect class="shov" data-i="' + i + '" x="' + (L + step * i).toFixed(1) + '" y="' + T + '" width="' + step.toFixed(1) + '" height="' + (H - T - Bm) + '"/>');
+      var segs = used.filter(function (c2) { return S8[i][c2] > 0; });
+      segs.forEach(function (c2, j) {
+        var v = S8[i][c2], y1 = y(acc + v), y0 = y(acc), last = j === segs.length - 1;
+        acc += v;
+        var gap = !last && y0 - y1 > 3 ? 2 : 0, yy = y1 + gap, hh = Math.max(0.5, y0 - yy);
+        if (last && rad && hh > rad) s.push('<path fill="' + SCOL[c2] + '" d="M' + x0.toFixed(1) + ',' + (yy + hh).toFixed(1) + 'V' + (yy + rad).toFixed(1) + 'Q' + x0.toFixed(1) + ',' + yy.toFixed(1) + ' ' + (x0 + rad).toFixed(1) + ',' + yy.toFixed(1) + 'H' + (x0 + bw - rad).toFixed(1) + 'Q' + (x0 + bw).toFixed(1) + ',' + yy.toFixed(1) + ' ' + (x0 + bw).toFixed(1) + ',' + (yy + rad).toFixed(1) + 'V' + (yy + hh).toFixed(1) + 'Z"/>');
+        else s.push('<rect fill="' + SCOL[c2] + '" x="' + x0.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hh.toFixed(1) + '"/>');
+      });
+      if (i % every === 0) s.push('<text class="sax" x="' + cx.toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle">' + esc(bucketLabel(b, g)) + '</text>');
+    });
+    if (cmp && cmp.length) {
+      var pts = cmp.map(function (v, i) { return (L + step * i + step / 2).toFixed(1) + ',' + y(v).toFixed(1); });
+      s.push(cmp.length > 1 ? '<polyline class="scmp" points="' + pts.join(' ') + '"/>' : '<line class="scmp" x1="' + (L + step * 0.1) + '" x2="' + (L + step * 0.9) + '" y1="' + y(cmp[0]) + '" y2="' + y(cmp[0]) + '"/>');
+    }
+    s.push('<rect class="shl" id="sHl" x="0" y="' + T + '" width="' + step.toFixed(1) + '" height="' + (H - T - Bm) + '" visibility="hidden"/>');
+    s.push('</svg>');
+    box.innerHTML = s.join('');
+    var svg = box.querySelector('svg'), hl = $('sHl');
+    svg.addEventListener('mousemove', function (e) {
+      var h0 = e.target.closest('.shov'); if (!h0) { hideSTip(); hl.setAttribute('visibility', 'hidden'); return; }
+      var i = +h0.getAttribute('data-i');
+      hl.setAttribute('x', h0.getAttribute('x')); hl.setAttribute('visibility', 'visible');
+      var parts = used.filter(function (c2) { return S8[i][c2]; }).sort(function (p, q) { return S8[i][q] - S8[i][p]; });
+      var html = '<b>' + esc(bucketLabel(B[i], g, true)) + '</b><div class="row tot"><span>Total</span><span>' + fmtV(tot[i]) + '</span></div>' +
+        (cmp && cmp.labels[i] ? '<div class="row dim2"><span>' + esc(bucketLabel(cmp.labels[i], g, true)) + '</span><span>' + fmtV(cmp[i] || 0) + '</span></div>' : '') +
+        parts.map(function (c2) { return '<div class="row"><span><i style="background:' + SCOL[c2] + '"></i>' + esc(SCH[c2]) + '</span><span>' + fmtV(S8[i][c2]) + '</span></div>'; }).join('');
+      showSTip(html, e);
+    });
+    svg.addEventListener('mouseleave', function () { hideSTip(); hl.setAttribute('visibility', 'hidden'); });
+  }
+  function niceStep(v) { if (v <= 0) return 1; var p = Math.pow(10, Math.floor(Math.log10(v))), x = v / p; return (x <= 1 ? 1 : x <= 2 ? 2 : x <= 2.5 ? 2.5 : x <= 5 ? 5 : 10) * p; }
+  var stipEl = null;
+  function showSTip(html, e) {
+    if (!stipEl) { stipEl = document.createElement('div'); stipEl.className = 'stip'; stipEl.setAttribute('role', 'tooltip'); document.body.appendChild(stipEl); }
+    stipEl.innerHTML = html; stipEl.style.display = 'block';
+    var w = stipEl.offsetWidth, hgt = stipEl.offsetHeight;
+    var x = e.clientX + 14, yy = e.clientY + 14;
+    if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+    if (yy + hgt > innerHeight - 8) yy = e.clientY - hgt - 14;
+    stipEl.style.left = Math.max(8, x) + 'px'; stipEl.style.top = Math.max(8, yy) + 'px';
+  }
+  function hideSTip() { if (stipEl) stipEl.style.display = 'none'; }
+  var sResize; window.addEventListener('resize', function () { clearTimeout(sResize); sResize = setTimeout(function () { if (state.page === 'sales' && state.sales) renderPage(); }, 200); });
+
+  // ---------- By channel: a row for each month (or week), a column for each channel ----------
+  function renderSalesCh() {
+    var fr = salesFrame('sales-ch', 'Sales by channel', 'A row for each month or week, a column for each channel, with totals. ' + esc(sStamp()), 'sales-ch');
+    if (!fr) return;
+    var f = state.sf, r = salesRange(), rows = sRows(r), g = f.mg === 'week' ? 'week' : f.mg === 'day' ? 'day' : 'month';
+    var B = bucketList(r, g), at = {}; B.forEach(function (b, i) { at[b] = i; });
+    var mv = f.mx === 'orders' ? function () { return 1; } : f.mx === 'pcs' ? function (o) { return o.pcs; } : f.mx === 'total' ? function (o) { return o.total; } : function (o) { return o.net; };
+    var isMoney = f.mx === 'net' || f.mx === 'total';
+    var cols = SCH.map(function (x, i) { return i; }).filter(function (i) { return !f.ch.length || f.ch.indexOf(i) > -1; });
+    var M = B.map(function () { return [0, 0, 0, 0, 0, 0, 0, 0]; }), colT = [0, 0, 0, 0, 0, 0, 0, 0];
+    rows.forEach(function (o) { var i = at[bucketKey(o.d, g)]; if (i == null) return; var v = mv(o); M[i][o.ch] += v; colT[o.ch] += v; });
+    var grand = cols.reduce(function (t, i) { return t + colT[i]; }, 0);
+    var fv = function (v) { return v ? (isMoney ? money(v) : n(Math.round(v))) : '<span class="dim">–</span>'; };
+    var h = [fr.head, sfBar(false)];
+    h.push('<div class="controls groups" style="border:0"><div class="tools">' + segRow('s-mx', f.mx, [['net', 'Net sales'], ['total', 'Total sales'], ['orders', 'Orders'], ['pcs', 'Pieces']], 'Show') + segRow('s-mg', g, [['month', 'Month'], ['week', 'Week'], ['day', 'Day']], 'A row for each') + '</div></div>');
+    h.push('<div class="ssum">' + cols.filter(function (i) { return colT[i]; }).map(function (i) { return '<span><i style="background:' + SCOL[i] + '"></i>' + esc(SCH[i]) + ' <b class="num">' + fv(colT[i]) + '</b> <span class="dim">' + (grand ? pct(colT[i] / grand) : '') + '</span></span>'; }).join('') + '<span>All <b class="num">' + fv(grand) + '</b></span></div>');
+    h.push('<div class="tablewrap"><table class="plain sortable stable" data-sid="sales-ch"><thead><tr><th>' + (g === 'month' ? 'Month' : g === 'week' ? 'Week of' : 'Day') + '</th>' + cols.map(function (i) { return '<th class="r"><i class="sw" style="background:' + SCOL[i] + '"></i>' + esc(SCH[i]) + '</th>'; }).join('') + '<th class="r">All channels</th></tr></thead><tbody>');
+    B.slice().reverse().forEach(function (b) {
+      var i = at[b], rt = cols.reduce(function (t, c) { return t + M[i][c]; }, 0);
+      h.push('<tr><td data-sv="' + b + '">' + esc(bucketLabel(b, g, true)) + '</td>' + cols.map(function (c) { return '<td class="r num" data-sv="' + M[i][c].toFixed(2) + '">' + fv(M[i][c]) + '</td>'; }).join('') + '<td class="r num strong" data-sv="' + rt.toFixed(2) + '">' + fv(rt) + '</td></tr>');
+    });
+    h.push('</tbody><tfoot><tr><td class="pk"></td><td>Total</td>' + cols.map(function (c) { return '<td class="r num">' + fv(colT[c]) + '</td>'; }).join('') + '<td class="r num">' + fv(grand) + '</td></tr>' +
+      '<tr class="share"><td class="pk"></td><td>Share</td>' + cols.map(function (c) { return '<td class="r num">' + (grand ? pct(colT[c] / grand, 1) : '–') + '</td>'; }).join('') + '<td class="r num">100%</td></tr></tfoot></table></div>');
+    if (!f.ch.length || f.ch.indexOf(3) > -1) if (!colT[3]) h.push('<p class="sfnote">Amazon: ' + esc(SNOTE[3]) + '</p>');
+    fr.el.innerHTML = h.join('');
+    sortTables(fr.el);
+  }
+
+  // ---------- By product ----------
+  function renderSalesProd() {
+    var fr = salesFrame('sales-prod', 'Sales by product', 'Pieces and net sales for each product in these dates, with the pieces each channel sold. ' + esc(sStamp()), 'sales-prod');
+    if (!fr) return;
+    var f = state.sf, r = salesRange(), rows = sRows(r), byV = f.pg === 'variant';
+    var cr = cmpRange(r), cmpMap = {};
+    if (cr) prodAgg(sRows(cr), byV).forEach(function (p) { cmpMap[low(p.name + '|' + p.variant + '|' + p.sku)] = p; });
+    var list = prodAgg(rows, byV).filter(function (p) { return matchQ(p.name + ' ' + p.variant + ' ' + p.sku); });
+    list.sort(function (x, y) { return y.net - x.net || y.pcs - x.pcs; });
+    var cols = SCH.map(function (x, i) { return i; }).filter(function (i) { return (!f.ch.length || f.ch.indexOf(i) > -1) && list.some(function (p) { return p.ch[i]; }); });
+    var T = { pcs: 0, net: 0, orders: 0, ch: [0, 0, 0, 0, 0, 0, 0, 0] };
+    list.forEach(function (p) { T.pcs += p.pcs; T.net += p.net; p.ch.forEach(function (v, i) { T.ch[i] += v; }); });
+    var ordersWith = rows.filter(function (o) { return o.items.some(function (it) { var p = S().P[it[0]] || ['']; return matchQ(p.join(' ')); }); }).length;
+    var h = [fr.head, sfBar(true)];
+    h.push('<div class="controls groups" style="border:0"><div class="tools">' + segRow('s-pg', f.pg, [['product', 'Product'], ['variant', 'Product and variant']], 'A row for each') + '</div></div>');
+    h.push('<div class="ssum"><span>Products <b class="num">' + n(list.length) + '</b></span><span>Pieces <b class="num">' + n(T.pcs) + '</b></span><span>Net sales <b class="num">' + money(T.net) + '</b></span><span>Orders <b class="num">' + n(ordersWith) + '</b></span><span>Average price <b class="num">' + money(T.pcs ? T.net / T.pcs : 0) + '</b></span></div>');
+    if (!list.length) { h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'No sales in these dates.') + '</p>'); fr.el.innerHTML = h.join(''); return; }
+    h.push('<div class="tablewrap"><table class="plain sortable stable" data-sid="sales-prod"><thead><tr><th>Product</th>' + (byV ? '<th>Variant</th><th>SKU</th>' : '<th class="r">Variants</th>') + '<th class="r">Pieces</th><th class="r">Orders</th><th class="r">Net sales</th><th class="r">Share</th><th class="r">Average price</th>' + (cr ? '<th class="r">Net sales ' + esc(cmpName().replace(/^the /, '')) + '</th><th class="r">Change</th>' : '') + cols.map(function (i) { return '<th class="r"><i class="sw" style="background:' + SCOL[i] + '"></i>' + esc(SCH[i]) + ' pcs</th>'; }).join('') + '</tr></thead><tbody>');
+    list.forEach(function (p) {
+      var pc = cmpMap[low(p.name + '|' + p.variant + '|' + p.sku)], pv = pc ? pc.net : 0, chg = pv ? (p.net / pv - 1) : null;
+      h.push('<tr><td class="p">' + esc(p.name) + '</td>' + (byV ? '<td class="p">' + esc(p.variant || '–') + '</td><td>' + esc(p.sku || '–') + '</td>' : '<td class="r num">' + n(p.nv) + '</td>') +
+        '<td class="r num">' + n(p.pcs) + '</td><td class="r num">' + n(p.orders) + '</td><td class="r num" data-sv="' + p.net.toFixed(2) + '">' + money(p.net) + '</td><td class="r num" data-sv="' + (T.net ? p.net / T.net : 0).toFixed(5) + '">' + (T.net ? pct(p.net / T.net, 1) : '–') + '</td><td class="r num" data-sv="' + (p.pcs ? p.net / p.pcs : 0).toFixed(2) + '">' + (p.pcs ? money(p.net / p.pcs) : '–') + '</td>' +
+        (cr ? '<td class="r num" data-sv="' + pv.toFixed(2) + '">' + (pv ? money(pv) : '<span class="dim">–</span>') + '</td><td class="r num" data-sv="' + (chg == null ? (p.net ? 999 : '') : chg.toFixed(4)) + '">' + (chg == null ? (p.net ? '<span class="sdelta">new</span>' : '–') : delta(p.net, pv, 1)) + '</td>' : '') +
+        cols.map(function (i) { return '<td class="r num">' + (p.ch[i] ? n(p.ch[i]) : '<span class="dim">–</span>') + '</td>'; }).join('') + '</tr>');
+    });
+    h.push('</tbody><tfoot><tr><td class="pk"></td><td>Total</td>' + (byV ? '<td></td><td></td>' : '<td></td>') + '<td class="r num">' + n(T.pcs) + '</td><td class="r num">' + n(ordersWith) + '</td><td class="r num">' + money(T.net) + '</td><td class="r num">100%</td><td class="r num">' + money(T.pcs ? T.net / T.pcs : 0) + '</td>' + (cr ? '<td></td><td></td>' : '') + cols.map(function (i) { return '<td class="r num">' + n(T.ch[i]) + '</td>'; }).join('') + '</tr></tfoot></table></div>');
+    h.push('<p class="sfnote">Net sales here are the product lines after discounts and refunds. Shipping and tax are not split by product, so the Total sales switch does not change this page.</p>');
+    fr.el.innerHTML = h.join('');
+    sortTables(fr.el);
+  }
+
+  // ---------- Orders ----------
+  function renderSalesOrders() {
+    var fr = salesFrame('sales-orders', 'Sales orders', 'Every order in these dates, newest first, with how its total adds up. ' + esc(sStamp()), 'sales-orders');
+    if (!fr) return;
+    var r = salesRange(), P = S().P;
+    var rows = sRows(r).filter(function (o) { return matchQ(o.no + ' ' + SCH[o.ch] + ' ' + o.co + ' ' + o.items.map(function (it) { return (P[it[0]] || []).join(' '); }).join(' ')); }).reverse();
+    var a = sAgg(rows);
+    var h = [fr.head, sfBar(true)];
+    h.push('<div class="ssum"><span>Orders <b class="num">' + n(a.orders) + '</b></span><span>Pieces <b class="num">' + n(a.pcs) + '</b></span><span>Gross <b class="num">' + money(a.gross) + '</b></span><span>Discounts <b class="num">' + money(a.disc) + '</b></span><span>Refunds <b class="num">' + money(a.ret) + '</b></span><span>Net sales <b class="num">' + money(a.net) + '</b></span><span>Shipping <b class="num">' + money(a.ship) + '</b></span><span>Tax <b class="num">' + money(a.tax) + '</b></span><span>Total sales <b class="num">' + money(a.total) + '</b></span></div>');
+    if (!rows.length) { h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'No orders in these dates.') + '</p>'); fr.el.innerHTML = h.join(''); return; }
+    h.push('<div class="tablewrap"><table class="plain sortable stable" data-sid="sales-orders"><thead><tr><th>Order</th><th>Date</th><th>Channel</th><th>Country</th><th>Products</th><th class="r">Pieces</th><th class="r">Gross</th><th class="r">Discounts</th><th class="r">Refunds</th><th class="r">Net sales</th><th class="r">Shipping</th><th class="r">Tax</th><th class="r">Total</th><th>Payment</th></tr></thead><tbody>');
+    rows.forEach(function (o) {
+      var prods = o.items.map(function (it) { var p = P[it[0]] || ['?']; return p[0] + (it[1] > 1 ? ' ×' + it[1] : ''); }).join(', ');
+      var m2 = function (v) { return v ? money(v, 2) : '<span class="dim">–</span>'; };
+      h.push('<tr><td data-sv="' + esc(o.no.replace(/\D/g, '').padStart(8, '0')) + '">' + esc(o.no) + '</td><td data-sv="' + o.d + '">' + esc(fmtD(o.d, true)) + '</td><td><i class="sw" style="background:' + SCOL[o.ch] + '"></i>' + esc(SCH[o.ch]) + '</td><td>' + esc(o.co || '–') + '</td><td class="p sprods">' + esc(prods || '–') + '</td><td class="r num">' + n(o.pcs) + '</td>' +
+        '<td class="r num" data-sv="' + o.gross + '">' + m2(o.gross) + '</td><td class="r num" data-sv="' + o.disc + '">' + m2(o.disc) + '</td><td class="r num" data-sv="' + o.ret + '">' + m2(o.ret) + '</td><td class="r num" data-sv="' + o.net + '">' + money(o.net, 2) + '</td><td class="r num" data-sv="' + o.ship + '">' + m2(o.ship) + '</td><td class="r num" data-sv="' + o.tax + '">' + m2(o.tax) + '</td><td class="r num" data-sv="' + o.total + '">' + money(o.total, 2) + '</td><td>' + esc(o.st) + '</td></tr>');
+    });
+    h.push('</tbody><tfoot><tr><td class="pk"></td><td>Total</td><td></td><td></td><td></td><td></td><td class="r num">' + n(a.pcs) + '</td><td class="r num">' + money(a.gross, 2) + '</td><td class="r num">' + money(a.disc, 2) + '</td><td class="r num">' + money(a.ret, 2) + '</td><td class="r num">' + money(a.net, 2) + '</td><td class="r num">' + money(a.ship, 2) + '</td><td class="r num">' + money(a.tax, 2) + '</td><td class="r num">' + money(a.total, 2) + '</td><td></td></tr></tfoot></table></div>');
+    fr.el.innerHTML = h.join('');
+    sortTables(fr.el);
+  }
   function unsentPOs() { return (D().pos || []).filter(function (p) { return !p.sent && p.file; }); }
   state.page = 'today'; state.poF = 'Gai'; state.ordF = 'open'; state.ordFac = ''; state.sugQty = {}; state.sugOff = {}; state.test = false;
   var LINE_STATUSES = ['To order', 'Ordered', 'Arrived', 'On hold', 'Cancelled'];
@@ -1552,7 +2050,7 @@
     return '<div class="dl" data-dl="' + sid + '"><button type="button" class="btn dl-btn" aria-haspopup="menu" aria-expanded="false">' + (label || 'Download CSV') + ' <span aria-hidden="true">▾</span></button>' +
       '<div class="dl-menu" role="menu"><button type="button" role="menuitem" data-dlm="all">All rows</button><button type="button" role="menuitem" data-dlm="page">This page</button><button type="button" role="menuitem" data-dlm="sel">Selected rows</button></div></div>';
   }
-  var CSVNAME = { order: 'what-to-order', 'po-wait': 'next-po', orders: 'customer-orders', pos: 'purchase-orders', xs: 'xs-order-list', 'amz-check': 'amazon-stock-check', 'xs-sug': 'restock-for-amazon' };
+  var CSVNAME = { 'sales-ch': 'sales-by-channel', 'sales-prod': 'sales-by-product', 'sales-orders': 'sales-orders', order: 'what-to-order', 'po-wait': 'next-po', orders: 'customer-orders', pos: 'purchase-orders', xs: 'xs-order-list', 'amz-check': 'amazon-stock-check', 'xs-sug': 'restock-for-amazon' };
   function dlCounts(sid) {
     if (sid === 'products') { var v = visible(); return { all: v.length, page: Math.min(state.psize, Math.max(0, v.length - (state.pg.products || 0) * state.psize)), sel: v.filter(function (r) { return r.sku && state.sel[r.sku]; }).length }; }
     var t = document.querySelector('table[data-sid="' + sid + '"]'); if (!t) return { all: 0, page: 0, sel: 0 };
@@ -1628,7 +2126,7 @@
     closeSide();
     renderPages(); renderPage();
     if (id === 'products') { renderTabs(); syncBulk(); }
-    $('search').placeholder = id === 'orders' ? 'Search order, customer or product' : id === 'settings' ? 'Search settings' : id === 'ship' ? 'Search PI, product or tracking' : 'Search product, colour or SKU';
+    $('search').placeholder = id === 'sales-orders' ? 'Search order, product or country' : id === 'sales-prod' ? 'Search product or SKU' : id === 'orders' ? 'Search order, customer or product' : id === 'settings' ? 'Search settings' : id === 'ship' ? 'Search PI, product or tracking' : 'Search product, colour or SKU';
   }
   // How old a date like "2026-12-14 10:38", "2026-12-11" or "14 Dec 2026, 10:38" is, in whole days (null if unreadable).
   function parseWhen(v) {
@@ -1651,6 +2149,10 @@
     freshChip();
     var p = state.page;
     if (p === 'today') renderToday();
+    else if (p === 'sales') renderSales();
+    else if (p === 'sales-ch') renderSalesCh();
+    else if (p === 'sales-prod') renderSalesProd();
+    else if (p === 'sales-orders') renderSalesOrders();
     else if (p === 'order') renderOrder();
     else if (p === 'po') renderPO();
     else if (p === 'orders') renderOrders();
@@ -3211,7 +3713,7 @@
 
   $('signinForm').addEventListener('submit', function (e) { e.preventDefault(); if (!$('pw').value) return; setPw($('pw').value, $('remember').checked); load(); });
   $('signout').addEventListener('click', function () { clearPw(); $('pw').value = ''; showSignin(''); });
-  $('reload').addEventListener('click', load);
+  $('reload').addEventListener('click', function () { load(); if (isSales()) { state.salesErr = ''; loadSales(true); } });
   $('search').addEventListener('input', function (e) { state.q = e.target.value; renderPage(); });
   $('factory').addEventListener('change', function (e) { state.factory = e.target.value; renderTable(); });
   $('csvSlot').innerHTML = csvBtn('products');
