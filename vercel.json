@@ -28,6 +28,9 @@
   "functions": {
     "api/shipments.js": {
       "maxDuration": 60
+    },
+    "api/sales.js": {
+      "maxDuration": 60
     }
   },
   "crons": [
