@@ -4,17 +4,19 @@
 //
 // GET                         -> { orders, products, lines, updated }   (dashboard password)
 // POST { action: 'upsert', orders: [...], lines: [...] }          (n8n, x-dashboard-key) adds or updates by Order no. / Line ID
-// POST { action: 'import', ids: [...] }                           (dashboard password) loads history spreadsheets once
+// POST { action: 'fees', rows: [[orderNo, gateway, fees]] }      (n8n) fills Gateway and Payment fees only
 //
 // Channels (8): Website, Store, Myer, Amazon, Wolf & Badger, TikTok Shop, Manual, Other.
 // Net sales = after discounts and refunds, before tax and shipping. Total sales = what the customer paid (Shopify's figure).
+// Payment fees = the fees Shopify Payments charged on the order (exact). Marketplace commissions and PayPal/Afterpay fees
+// are worked out on the page from the rates in Settings.
 
 import { createHash } from 'node:crypto';
 import { sender, signedIn, same, readBody } from './_lib/http.js';
 import { sheetsReady, readTabs, toObjects, appendRows, ensureTab, writeCells, colLetter } from './_lib/google.js';
 
 export const TABS = {
-  'Sales orders': ['Order no.', 'Order ID', 'Date', 'Channel', 'Source', 'Country', 'Pieces', 'Gross sales', 'Discounts', 'Returns', 'Net sales', 'Shipping', 'Tax', 'Total sales', 'Status', 'Updated'],
+  'Sales orders': ['Order no.', 'Order ID', 'Date', 'Channel', 'Source', 'Country', 'Pieces', 'Gross sales', 'Discounts', 'Returns', 'Net sales', 'Shipping', 'Tax', 'Total sales', 'Status', 'Updated', 'Gateway', 'Payment fees'],
   'Sales lines': ['Line ID', 'Order no.', 'Date', 'Channel', 'Country', 'Product', 'Variant', 'SKU', 'Qty', 'Net qty', 'Unit price', 'Net sales', 'Status']
 };
 const KEY = { 'Sales orders': 'Order no.', 'Sales lines': 'Line ID' };
@@ -43,11 +45,37 @@ function clean(col, v) {
   return v;
 }
 
+// Columns added later (Gateway, Payment fees) get their heading the first time they are written.
+async function headerUpToDate(name, t) {
+  const head = TABS[name], have = (t[0] || []).map(str);
+  if (have.length >= head.length && head.every((h, i) => have[i] === h)) return;
+  if (head.slice(0, have.length).some((h, i) => have[i] && have[i] !== h)) bad('The ' + name + ' headings are not what the dashboard expects.');
+  await writeCells([{ range: "'" + name + "'!A1", values: [head] }]);
+}
+
+// Fills only Gateway and Payment fees for orders that are already on the tab. rows: [[orderNo, gateway, fees]]
+async function setFees(rows) {
+  const name = 'Sales orders', head = TABS[name];
+  const t = (await readTabs([name]))[name] || [];
+  await headerUpToDate(name, t);
+  const by = {}; for (const r of rows) if (Array.isArray(r) && str(r[0])) by[str(r[0])] = [str(r[1]), r2(num(r[2]))];
+  const gi = head.indexOf('Gateway'), k = head.indexOf('Order no.');
+  const vals = []; let hit = 0;
+  for (let i = 1; i < t.length; i++) {
+    const row = t[i] || [], f = by[str(row[k])];
+    if (f) hit++;
+    vals.push(f || [row[gi] ?? '', row[gi + 1] ?? '']);
+  }
+  if (vals.length) await writeCells([{ range: "'" + name + "'!" + colLetter(gi + 1) + '2:' + colLetter(gi + 2) + (vals.length + 1), values: vals }]);
+  return { updated: hit, notFound: Object.keys(by).length - hit };
+}
+
 // Adds rows, or rewrites the row with the same key. rows: arrays in the tab's column order.
 async function upsertRows(name, rows) {
   if (!rows.length) return { added: 0, updated: 0 };
   const head = TABS[name], k = head.indexOf(KEY[name]);
   const t = (await readTabs([name]))[name] || [];
+  await headerUpToDate(name, t);
   const at = {}; for (let i = 1; i < t.length; i++) { const key = str((t[i] || [])[k]); if (key) at[key] = i + 1; }
   const seen = {}, add = [], cells = [];
   for (const row of rows) {
@@ -64,7 +92,7 @@ async function upsertRows(name, rows) {
 async function read() {
   const t = await readTabs(Object.keys(TABS));
   const oRows = toObjects(t['Sales orders'] || []), lRows = toObjects(t['Sales lines'] || []);
-  // Orders: [no, date, channel, country, pieces, gross, discounts, returns, net, shipping, tax, total, status]
+  // Orders: [no, date, channel, country, pieces, gross, discounts, returns, net, shipping, tax, total, status, gateway, payment fees]
   const idx = {}, orders = [];
   let updated = '';
   for (const r of oRows) {
@@ -73,7 +101,7 @@ async function read() {
     const no = str(r['Order no.']); if (!no || idx[no] !== undefined) continue;
     idx[no] = orders.length;
     orders.push([no, clean('Date', r['Date']), CHANNELS.includes(str(r['Channel'])) ? str(r['Channel']) : 'Other', str(r['Country']), num(r['Pieces']),
-      r2(num(r['Gross sales'])), r2(num(r['Discounts'])), r2(num(r['Returns'])), r2(num(r['Net sales'])), r2(num(r['Shipping'])), r2(num(r['Tax'])), r2(num(r['Total sales'])), st]);
+      r2(num(r['Gross sales'])), r2(num(r['Discounts'])), r2(num(r['Returns'])), r2(num(r['Net sales'])), r2(num(r['Shipping'])), r2(num(r['Tax'])), r2(num(r['Total sales'])), st, str(r['Gateway']), r2(num(r['Payment fees']))]);
     const u = clean('Updated', r['Updated']); if (u > updated) updated = u;
   }
   // Lines: [orderIndex, productIndex, pieces (after refunds), net sales]; products: [product, variant, sku]
@@ -114,6 +142,11 @@ export default async function handler(req, res) {
       const ro = await upsertRows('Sales orders', o.map(x => toRow('Sales orders', x)));
       const rl = await upsertRows('Sales lines', l.map(x => toRow('Sales lines', x)));
       return send(200, { ok: true, orders: ro, lines: rl });
+    }
+    if (b.action === 'fees') {
+      const rows = Array.isArray(b.rows) ? b.rows : [];
+      if (rows.length > 20000) bad('Too many rows in one go.');
+      return send(200, Object.assign({ ok: true }, await setFees(rows)));
     }
     bad('Unknown action.');
   } catch (e) {

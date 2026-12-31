@@ -27,12 +27,24 @@ const NUM_SETTINGS = {
   make_default: [0, 400], delivery_default: [0, 200],
   rising: [1, 10], slowing: [0, 1],
   gai_days: [1, 400], sandy_days: [1, 400],
-  xs_low: [0, 100], xs_target: [1, 500]
+  xs_low: [0, 100], xs_target: [1, 500],
+  fee_myer: [0, 60], fee_wb: [0, 60], fee_wb_tx: [0, 20], fee_wb_au: [0, 200], fee_wb_intl: [0, 200], fee_paypal: [0, 20], fee_paypal_fix: [0, 20], fee_afterpay: [0, 20], fee_afterpay_fix: [0, 20], fee_amazon: [0, 60], fee_tiktok: [0, 60]
 };
 // Settings that may not be on the sheet yet: the first change adds the row.
 const NEW_SETTINGS = {
   xs_low: ['Amazon: low when stock is at most', 'A piece listed on Amazon is suggested for restock when its stock (plus what is on order) is this or less.'],
-  xs_target: ['Amazon: top up to (pcs)', 'Suggested restock brings each piece listed on Amazon back up to this many in stock.']
+  xs_target: ['Amazon: top up to (pcs)', 'Suggested restock brings each piece listed on Amazon back up to this many in stock.'],
+  fee_myer: ["Myer: commission (%)", "Taken from the price the customer paid on Myer (GST included). The $99 monthly Mirakl subscription is left out of the Sales pages."],
+  fee_wb: ["Wolf & Badger: commission (%)", "Taken from the price the customer paid on Wolf & Badger. From the AUD rate card (Sept 2026)."],
+  fee_wb_tx: ["Wolf & Badger: transaction fee (%)", "Also taken from the price the customer paid. Rate card prices are before GST."],
+  fee_wb_au: ["Wolf & Badger: fee per Australian order ($)", "The operations fee for each order shipped within Australia."],
+  fee_wb_intl: ["Wolf & Badger: fee per overseas order ($)", "The operations fee for each order shipped overseas."],
+  fee_paypal: ["PayPal: fee (%)", "PayPal does not send its fees to Shopify. Add your PayPal rate so these orders show what you keep."],
+  fee_paypal_fix: ["PayPal: fee per order ($)", "The fixed part of the PayPal fee, if any."],
+  fee_afterpay: ["Afterpay: fee (%)", "Afterpay does not send its fees to Shopify. Add your Afterpay merchant rate."],
+  fee_afterpay_fix: ["Afterpay: fee per order ($)", "The fixed part of the Afterpay fee, if any."],
+  fee_amazon: ["Amazon: fees (%)", "For later: Amazon orders are not in the Sales pages yet."],
+  fee_tiktok: ["TikTok Shop: fees (%)", "For later: no TikTok Shop orders have come through Shopify yet."]
 };
 const EMAIL_SETTINGS = ['email_to', 'email_cc'];
 
