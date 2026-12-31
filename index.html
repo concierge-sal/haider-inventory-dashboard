@@ -673,7 +673,7 @@
   .schip[aria-pressed=true] { background: var(--white); color: var(--black); border-color: var(--white); }
   .schip.none { opacity: .55; }
   .schip i, .slegend i, .sbar .n i, .ssum i, i.sw, .stip i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; flex: none; }
-  .schip[aria-pressed=true] i { box-shadow: 0 0 0 1.5px var(--white); }
+  .schip[aria-pressed=true] i { box-shadow: 0 0 0 1px #000; }
   i.sw { margin-right: 6px; vertical-align: 0; }
   .sfnote { margin: 10px 0 0; font-size: 12.5px; color: var(--g3t); }
   .stiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
@@ -702,6 +702,7 @@
   .stip b { display: block; margin-bottom: 6px; font-weight: 600; }
   .stip .row { display: flex; justify-content: space-between; gap: 16px; padding: 1px 0; font-variant-numeric: tabular-nums; }
   .stip .row span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+  .stip i { box-shadow: inset 0 0 0 1px #000; filter: brightness(.85); }
   .stip .row.tot { font-weight: 600; }
   .stip .row.dim2 { color: #555; border-bottom: 1px solid #d6d6d6; padding-bottom: 5px; margin-bottom: 4px; }
   .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
@@ -1452,7 +1453,12 @@
   // every morning at 7:20am Perth. Channels come from the order itself: Mirakl orders whose source is Myer count as Myer,
   // so Myer is whole again after the move to Mirakl. Amazon (FBA) is not in Shopify or ShipStation yet.
   var SCH = ['Website', 'Store', 'Myer', 'Amazon', 'Wolf & Badger', 'TikTok Shop', 'Manual', 'Other'];
-  var SCOL = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
+  // Monochrome like the rest of the dashboard: five greys, and stripes for the channels that rarely have orders.
+  // Bars in a stack are kept apart by a 2px gap, and every chart has a legend and hover values, so grey alone never has to tell them apart.
+  var SFILL = [['#ededed'], ['#8c8c8c'], ['#bdbdbd'], ['#bdbdbd', 1], ['#5e5e5e'], ['#8c8c8c', 1], ['#ededed', 1], ['#5e5e5e', 1]];
+  function swBg(i) { var f = SFILL[i] || SFILL[7]; return f[1] ? 'background:repeating-linear-gradient(135deg,' + f[0] + ' 0 2px,transparent 2px 4px);box-shadow:inset 0 0 0 1px ' + f[0] : 'background:' + f[0]; }
+  function svgFill(i) { var f = SFILL[i] || SFILL[7]; return f[1] ? 'url(#sPat' + i + ')' : f[0]; }
+  function svgDefs() { return '<defs>' + SFILL.map(function (f, i) { return f[1] ? '<pattern id="sPat' + i + '" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#161616"/><rect width="2" height="4" fill="' + f[0] + '"/></pattern>' : ''; }).join('') + '</defs>'; }
   var SNOTE = { 3: 'Amazon orders are not in Shopify or ShipStation (they ship from Amazon). Needs a Seller Central connection.', 5: 'No TikTok Shop orders have come through Shopify yet.' };
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var SPREF = 'ss-sales-prefs';
@@ -1591,7 +1597,7 @@
     h.push('</div><div class="schips" role="group" aria-label="Channels"><button type="button" class="schip" data-s-ch="all" aria-pressed="' + !f.ch.length + '">All channels</button>');
     SCH.forEach(function (c, i) {
       var on = f.ch.indexOf(i) > -1;
-      h.push('<button type="button" class="schip' + (chHas[i] ? '' : ' none') + '" data-s-ch="' + i + '" aria-pressed="' + on + '"' + (chHas[i] ? '' : ' title="' + esc(SNOTE[i] || 'No orders yet') + '"') + '><i style="background:' + SCOL[i] + '"></i>' + esc(c) + '</button>');
+      h.push('<button type="button" class="schip' + (chHas[i] ? '' : ' none') + '" data-s-ch="' + i + '" aria-pressed="' + on + '"' + (chHas[i] ? '' : ' title="' + esc(SNOTE[i] || 'No orders yet') + '"') + '><i style=\"' + swBg(i) + '\"></i>' + esc(c) + '</button>');
     });
     h.push('</div><p class="sfnote">' + esc(fmtSpan(r)) + (cmpRange(r) ? ' · compared with ' + esc(fmtSpan(cmpRange(r))) : '') + (withSearchHint ? ' · use the search box to find a product, SKU or order' : '') + '</p></div>');
     return h.join('');
@@ -1671,7 +1677,7 @@
     chList.sort(function (x, y) { return y.v - x.v || x.i - y.i; });
     var chMax = Math.max.apply(null, chList.map(function (x) { return x.v; }).concat([1]));
     h.push('<div class="sgrid"><section class="panel"><h2>By channel</h2><p>' + M + ', share of the total and the change against ' + cmpName() + '.</p><div class="sbars">' + chList.map(function (x) {
-      return '<button type="button" class="sbar" data-s-go="sales-ch|ch|' + x.i + '" title="See ' + esc(SCH[x.i]) + ' month by month"><span class="n"><i style="background:' + SCOL[x.i] + '"></i>' + esc(SCH[x.i]) + '</span><span class="t"><span class="f" style="width:' + (x.v / chMax * 100).toFixed(2) + '%;background:' + SCOL[x.i] + '"></span></span><span class="v num">' + money(x.v) + '<small>' + (a.v ? pct(x.v / a.v) : '0%') + '</small></span><span class="dd num">' + (x.v || x.pv ? delta(x.v, x.pv, 1) : '') + '</span>' +
+      return '<button type="button" class="sbar" data-s-go="sales-ch|ch|' + x.i + '" title="See ' + esc(SCH[x.i]) + ' month by month"><span class="n"><i style=\"' + swBg(x.i) + '\"></i>' + esc(SCH[x.i]) + '</span><span class="t"><span class="f" style="width:' + (x.v / chMax * 100).toFixed(2) + '%;' + swBg(x.i) + '\"></span></span><span class="v num">' + money(x.v) + '<small>' + (a.v ? pct(x.v / a.v) : '0%') + '</small></span><span class="dd num">' + (x.v || x.pv ? delta(x.v, x.pv, 1) : '') + '</span>' +
         (!x.v && !x.o && SNOTE[x.i] ? '<span class="note">' + esc(SNOTE[x.i]) + '</span>' : '<span class="note">' + n(x.o) + ' order' + (x.o === 1 ? '' : 's') + '</span>') + '</button>';
     }).join('') + '</div></section>');
     var top = prodAgg(rows, false).sort(function (x, y) { return y.net - x.net || y.pcs - x.pcs; }).slice(0, 10), tMax = top.length ? top[0].net : 1;
@@ -1716,13 +1722,13 @@
     }
     var used = [0, 1, 2, 3, 4, 5, 6, 7].filter(function (i) { return S8.some(function (s) { return s[i]; }); });
     var fmtV = function (v) { return isMoney ? money(v) : n(Math.round(v)); };
-    $('sLegend').innerHTML = used.map(function (i) { return '<span><i style="background:' + SCOL[i] + '"></i>' + esc(SCH[i]) + '</span>'; }).join('') + (cmp ? '<span><i class="dash"></i>' + esc(cmpName().replace(/^the /, '').replace(/^./, function (x) { return x.toUpperCase(); })) + '</span>' : '');
+    $('sLegend').innerHTML = used.map(function (i) { return '<span><i style=\"' + swBg(i) + '\"></i>' + esc(SCH[i]) + '</span>'; }).join('') + (cmp ? '<span><i class="dash"></i>' + esc(cmpName().replace(/^the /, '').replace(/^./, function (x) { return x.toUpperCase(); })) + '</span>' : '');
     var W = Math.max(320, Math.round(box.clientWidth || 800)), H = W < 560 ? 220 : 280, L = 54, R = 10, T = 14, Bm = 30;
     var max = Math.max.apply(null, tot.concat(cmp || []).concat([0]));
     var step0 = max > 0 ? niceStep(max / 4) : 1, top = Math.max(step0, Math.ceil(max / step0) * step0);
     var y = function (v) { return T + (H - T - Bm) * (1 - v / top); };
     var step = (W - L - R) / B.length, bw = Math.max(1, Math.min(44, step * 0.72)), rad = bw >= 8 ? 3 : 0;
-    var s = ['<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc((f.cm === 'orders' ? 'Orders' : f.cm === 'pcs' ? 'Pieces sold' : 'Sales') + ' by ' + g + ', ' + fmtSpan(r) + '. Total ' + fmtV(tot.reduce(function (t, v) { return t + v; }, 0))) + '">'];
+    var s = ['<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc((f.cm === 'orders' ? 'Orders' : f.cm === 'pcs' ? 'Pieces sold' : 'Sales') + ' by ' + g + ', ' + fmtSpan(r) + '. Total ' + fmtV(tot.reduce(function (t, v) { return t + v; }, 0))) + '">' + svgDefs()];
     for (var k = 0; k <= top / step0 + 1e-9; k++) {
       var gv = k * step0, gy = y(gv).toFixed(1);
       s.push('<line class="sgrid-l' + (k ? '' : ' base') + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + gy + '" y2="' + gy + '"/><text class="sax" x="' + (L - 8) + '" y="' + (+gy + 4) + '" text-anchor="end">' + (isMoney ? moneyShort(gv) : n(gv)) + '</text>');
@@ -1736,8 +1742,8 @@
         var v = S8[i][c2], y1 = y(acc + v), y0 = y(acc), last = j === segs.length - 1;
         acc += v;
         var gap = !last && y0 - y1 > 3 ? 2 : 0, yy = y1 + gap, hh = Math.max(0.5, y0 - yy);
-        if (last && rad && hh > rad) s.push('<path fill="' + SCOL[c2] + '" d="M' + x0.toFixed(1) + ',' + (yy + hh).toFixed(1) + 'V' + (yy + rad).toFixed(1) + 'Q' + x0.toFixed(1) + ',' + yy.toFixed(1) + ' ' + (x0 + rad).toFixed(1) + ',' + yy.toFixed(1) + 'H' + (x0 + bw - rad).toFixed(1) + 'Q' + (x0 + bw).toFixed(1) + ',' + yy.toFixed(1) + ' ' + (x0 + bw).toFixed(1) + ',' + (yy + rad).toFixed(1) + 'V' + (yy + hh).toFixed(1) + 'Z"/>');
-        else s.push('<rect fill="' + SCOL[c2] + '" x="' + x0.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hh.toFixed(1) + '"/>');
+        if (last && rad && hh > rad) s.push('<path fill=\"' + svgFill(c2) + '\" d="M' + x0.toFixed(1) + ',' + (yy + hh).toFixed(1) + 'V' + (yy + rad).toFixed(1) + 'Q' + x0.toFixed(1) + ',' + yy.toFixed(1) + ' ' + (x0 + rad).toFixed(1) + ',' + yy.toFixed(1) + 'H' + (x0 + bw - rad).toFixed(1) + 'Q' + (x0 + bw).toFixed(1) + ',' + yy.toFixed(1) + ' ' + (x0 + bw).toFixed(1) + ',' + (yy + rad).toFixed(1) + 'V' + (yy + hh).toFixed(1) + 'Z"/>');
+        else s.push('<rect fill=\"' + svgFill(c2) + '\" x="' + x0.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hh.toFixed(1) + '"/>');
       });
       if (i % every === 0) s.push('<text class="sax" x="' + cx.toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle">' + esc(bucketLabel(b, g)) + '</text>');
     });
@@ -1756,7 +1762,7 @@
       var parts = used.filter(function (c2) { return S8[i][c2]; }).sort(function (p, q) { return S8[i][q] - S8[i][p]; });
       var html = '<b>' + esc(bucketLabel(B[i], g, true)) + '</b><div class="row tot"><span>Total</span><span>' + fmtV(tot[i]) + '</span></div>' +
         (cmp && cmp.labels[i] ? '<div class="row dim2"><span>' + esc(bucketLabel(cmp.labels[i], g, true)) + '</span><span>' + fmtV(cmp[i] || 0) + '</span></div>' : '') +
-        parts.map(function (c2) { return '<div class="row"><span><i style="background:' + SCOL[c2] + '"></i>' + esc(SCH[c2]) + '</span><span>' + fmtV(S8[i][c2]) + '</span></div>'; }).join('');
+        parts.map(function (c2) { return '<div class="row"><span><i style=\"' + swBg(c2) + '\"></i>' + esc(SCH[c2]) + '</span><span>' + fmtV(S8[i][c2]) + '</span></div>'; }).join('');
       showSTip(html, e);
     });
     svg.addEventListener('mouseleave', function () { hideSTip(); hl.setAttribute('visibility', 'hidden'); });
@@ -1790,8 +1796,8 @@
     var fv = function (v) { return v ? (isMoney ? money(v) : n(Math.round(v))) : '<span class="dim">–</span>'; };
     var h = [fr.head, sfBar(false)];
     h.push('<div class="controls groups" style="border:0"><div class="tools">' + segRow('s-mx', f.mx, [['net', 'Net sales'], ['total', 'Total sales'], ['orders', 'Orders'], ['pcs', 'Pieces']], 'Show') + segRow('s-mg', g, [['month', 'Month'], ['week', 'Week'], ['day', 'Day']], 'A row for each') + '</div></div>');
-    h.push('<div class="ssum">' + cols.filter(function (i) { return colT[i]; }).map(function (i) { return '<span><i style="background:' + SCOL[i] + '"></i>' + esc(SCH[i]) + ' <b class="num">' + fv(colT[i]) + '</b> <span class="dim">' + (grand ? pct(colT[i] / grand) : '') + '</span></span>'; }).join('') + '<span>All <b class="num">' + fv(grand) + '</b></span></div>');
-    h.push('<div class="tablewrap"><table class="plain sortable stable" data-sid="sales-ch"><thead><tr><th>' + (g === 'month' ? 'Month' : g === 'week' ? 'Week of' : 'Day') + '</th>' + cols.map(function (i) { return '<th class="r"><i class="sw" style="background:' + SCOL[i] + '"></i>' + esc(SCH[i]) + '</th>'; }).join('') + '<th class="r">All channels</th></tr></thead><tbody>');
+    h.push('<div class="ssum">' + cols.filter(function (i) { return colT[i]; }).map(function (i) { return '<span><i style=\"' + swBg(i) + '\"></i>' + esc(SCH[i]) + ' <b class="num">' + fv(colT[i]) + '</b> <span class="dim">' + (grand ? pct(colT[i] / grand) : '') + '</span></span>'; }).join('') + '<span>All <b class="num">' + fv(grand) + '</b></span></div>');
+    h.push('<div class="tablewrap"><table class="plain sortable stable" data-sid="sales-ch"><thead><tr><th>' + (g === 'month' ? 'Month' : g === 'week' ? 'Week of' : 'Day') + '</th>' + cols.map(function (i) { return '<th class="r"><i class="sw" style=\"' + swBg(i) + '\"></i>' + esc(SCH[i]) + '</th>'; }).join('') + '<th class="r">All channels</th></tr></thead><tbody>');
     B.slice().reverse().forEach(function (b) {
       var i = at[b], rt = cols.reduce(function (t, c) { return t + M[i][c]; }, 0);
       h.push('<tr><td data-sv="' + b + '">' + esc(bucketLabel(b, g, true)) + '</td>' + cols.map(function (c) { return '<td class="r num" data-sv="' + M[i][c].toFixed(2) + '">' + fv(M[i][c]) + '</td>'; }).join('') + '<td class="r num strong" data-sv="' + rt.toFixed(2) + '">' + fv(rt) + '</td></tr>');
@@ -1820,7 +1826,7 @@
     h.push('<div class="controls groups" style="border:0"><div class="tools">' + segRow('s-pg', f.pg, [['product', 'Product'], ['variant', 'Product and variant']], 'A row for each') + '</div></div>');
     h.push('<div class="ssum"><span>Products <b class="num">' + n(list.length) + '</b></span><span>Pieces <b class="num">' + n(T.pcs) + '</b></span><span>Net sales <b class="num">' + money(T.net) + '</b></span><span>Orders <b class="num">' + n(ordersWith) + '</b></span><span>Average price <b class="num">' + money(T.pcs ? T.net / T.pcs : 0) + '</b></span></div>');
     if (!list.length) { h.push('<p class="empty">' + (state.q ? 'Nothing matches “' + esc(state.q) + '”.' : 'No sales in these dates.') + '</p>'); fr.el.innerHTML = h.join(''); return; }
-    h.push('<div class="tablewrap"><table class="plain sortable stable" data-sid="sales-prod"><thead><tr><th>Product</th>' + (byV ? '<th>Variant</th><th>SKU</th>' : '<th class="r">Variants</th>') + '<th class="r">Pieces</th><th class="r">Orders</th><th class="r">Net sales</th><th class="r">Share</th><th class="r">Average price</th>' + (cr ? '<th class="r">Net sales ' + esc(cmpName().replace(/^the /, '')) + '</th><th class="r">Change</th>' : '') + cols.map(function (i) { return '<th class="r"><i class="sw" style="background:' + SCOL[i] + '"></i>' + esc(SCH[i]) + ' pcs</th>'; }).join('') + '</tr></thead><tbody>');
+    h.push('<div class="tablewrap"><table class="plain sortable stable" data-sid="sales-prod"><thead><tr><th>Product</th>' + (byV ? '<th>Variant</th><th>SKU</th>' : '<th class="r">Variants</th>') + '<th class="r">Pieces</th><th class="r">Orders</th><th class="r">Net sales</th><th class="r">Share</th><th class="r">Average price</th>' + (cr ? '<th class="r">Net sales ' + esc(cmpName().replace(/^the /, '')) + '</th><th class="r">Change</th>' : '') + cols.map(function (i) { return '<th class="r"><i class="sw" style=\"' + swBg(i) + '\"></i>' + esc(SCH[i]) + ' pcs</th>'; }).join('') + '</tr></thead><tbody>');
     list.forEach(function (p) {
       var pc = cmpMap[low(p.name + '|' + p.variant + '|' + p.sku)], pv = pc ? pc.net : 0, chg = pv ? (p.net / pv - 1) : null;
       h.push('<tr><td class="p">' + esc(p.name) + '</td>' + (byV ? '<td class="p">' + esc(p.variant || '–') + '</td><td>' + esc(p.sku || '–') + '</td>' : '<td class="r num">' + n(p.nv) + '</td>') +
@@ -1848,7 +1854,7 @@
     rows.forEach(function (o) {
       var prods = o.items.map(function (it) { var p = P[it[0]] || ['?']; return p[0] + (it[1] > 1 ? ' ×' + it[1] : ''); }).join(', ');
       var m2 = function (v) { return v ? money(v, 2) : '<span class="dim">–</span>'; };
-      h.push('<tr><td data-sv="' + esc(o.no.replace(/\D/g, '').padStart(8, '0')) + '">' + esc(o.no) + '</td><td data-sv="' + o.d + '">' + esc(fmtD(o.d, true)) + '</td><td><i class="sw" style="background:' + SCOL[o.ch] + '"></i>' + esc(SCH[o.ch]) + '</td><td>' + esc(o.co || '–') + '</td><td class="p sprods">' + esc(prods || '–') + '</td><td class="r num">' + n(o.pcs) + '</td>' +
+      h.push('<tr><td data-sv="' + esc(o.no.replace(/\D/g, '').padStart(8, '0')) + '">' + esc(o.no) + '</td><td data-sv="' + o.d + '">' + esc(fmtD(o.d, true)) + '</td><td><i class="sw" style=\"' + swBg(o.ch) + '\"></i>' + esc(SCH[o.ch]) + '</td><td>' + esc(o.co || '–') + '</td><td class="p sprods">' + esc(prods || '–') + '</td><td class="r num">' + n(o.pcs) + '</td>' +
         '<td class="r num" data-sv="' + o.gross + '">' + m2(o.gross) + '</td><td class="r num" data-sv="' + o.disc + '">' + m2(o.disc) + '</td><td class="r num" data-sv="' + o.ret + '">' + m2(o.ret) + '</td><td class="r num" data-sv="' + o.net + '">' + money(o.net, 2) + '</td><td class="r num" data-sv="' + o.ship + '">' + m2(o.ship) + '</td><td class="r num" data-sv="' + o.tax + '">' + m2(o.tax) + '</td><td class="r num" data-sv="' + o.total + '">' + money(o.total, 2) + '</td><td>' + esc(o.st) + '</td></tr>');
     });
     h.push('</tbody><tfoot><tr><td class="pk"></td><td>Total</td><td></td><td></td><td></td><td></td><td class="r num">' + n(a.pcs) + '</td><td class="r num">' + money(a.gross, 2) + '</td><td class="r num">' + money(a.disc, 2) + '</td><td class="r num">' + money(a.ret, 2) + '</td><td class="r num">' + money(a.net, 2) + '</td><td class="r num">' + money(a.ship, 2) + '</td><td class="r num">' + money(a.tax, 2) + '</td><td class="r num">' + money(a.total, 2) + '</td><td></td></tr></tfoot></table></div>');
