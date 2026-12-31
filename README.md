@@ -32,7 +32,9 @@ No costs or prices from Shopify are shown. Amazon prices come from Seller Centra
   Net/Total sales and channels, plus Download CSV. Myer includes Mirakl orders (app "Mirakl Connect" with source "Myer").
   Store = Shopify POS + ShipStation tag "Bought in Store". Amazon (FBA) is not in Shopify or ShipStation, so it stays empty
   until a Seller Central source is added. Net sales = product sales after discounts and refunds, without shipping and tax;
-  Total = net + shipping + tax; tax-inclusive orders (e.g. Myer) have the GST taken out of net. Each order counts on the day
+  Total = net + shipping + tax; tax-inclusive orders (e.g. Myer) have the GST taken out of net.
+  After fees and GST = total − GST − fees. Shopify Payments fees are exact (Gateway / Payment fees columns, from each
+  order's transactions); Myer, Wolf & Badger, PayPal, Afterpay, Amazon and TikTok use the rates in Settings (fee_* keys). Each order counts on the day
   it was placed (Perth); refunds come off that order. Data: tabs "Sales orders" and "Sales lines", filled every morning at
   7:20am Perth by n8n "Haider's Inventory Forecast - Sales ingest (daily)" (last few days of Shopify orders, ShipStation
   store tags, Amazon store in ShipStation) through `POST /api/sales` (upsert). History since 1 Jan 2025 was loaded once
