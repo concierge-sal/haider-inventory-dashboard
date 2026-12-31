@@ -30,14 +30,15 @@ async function ensureTabs() {
   }
 }
 
-// A value as the sheet should keep it: serial dates -> YYYY-MM-DD, 12-digit barcodes get their leading 0 back.
+// A value as the sheet should keep it: serial dates -> YYYY-MM-DD, ids and SKUs as text.
+// SKUs are kept exactly as sent: some Shopify SKUs really are 12 digits, so no leading 0 is added here.
 function clean(col, v) {
   if (v === null || v === undefined) return '';
   if (col === 'Date' || col === 'Updated') {
     if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);
     return str(v).slice(0, 10);
   }
-  if (col === 'SKU') { const s = str(v); return /^\d{12}$/.test(s) ? '0' + s : s; }
+  if (col === 'SKU') return str(v);
   if (col === 'Order ID' || col === 'Order no.' || col === 'Line ID') return str(v);
   return v;
 }
